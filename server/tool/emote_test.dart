@@ -116,6 +116,48 @@ Future<void> main() async {
   await bekle(2000);
   kontrol('sel korumasi (20 istek -> 1)', alinan(1).length - once == 1, alinan(1).length - once);
 
+  // Ayni oyuncunun iki cihazi ayni anda: rakibe yalniz biri ulasir
+  final ikinci = WebSocketChannel.connect(Uri.parse('$wsBase?token=${oyuncu[0].token}'));
+  await ikinci.ready;
+  ikinci.stream.listen((_) {});
+  await bekle(3500);
+  final onceIki = alinan(1).length;
+  for (final s in [soket[0], ikinci]) {
+    s.sink.add(jsonEncode({'type': 'emote_send', 'match_id': mac, 'emote_id': 'captain_clap'}));
+  }
+  await bekle(1500);
+  kontrol('iki cihaz ayni anda -> rakibe 1', alinan(1).length - onceIki == 1, alinan(1).length - onceIki);
+  await ikinci.sink.close();
+
+  // Rakip koparken gonderilen emoji kuyruklanmaz; yeniden baglaninca akar
+  await soket[1].sink.close();
+  await bekle(3500);
+  final kopukken = await gonder(0, 'captain_clap');
+  kontrol('rakip kopukken gonderim kabul edilir', kopukken?['ok'] == true, kopukken);
+  final yeni = WebSocketChannel.connect(Uri.parse('$wsBase?token=${oyuncu[1].token}'));
+  await yeni.ready;
+  final yeniGelen = <Map<String, dynamic>>[];
+  yeni.stream.listen((m) => yeniGelen.add(jsonDecode(m as String) as Map<String, dynamic>));
+  soket[1] = yeni;
+  await bekle(1500);
+  kontrol('yeniden baglaninca eski emoji tekrar gelmez',
+      !yeniGelen.any((m) => m['type'] == 'emote_received'), yeniGelen);
+  await bekle(2500);
+  await gonder(0, 'captain_laugh');
+  kontrol('yeniden baglanan rakip yeni emojiyi alir',
+      yeniGelen.any((m) => m['type'] == 'emote_received' && m['emote_id'] == 'captain_laugh'), yeniGelen);
+
+  // Gecersiz jetonla soket acilamaz
+  var reddedildi = false;
+  try {
+    final sahte = WebSocketChannel.connect(Uri.parse('$wsBase?token=sahte.jeton.x'));
+    await sahte.ready;
+    await sahte.sink.close();
+  } catch (_) {
+    reddedildi = true;
+  }
+  kontrol('gecersiz jetonla baglanti reddedilir', reddedildi);
+
   // Bozuk mesaj baglantiyi dusurmez
   soket[0].sink.add('{bozuk');
   soket[0].sink.add('ping');

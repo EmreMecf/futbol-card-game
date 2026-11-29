@@ -120,6 +120,69 @@ Router monetizationAdminRoutes(SqlCall sql) {
     });
   });
 
+  // 074: kozmetik kataloğu, ürün/teklif oluşturma, sezon ödülü atama.
+  // Bütün denetimler SQL'de (paketli görsel, sürüm, başlamamış sezon).
+  router.get('/catalog', (Request r) {
+    final u = requireUserId(r);
+    return cagir('select admin_cosmetic_catalog(@u::uuid)', {'u': u});
+  });
+
+  router.post('/catalog', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return cagir('select admin_create_cosmetic(@u::uuid, @s, @n, @d, @r, @g)', {
+      'u': u,
+      's': _kontrol((g['slug'] ?? '').toString(), 'asset_missing'),
+      'n': (g['name'] ?? '').toString(),
+      'd': (g['description'] ?? '').toString(),
+      'r': (g['rarity'] ?? '').toString(),
+      'g': _gerekce(g),
+    });
+  });
+
+  router.post('/catalog/<slug>', (Request r, String slug) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    if (g['patch'] is! Map) throw const ApiException('patch nesne olmali.', status: 400, code: 'invalid_item');
+    return cagir('select admin_update_cosmetic(@u::uuid, @s, @p::jsonb, @g)', {
+      'u': u,
+      's': _kontrol(slug, 'item_not_found'),
+      'p': jsonEncode(g['patch']),
+      'g': _gerekce(g),
+    });
+  });
+
+  router.post('/offer-create', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    final fiyat = g['price_gems'];
+    if (fiyat is! int) throw const ApiException('price_gems sayi olmali.', status: 400, code: 'invalid_offer');
+    return cagir('select admin_create_cosmetic_offer(@u::uuid, @o, @s, @f, @g)', {
+      'u': u,
+      'o': (g['offer'] ?? '').toString(),
+      's': (g['slug'] ?? '').toString(),
+      'f': fiyat,
+      'g': _gerekce(g),
+    });
+  });
+
+  router.post('/season-rewards', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    final sezon = g['season_number'], kademe = g['tier'];
+    if (sezon is! int || kademe is! int) {
+      throw const ApiException('Sezon ve kademe sayi olmali.', status: 400, code: 'invalid_item');
+    }
+    final slug = (g['slug'] ?? '').toString();
+    return cagir('select admin_set_season_reward(@u::uuid, @s, @t, nullif(@i, \'\'), @g)', {
+      'u': u,
+      's': sezon,
+      't': kademe,
+      'i': slug,
+      'g': _gerekce(g),
+    });
+  });
+
   // 070: maç içi emoji ayarları (açık/kapalı, deste, bekleme, sınır, süre)
   router.get('/emotes', (Request r) {
     final u = requireUserId(r);

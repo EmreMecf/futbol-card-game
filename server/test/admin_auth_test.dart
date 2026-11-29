@@ -232,7 +232,7 @@ void main() {
 
     test('istenen bütün sayfalar tanımlı', () {
       for (final s in [
-        'dashboard', 'ads', 'catalog', 'gems', 'cosmetics', 'starter', 'season', 'purchases', 'errors', //
+        'dashboard', 'ads', 'catalog', 'gems', 'cosmetics', 'items', 'starter', 'season', 'purchases', 'errors', //
         'analytics', 'experiments', 'segments', 'roles', 'audit', 'settings', 'kill'
       ]) {
         expect(adminJs, contains('["$s",'), reason: s);

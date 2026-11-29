@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
@@ -20,8 +22,26 @@ const adminSecurityHeaders = {
 Response _dosya(String govde, String tur) =>
     Response.ok(govde, headers: {...adminSecurityHeaders, 'content-type': '$tur; charset=utf-8'});
 
+final _gorselAdi = RegExp(r'^[a-z0-9_]{3,60}\.(gif|png)$');
+
+/// Panel önizlemesi: uygulamada paketli (herkese açık) görseller. Klasör
+/// `ADMIN_ASSET_DIR`; yoksa depodaki `assets/v21`. Yalnız iki alt klasör ve
+/// düz dosya adı kabul edilir.
+Response adminAsset(String kind, String file, {String? root}) {
+  if ((kind != 'emotes' && kind != 'items') || !_gorselAdi.hasMatch(file)) return Response.notFound('yok');
+  final kok = root ?? Platform.environment['ADMIN_ASSET_DIR'] ?? '../assets/v21';
+  final dosya = File('$kok/$kind/$file');
+  if (!dosya.existsSync()) return Response.notFound('yok');
+  return Response.ok(dosya.readAsBytesSync(), headers: {
+    'content-type': file.endsWith('.gif') ? 'image/gif' : 'image/png',
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'public, max-age=3600',
+  });
+}
+
 Router adminWebRoutes() {
   final r = Router();
+  r.get('/admin/assets/<kind>/<file>', (Request _, String kind, String file) => adminAsset(kind, file));
   r.get('/admin', (Request _) => _dosya(adminHtml, 'text/html'));
   r.get('/admin/app.js', (Request _) => _dosya(adminJs, 'text/javascript'));
   r.get('/admin/app.css', (Request _) => _dosya(adminCss, 'text/css'));

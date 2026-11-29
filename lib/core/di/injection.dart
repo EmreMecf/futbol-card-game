@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import '../../features/account/account_deletion.dart';
 import '../../features/emotes/emote_api.dart';
 import '../../features/items/cosmetics/player_frames.dart';
 import 'package:shared_models/shared_models.dart';
@@ -255,6 +256,8 @@ Future<void> configureDependencies() async {
     )
     // 056: arkadaşlık, açık profil, elmas, rakip kadrosu
     ..registerLazySingleton<SocialApi>(() => SocialApi(getIt<ApiClient>()))
+    // 072: hesap silme
+    ..registerLazySingleton<AccountApi>(() => AccountApi(getIt<ApiClient>()))
     // 070: başka oyuncuların profil çerçeveleri (toplu ve önbellekli)
     ..registerLazySingleton<PlayerFrames>(() => PlayerFrames((ids) => getIt<SocialApi>().frames(ids)))
     // 070: emoji koleksiyonu ve maç içi emoji

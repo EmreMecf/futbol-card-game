@@ -65,6 +65,17 @@ android {
     }
 
 
+    // 060: google_mobile_ads, webview_flutter_android eklentisini getiriyor;
+    // release "lintVital" analizi o eklentide lint'in kendi hatasıyla
+    // çöküyor ("Unexpected failure during lint analysis ... a bug in lint").
+    // Yalnız o modülün görevlerini kapatma denemesi (3552f07) CI'da release
+    // derlemesini yine kırdı; CI'da yeşil olduğu KANITLI ayar budur
+    // (f63a8fa..4b14372). Dart kodu flutter analyze ve testlerle denetleniyor.
+    // AGP ya da eklenti güncellenince kaldırılıp yeniden denenmeli.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             signingConfig = if (anahtarDosyasi.exists()) {

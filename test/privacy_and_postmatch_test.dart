@@ -19,6 +19,7 @@ class _NoApi implements ApiClient {
 class _Api extends MonetizationApi {
   _Api() : super(_NoApi());
   bool personalized = false;
+  bool analytics = false;
   bool fail = false;
   final saved = <(String, bool, String)>[];
   Map<String, dynamic> postMatch = {
@@ -32,14 +33,18 @@ class _Api extends MonetizationApi {
   @override
   Future<Map<String, dynamic>> privacy() async {
     if (fail) throw Exception('ağ');
-    return {'personalized_ads': personalized};
+    return {'personalized_ads': personalized, 'analytics': analytics};
   }
 
   @override
   Future<Map<String, dynamic>> setPrivacy(String purpose, bool granted, String policyVersion) async {
     saved.add((purpose, granted, policyVersion));
-    personalized = granted;
-    return {'personalized_ads': personalized};
+    if (purpose == 'analytics') {
+      analytics = granted;
+    } else {
+      personalized = granted;
+    }
+    return {'personalized_ads': personalized, 'analytics': analytics};
   }
 
   @override
@@ -78,6 +83,19 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Kişiselleştirilmiş reklam').last);
     await tester.pumpAndSettle();
     expect(api.saved, [('personalized_ads', true, kPrivacyTextVersion)]);
+  });
+
+  testWidgets('gizlilik: analitik rızası ayrı; varsayılan kapalı ve geri alınabilir', (tester) async {
+    await tester.pumpWidget(_app(V21PrivacySection(provider: _Provider())));
+    await tester.pumpAndSettle();
+    final anahtar = find.byKey(const Key('analitik-rizasi'));
+    await tester.ensureVisible(anahtar);
+    await tester.tap(anahtar);
+    await tester.pumpAndSettle();
+    await tester.tap(anahtar);
+    await tester.pumpAndSettle();
+    expect(api.saved, [('analytics', true, kPrivacyTextVersion), ('analytics', false, kPrivacyTextVersion)]);
+    expect(api.personalized, isFalse, reason: 'reklam rızası etkilenmez');
   });
 
   testWidgets('gizlilik: UMP gerekiyorsa seçenek düğmesi görünür', (tester) async {

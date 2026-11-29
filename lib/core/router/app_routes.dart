@@ -58,6 +58,9 @@ class AppRoutes {
   /// Ekonomi V2 (FAZ 3): item envanteri
   static const String inventory = '/envanter';
 
+  /// 072: hesap silme
+  static const String deleteAccount = '/hesap-sil';
+
   /// 070: emoji koleksiyonu ve maç destesi
   static const String emotes = '/emojiler';
 

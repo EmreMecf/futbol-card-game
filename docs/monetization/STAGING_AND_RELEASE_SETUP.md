@@ -98,14 +98,20 @@ KVKK aydınlatma metni ve açık rıza, gizlilik politikası, kullanım koşulla
 mesafeli satış / cayma hakkı cümlesi (satın alma penceresinde taslak),
 saklama süreleri, yurt dışı aktarım (Google, Apple, Render).
 
-## Yayın engeli: hesap silme (kodda YOK)
+## Hesap silme (072)
 
-Uygulama hesap oluşturuyor ama **hesap silme yok** (sunucuda uç, uygulamada
-düğme bulunamadı). Apple (App Review 5.1.1(v)) uygulama içinden hesap silme,
-Google Play hem uygulama içi hem web adresi ister. Satın alma kayıtları
-(`purchase_transactions.user_id ... on delete restrict`) mali kayıt olduğu
-için silme tasarımı anonimleştirme içermeli. Yayından önce yapılmalı.
+Uygulama: Ayarlar → Hesabımı sil. Web: `https://<sunucu>/account-delete`
+(Google Play "hesap silme adresi" alanına bu yazılır). Kalan işler: sayfada
+**destek e-postası** (Google/Apple hesapları için), gizlilik metninde saklanan
+kayıtlar ve süreleri, Apple ile girişte **Apple yenileme jetonunun iptali**
+(sunucu Apple yenileme jetonu saklamıyor; App Review 5.1.1(v) bunu isteyebilir).
 
+## Test sağlayıcı damgası (073) — dağıtımdan ÖNCE
+
+`MONETIZATION_TEST_PROVIDERS=true` olan bir ortam, veritabanı
+damgalanmadan yeni sunucuyla **açılmaz**. Staging'de bir kez
+`update app_environment set stage = 'staging';`, üretimde
+`'production'`. Cihaz senaryoları: SANDBOX_AND_DEVICE_TESTS.md.
 ## 6. Sandbox test senaryoları (staging, gerçek cihaz)
 
 | # | Senaryo | Beklenen | Durum |

@@ -58,7 +58,16 @@ class _Body extends StatelessWidget {
   const _Body({required this.scale});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // Uzun ekranda ödül yolu büyür: altta boşluk kalmaz
+      LayoutBuilder(
+        builder: (context, box) {
+          final yer = box.maxHeight.isFinite ? box.maxHeight / scale : 0.0;
+          return _icerik(context, (yer - 690).clamp(0, _RewardRoad.maxBoost).toDouble());
+        },
+      );
+
+  Widget _icerik(BuildContext context, double boost) {
     final k = scale;
     final vm = context.watch<SeasonViewModel>();
     final s = vm.overview;
@@ -123,7 +132,7 @@ class _Body extends StatelessWidget {
           ),
         ],
         SizedBox(height: 8 * k),
-        _RewardRoad(s: s, vm: vm, scale: k),
+        _RewardRoad(s: s, vm: vm, scale: k, boost: boost),
         SizedBox(height: 6 * k),
         // 063: güçsüz premium yol satışı (sunucu satmıyorsa görünmez)
         if (!s.premium) kenar(V21SeasonPremiumOffer(scale: k, onPremium: vm.load)),
@@ -248,7 +257,10 @@ class _TierCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 2 * k),
+                // Kademe atlayınca çubuk baştan dolar (geri sarmaz)
                 V21ProgressBar(
+                  key: ValueKey('xp-${s.tier}'),
+                  animateFromZero: true,
                   value: s.tierProgress,
                   height: 16 * k,
                   trackColor: const Color(0xFF1A0E45),
@@ -291,14 +303,22 @@ class _RewardRoad extends StatefulWidget {
   final SeasonOverview s;
   final SeasonViewModel vm;
   final double scale;
-  const _RewardRoad({required this.s, required this.vm, required this.scale});
+
+  /// Uzun ekranda eklenen yükseklik (tasarım birimi)
+  final double boost;
+  const _RewardRoad({required this.s, required this.vm, required this.scale, this.boost = 0});
 
   /// Tasarım ölçüleri (390 genişlik)
   static const column = 81.0;
   static const freeHeight = 94.0;
   static const gap = 4.0;
-  static const premiumHeight = 97.0;
+  static const premiumHeight = 103.0;
   static const ribbonSpace = 70.0;
+  static const maxBoost = 48.0;
+  static const freeBox = 55.0;
+
+  /// Premium ödül kutusu daha büyük: yol göze çarpar
+  static const premiumBox = 60.0;
 
   @override
   State<_RewardRoad> createState() => _RewardRoadState();
@@ -307,12 +327,12 @@ class _RewardRoad extends StatefulWidget {
 class _RewardRoadState extends State<_RewardRoad> {
   ScrollController? _scroll;
 
+  double get _sutun => _RewardRoad.column + widget.boost * 0.15;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _scroll ??= ScrollController(
-      initialScrollOffset: (widget.s.tier - 2).clamp(0, 999) * _RewardRoad.column * widget.scale,
-    );
+    _scroll ??= ScrollController(initialScrollOffset: (widget.s.tier - 2).clamp(0, 999) * _sutun * widget.scale);
   }
 
   @override
@@ -326,26 +346,22 @@ class _RewardRoadState extends State<_RewardRoad> {
     final k = widget.scale;
     final s = widget.s;
     final tiers = s.tiers;
-    const premiumTop = _RewardRoad.freeHeight + _RewardRoad.gap;
+    final ek = widget.boost;
+    final ucretsizYukseklik = _RewardRoad.freeHeight + ek * 0.4;
+    final premiumYukseklik = _RewardRoad.premiumHeight + ek * 0.6;
+    final premiumTop = ucretsizYukseklik + _RewardRoad.gap;
     return SizedBox(
-      height: (premiumTop + _RewardRoad.premiumHeight) * k,
+      height: (premiumTop + premiumYukseklik) * k,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Premium sırasının mor zemini
+          // Premium sırasının zemini: altın kenar, çapraz ışık, nefes alan hâle
           Positioned(
             left: -4 * k,
-            right: 8 * k,
+            right: 6 * k,
             top: premiumTop * k,
-            height: _RewardRoad.premiumHeight * k,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.horizontal(right: Radius.circular(18 * k)),
-                border: Border.all(color: const Color(0xFFE766FF), width: 2 * k),
-                gradient: const LinearGradient(colors: [Color(0xFF5A10A0), Color(0xFF8A1CC4), Color(0xFF4A128C)]),
-                boxShadow: [BoxShadow(color: const Color(0xAA9B2BE0), blurRadius: 10 * k)],
-              ),
-            ),
+            height: premiumYukseklik * k,
+            child: V21PremiumPanel(scale: k),
           ),
           Positioned.fill(
             left: _RewardRoad.ribbonSpace * k,
@@ -353,7 +369,7 @@ class _RewardRoadState extends State<_RewardRoad> {
               controller: _scroll,
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.hardEdge,
-              itemExtent: _RewardRoad.column * k,
+              itemExtent: _sutun * k,
               itemCount: tiers.length,
               itemBuilder: (context, i) {
                 final t = tiers[i];
@@ -361,8 +377,10 @@ class _RewardRoadState extends State<_RewardRoad> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
-                      height: _RewardRoad.freeHeight * k,
+                      height: ucretsizYukseklik * k,
                       child: _TierNode(
+                        box: _RewardRoad.freeBox + ek * 0.25,
+                        column: _sutun,
                         tier: t,
                         premium: false,
                         s: s,
@@ -374,10 +392,12 @@ class _RewardRoadState extends State<_RewardRoad> {
                     ),
                     SizedBox(height: _RewardRoad.gap * k),
                     SizedBox(
-                      height: _RewardRoad.premiumHeight * k,
+                      height: premiumYukseklik * k,
                       child: Padding(
                         padding: EdgeInsets.only(top: 4 * k),
                         child: _TierNode(
+                          box: _RewardRoad.premiumBox + ek * 0.35,
+                          column: _sutun,
                           tier: t,
                           premium: true,
                           s: s,
@@ -406,7 +426,7 @@ class _RewardRoadState extends State<_RewardRoad> {
           ),
           Positioned(
             left: 8 * k,
-            top: (premiumTop + 1) * k,
+            top: (premiumTop + 1 + ek * 0.2) * k,
             child: _Ribbon(
               label: 'PREMIUM',
               icon: V21CrownIcon(size: 36 * k),
@@ -476,7 +496,11 @@ class _TierNode extends StatelessWidget {
   final double scale;
   final bool first;
   final bool last;
+  final double box;
+  final double column;
   const _TierNode({
+    required this.box,
+    required this.column,
     required this.tier,
     required this.premium,
     required this.s,
@@ -504,14 +528,16 @@ class _TierNode extends StatelessWidget {
         ? 'alınabilir'.tr
         : (!owned ? 'kilitli'.tr : (reached ? '' : 'ulaşılmadı'.tr));
     final args = {'tier': t.tier, 'label': rewardLabel(reward), 'p': state.isEmpty ? '' : ', $state'};
-    const box = 55.0;
 
     Widget kutu(double glow) => Container(
       width: box * k,
       height: box * k,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(13 * k),
-        border: Border.all(color: lit ? const Color(0xFFFFC832) : const Color(0xFF14083A), width: 2.5 * k),
+        border: Border.all(
+          color: lit ? const Color(0xFFFFC832) : (premium ? const Color(0xFFB9861F) : const Color(0xFF14083A)),
+          width: 2.5 * k,
+        ),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -527,7 +553,7 @@ class _TierNode extends StatelessWidget {
         ],
       ),
       alignment: Alignment.center,
-      child: _RewardIcon(reward, size: 45 * k),
+      child: _RewardIcon(reward, size: box * 0.82 * k),
     );
 
     // Sütunlar arası yol çizgisi (kutunun ortasından)
@@ -548,20 +574,20 @@ class _TierNode extends StatelessWidget {
           children: [
             Positioned(
               left: 0,
-              right: _RewardRoad.column / 2 * k,
+              right: column / 2 * k,
               top: (box / 2 - 3.5) * k,
               child: first ? const SizedBox.shrink() : hat(lit),
             ),
             Positioned(
-              left: _RewardRoad.column / 2 * k,
+              left: column / 2 * k,
               right: 0,
               top: (box / 2 - 3.5) * k,
               child: last ? const SizedBox.shrink() : hat(s.isReached(t.tier + 1) && owned),
             ),
             if (claimable)
               Positioned(
-                top: (box / 2 - 42) * k,
-                child: IgnorePointer(child: V21SeasonRays(size: 84 * k)),
+                top: (box / 2 - box * 0.77) * k,
+                child: IgnorePointer(child: V21SeasonRays(size: box * 1.54 * k)),
               ),
             claimable ? V21Pulse(builder: (context, g) => kutu(0.5 + 0.5 * g)) : kutu(0),
             // Kademe numarası

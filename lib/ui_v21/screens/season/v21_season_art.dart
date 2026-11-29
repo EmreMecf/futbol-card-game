@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../animations/v21_motion.dart';
 import '../../components/v21_cosmetics.dart';
 
 /// SEZON YOLU çizimleri (hepsi vektör): yıldız ışınları, yol şeritleri
@@ -462,4 +463,63 @@ class _SparkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SparkPainter old) => false;
+}
+
+/// PREMIUM yolunun zemini. Hâle yavaşça nefes alır; animasyon azaltılmışsa
+/// durur ([V21Pulse] kare çizmez).
+class V21PremiumPanel extends StatelessWidget {
+  final double scale;
+  const V21PremiumPanel({super.key, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final kose = BorderRadius.horizontal(right: Radius.circular(20 * k));
+    return RepaintBoundary(
+      child: V21Pulse(
+        enabled: V21Motion.cardEffects(context),
+        builder: (context, g) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: kose,
+            border: Border.all(color: const Color(0xFFFFC832), width: 2.5 * k),
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0xFF6A12B4), Color(0xFFA52AD6), Color(0xFF58149C)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFFFC832).withValues(alpha: 0.25 + 0.35 * g),
+                blurRadius: 12 * k,
+              ),
+              BoxShadow(color: const Color(0xAA9B2BE0), blurRadius: 18 * k),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: kose,
+            child: const ExcludeSemantics(child: CustomPaint(painter: _PremiumStripes())),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PremiumStripes extends CustomPainter {
+  const _PremiumStripes();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final serit = Paint()
+      ..color = const Color(0x1AFFE9A8)
+      ..strokeWidth = size.height * 0.16;
+    for (var x = 0.0; x < size.width + size.height; x += size.height * 0.62) {
+      canvas.drawLine(Offset(x, 0), Offset(x - size.height * 0.7, size.height), serit);
+    }
+    // Üst kenarda parlak ışık
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.1), Paint()..color = const Color(0x22FFFFFF));
+  }
+
+  @override
+  bool shouldRepaint(_PremiumStripes old) => false;
 }

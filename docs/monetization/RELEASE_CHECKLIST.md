@@ -5,10 +5,13 @@ Konsol adımları: STAGING_AND_RELEASE_SETUP.md.
 
 ## Yayın engelleri
 
-- [ ] **Hesap silme** (Apple ve Google zorunlu) — kodda yok
+- [x] Hesap silme (uygulama + `/account-delete`)
+- [ ] Hesap silme: destek e-postası, saklama süreleri metni, Apple jeton iptali
+- [ ] Staging / üretim veritabanı damgası (`app_environment`) — damgasız test sağlayıcılı sunucu açılmaz
 - [ ] Mağaza hesapları, anahtarlar, AdMob (**BLOCKED: hesap**)
 - [ ] KVKK / gizlilik / mesafeli satış metinleri (**insan onayı**)
-- [ ] Android release derlemesi CI'da yeşil (yeni lint ayarı doğrulanmadı)
+- [ ] Android release derlemesi CI'da yeşil (63b07a5..17cc3db KIRMIZI; kanıtlı lint ayarına dönüldü, push edilip doğrulanmalı)
+- [ ] AAB üretimi (CI yalnız APK üretiyor)
 - [ ] iOS derlemesi (bu ortamda yapılamadı)
 
 ## Ödüllü reklam
@@ -26,7 +29,7 @@ Konsol adımları: STAGING_AND_RELEASE_SETUP.md.
 - [x] Sunucu doğrulaması, iade (tam/kısmi/geri alma), onay kuyruğu, mutabakat
 - [x] Test sağlayıcı üretimde açılamaz
 - [x] Ücretli elmas yalnız kozmetik (fonksiyon listesi testle sabit)
-- [ ] Apple bildirim imzası (x5c) doğrulaması (karar bugün API sorgusuyla)
+- [x] Apple bildirim imzası ve sertifika zinciri (sahte test zinciriyle; Apple sandbox bildirimiyle denenmedi; OCSP yok)
 - [ ] Google/Apple ürünleri ve anahtarları; sandbox senaryoları
 - [ ] 20/B istisna belgesi, Apple Small Business Program
 

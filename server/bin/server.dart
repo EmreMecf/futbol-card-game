@@ -18,6 +18,10 @@ import 'package:futbol_card_server/routes/economy_routes.dart';
 import 'package:futbol_card_server/routes/game_routes.dart';
 import 'package:futbol_card_server/routes/item_routes.dart';
 import 'package:futbol_card_server/routes/emote_routes.dart';
+import 'package:futbol_card_server/routes/account_routes.dart';
+import 'package:futbol_card_server/routes/account_web.dart';
+import 'package:futbol_card_server/auth/revoked_accounts.dart';
+import 'package:futbol_card_server/auth/social_token_verifier.dart';
 import 'package:futbol_card_server/realtime/emote_socket.dart';
 import 'package:futbol_card_server/utils/row_mappers.dart';
 import 'package:futbol_card_server/routes/season_routes.dart';
@@ -32,7 +36,6 @@ import 'package:futbol_card_server/monetization/monetization_routes.dart';
 import 'package:futbol_card_server/monetization/purchase_routes.dart';
 import 'package:futbol_card_server/monetization/purchase_worker.dart';
 import 'package:futbol_card_server/monetization/purchase_verifier.dart';
-import 'package:futbol_card_server/auth/social_token_verifier.dart';
 import 'package:futbol_card_server/routes/social_routes.dart';
 import 'package:futbol_card_server/scheduler/timeout_sweeper.dart';
 import 'package:futbol_card_server/utils/api_response.dart';
@@ -73,6 +76,17 @@ Future<void> main(List<String> args) async {
   final db = Database();
   await db.connect();
 
+  // 073: test saglayicisi icin IKINCI anahtar veritabaninda. Ortam degiskeni
+  // yanlis yazilmis bir sunucu gercek veritabaninda sahte satis kabul edemez.
+  if (Env.monetizationTestProviders && await db.scalar('select test_providers_permitted()') != true) {
+    // ignore: avoid_print
+    print('HATA: MONETIZATION_TEST_PROVIDERS acik ama bu veritabani test veritabani degil.');
+    // ignore: avoid_print
+    print("      Yerel / staging ise bir kez: update app_environment set stage = 'staging';");
+    await db.close();
+    exit(1);
+  }
+
   // ---- 2. SERVISLER ----
   final jwt = JwtService();
   final hub = WsHub();
@@ -108,6 +122,24 @@ Future<void> main(List<String> args) async {
     maxRequests: Env.authRateLimitPerMinute,
     window: const Duration(minutes: 1),
   );
+  // 072: hesap silme. Silinince erişim jetonu reddedilir, soketler kapanır.
+  final silinenler = RevokedAccounts(ttl: Duration(minutes: Env.accessTokenMinutes + 5));
+  final hesapSilme = AccountDeletion(
+    row: db.queryOne,
+    value: db.scalar,
+    social: SocialTokenVerifier.fromEnv(),
+    onDeleted: (userId) {
+      silinenler.revoke(userId);
+      hub.disconnect(userId);
+    },
+  );
+  // Oturumsuz web silme: aynı sıkı sınır (şifre denemesi)
+  api.post(
+    '/auth/delete-account',
+    Pipeline()
+        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy))
+        .addHandler((Request r) async => hesapSilme.deleteWithPassword(await readJsonBody(r))),
+  );
   api.mount(
     '/auth',
     Pipeline()
@@ -116,7 +148,13 @@ Future<void> main(List<String> args) async {
   );
 
   // Korumali uc noktalar (jeton GEREKLI)
-  final korumali = Pipeline().addMiddleware(requireAuth(jwt));
+  final korumali = Pipeline().addMiddleware(requireAuth(jwt, revoked: silinenler));
+  api.mount(
+    '/me/account',
+    korumali
+        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy))
+        .addHandler(hesapSilme.routes().call),
+  );
 
   api.mount('/me', korumali.addHandler(meRoutes(db).call));
   api.mount('/game', korumali.addHandler(gameRoutes(db).call));
@@ -219,13 +257,14 @@ Future<void> main(List<String> args) async {
   // ---- 6. ANA YONLENDIRICI ----
   final root = Router();
   root.mount('/api', api.call);
+  root.mount('/', accountWebRoutes().call);
   root.mount('/', adminWebRoutes().call);
   // 070: aynı soket üzerinden emoji gönderimi (kurallar send_emote içinde)
   final emoji = EmoteSocketHandler((userId, matchId, slug) async => RowMappers.asMap(await db.scalar(
         'select send_emote(@u::uuid, @m::uuid, @s)',
         params: {'u': userId, 'm': matchId, 's': slug},
       )));
-  root.get('/ws', (Request request) => _wsGuard(request, jwt, hub, db, emoji));
+  root.get('/ws', (Request request) => _wsGuard(request, jwt, hub, db, emoji, silinenler));
 
   root.get('/invite/<code>', (Request request, String code) {
     const allowed = '0123456789abcdef';
@@ -307,7 +346,8 @@ void _sonGorulmeTazele(Database db, String userId) {
 }
 
 Future<Response> _wsGuard(
-    Request request, JwtService jwt, WsHub hub, Database db, EmoteSocketHandler emoji) async {
+    Request request, JwtService jwt, WsHub hub, Database db, EmoteSocketHandler emoji,
+    RevokedAccounts silinenler) async {
   final token = request.url.queryParameters['token'];
 
   if (token == null || token.isEmpty) {
@@ -315,7 +355,7 @@ Future<Response> _wsGuard(
   }
 
   final userId = jwt.verifyAccessToken(token);
-  if (userId == null) {
+  if (userId == null || silinenler.isRevoked(userId)) {
     return jsonError('Jeton gecersiz veya suresi dolmus.', status: 401);
   }
 

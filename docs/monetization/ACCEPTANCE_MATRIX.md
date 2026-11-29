@@ -7,6 +7,81 @@ Durumlar: **VERIFIED** (uygulandı ve bu ortamda çalıştırılarak doğruland�
 Test adları: SQL = `database/tests/<dosya>`, S = `server/test/<dosya>`,
 F = `test/<dosya>`. Son çalıştırma sonuçları: TEST_REPORT.md.
 
+## Son cila ve cihaz hazırlığı turu (29 Kasım 2026, `17cc3db` üstüne)
+
+Bu turun commit'i henüz push edilmedi, CI'da çalışmadı. Aşağıdaki
+tablo eski tabloların ilgili satırlarının yerine geçer. Hiçbir satır gerçek
+cihazda denenmedi.
+
+### Commitler
+
+| Commit | İçerik | CI |
+|---|---|---|
+| `63b07a5` | Sezon yolu ekranı | Android **kırmızı** |
+| `091f42b`…`7fa0466` | Emoji sistemi (070) | Android **kırmızı**, diğerleri yeşil |
+| `17cc3db` | Eşya, çerçeve, kart arkası (071) | Android **kırmızı**, diğer 6 iş yeşil |
+| `Son cila` commit'i | Bu tur (072–075) | push edilmedi, çalışmadı |
+
+### P0
+
+| Gereksinim | Durum | Kanıt | Kalan |
+|---|---|---|---|
+| Hesap silme | VERIFIED (yerel) | SQL 072, S/F account_deletion, gerçek sunucu 15/15 | destek e-postası, hukuk metni, Apple jeton iptali; cihazda denenmedi |
+| Apple JWS + sertifika zinciri | PARTIAL | S apple_jws (sahte zincir, 11 saldırı örneği); kök parmak izi Apple listesinden | gerçek Apple bildirimiyle denenmedi; OCSP yok |
+| Test sağlayıcı üretim veritabanında çalışamaz | VERIFIED | SQL 073; sunucu damgasız veritabanında açılmadı, staging damgalıda açıldı | operatör üretimi `production` damgalamalı |
+| Android release lint | BLOCKED | CI: `4b14372` yeşil → `302cf94` sonrası kırmızı; `4b14372`'nin lint ayarına dönüldü | push edilip CI'da görülmeli; günlük için GitHub girişi gerekir |
+| Debug APK / release APK / AAB (Java 17+) | BLOCKED | bu bilgisayarda Java 17 ve SDK 37 yok; CI'ya debug APK + AAB adımı eklendi | indirme izni ya da push |
+| Google / Apple sandbox | BLOCKED (hesap) | SANDBOX_AND_DEVICE_TESTS.md | — |
+| Gerçek para / reklam kapalı | VERIFIED | varsayılanlar değişmedi | — |
+
+### P1 görsel
+
+| Gereksinim | Durum | Not |
+|---|---|---|
+| 10 GIF gerçek maç ekranında | VERIFIED (widget testi, görüntülü) | cihazda değil |
+| Kenara değen GIF'lerde kesilme | VERIFIED (inceleme): **kaynakta kesik var** | 5 emoji; yeniden üretim ASSET_REQUIREMENTS.md |
+| Renk ve karakter | VERIFIED | dosyalar yeniden kodlanmıyor |
+| Baştan oynatma ve bitiş | VERIFIED (widget testi) | — |
+| Düşük donanımda bellek / FPS | BLOCKED (cihaz) | ölçüm rehberi yazıldı |
+| Mağaza ve koleksiyonda duran önizleme | VERIFIED | mevcut testler |
+| XP çubuğu animasyonu | VERIFIED (widget testi) | — |
+| Sezon boşlukları ve premium yol | VERIFIED (golden) | cihazda görülmedi |
+| Eksik görsel listesi | VERIFIED | ASSET_REQUIREMENTS.md |
+
+### P1 yönetim paneli (074)
+
+| Gereksinim | Durum | Not |
+|---|---|---|
+| Ürün oluşturma | VERIFIED (SQL) | yalnız paketli ve ürünü olmayan görselden; bugün böyle görsel yok |
+| Ad / açıklama / nadirlik / sıra | VERIFIED | SQL + yerel tarayıcıda düzenleme |
+| GIF önizleme | VERIFIED | yerel tarayıcı |
+| Sezon ödülü atama | VERIFIED | SQL: yalnız başlamamış sezon, premium yol; eski tablo aynı; panelde ret denendi |
+| Uygulama sürümü / görsel denetimi | VERIFIED | SQL |
+| Fiyat ve kampanya | VERIFIED | mevcut + taslak teklif oluşturma |
+| Güvenli görsel dağıtımı | IMPLEMENTED (yalnız değerlendirme) | OPERATIONS.md |
+| Panelde teklif oluşturma / yeni ürün düğmesi | IMPLEMENTED | tarayıcıda tıklanmadı |
+
+### P1 regresyon
+
+| Gereksinim | Durum | Not |
+|---|---|---|
+| 039 rastgele hatası | VERIFIED | kök neden: eski kurallı teslim rastgele kart aktarıyor, test o mevkide ikinci kart varsayıp boş kart gönderiyordu; 60 kurguda 1 hata → düzeltme sonrası 0; tohumlar sabit; retry yok |
+| Emoji güvenlik / kopma testleri | VERIFIED | SQL, F, gerçek sunucu 26/26 |
+| 070–075 veri güvenliği | VERIFIED | geçmiş veri denetimi 070, 072, 075; maç sürerken yükseltme |
+| Web regresyonu | PARTIAL | testler + release derlemesi; tarayıcı uçtan uca yalnız CI'da (bu turda çalışmadı) |
+| Android regresyonu | BLOCKED | yukarıda |
+| İki cihaz rehberi | IMPLEMENTED | uygulanmadı |
+
+### P2
+
+| Gereksinim | Durum | Not |
+|---|---|---|
+| AdMob raporlama yapılandırması | PARTIAL | yalnız belge; kod yok, hesap yok |
+| Gerçek / tahmini ayrımı | VERIFIED | değişmedi |
+| Analitik rızası | VERIFIED | SQL 075, F; hangi olayın rıza istediği hukuk kararı |
+| Platform gizlilik beyanları | PARTIAL | eksikler listelendi |
+| Performans, yedek, hata izleme | PARTIAL | değerlendirme; yük testi ve yedek yok |
+
 ## Görev 1 — Reklam (`5c5f760`, 065)
 
 | Gereksinim | Durum | Kanıt | Kalan risk |

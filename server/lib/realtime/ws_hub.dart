@@ -31,6 +31,15 @@ class WsHub {
     print('[WS] Ayrildi: $userId (toplam soket: $socketCount)');
   }
 
+  /// Bir kullanicinin butun baglantilarini kapatir (hesap silindi).
+  void disconnect(String userId) {
+    final kume = _connections.remove(userId);
+    if (kume == null) return;
+    for (final socket in kume.toList()) {
+      socket.sink.close().ignore();
+    }
+  }
+
   /// Tek bir kullaniciya mesaj gonderir.
   void sendTo(String userId, Map<String, dynamic> payload) {
     final kume = _connections[userId];

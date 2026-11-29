@@ -15,8 +15,12 @@ class V21ProgressBar extends StatelessWidget {
   /// Ekran okuyucu metni ("Sezon kademesi yüzde 34")
   final String? semanticsLabel;
 
+  /// İlk gösterimde de boştan dolsun (varsayılan: yalnız değişimde)
+  final bool animateFromZero;
+
   const V21ProgressBar({
     super.key,
+    this.animateFromZero = false,
     required this.value,
     this.height = 9,
     this.trackColor = V21Colors.trackDark,
@@ -45,7 +49,7 @@ class V21ProgressBar extends StatelessWidget {
           child: ClipRRect(
             borderRadius: radius,
             child: TweenAnimationBuilder<double>(
-              tween: Tween(end: v),
+              tween: Tween(begin: animateFromZero ? 0 : null, end: v),
               duration: reduced ? Duration.zero : V21Motion.fill,
               curve: V21Motion.standard,
               builder: (context, t, _) => Align(

@@ -30,10 +30,12 @@ class MatchEmoteController extends ChangeNotifier {
     required bool Function(Map<String, dynamic>) send,
     required Future<Map<String, dynamic>> Function() load,
     required bool Function() visible,
+    Stream<bool>? connection,
   }) : _send = send,
        _load = load,
        _gorunur = visible {
     _abonelik = events.listen(_olay);
+    _baglanti = connection?.listen(_baglantiDegisti);
   }
 
   final String matchId;
@@ -45,6 +47,8 @@ class MatchEmoteController extends ChangeNotifier {
   final bool Function() _gorunur;
 
   late final StreamSubscription<RealtimeEvent> _abonelik;
+  StreamSubscription<bool>? _baglanti;
+  bool _yuklendi = false;
   EmoteOverview _veri = const EmoteOverview();
 
   /// Düğme gösterilsin mi: sunucu açık, oyuncu kapatmamış, deste dolu
@@ -87,9 +91,29 @@ class MatchEmoteController extends ChangeNotifier {
   Future<void> start() async {
     final j = (await Result.guard(_load)).dataOrNull;
     if (j == null || _kapandi) return;
+    _yuklendi = true;
     _veri = EmoteOverview.fromJson(j);
     _bildir();
   }
+
+  /// Kopunca menü kapanır ve yanıtı gelmeyecek istek unutulur; kopukken
+  /// gelen emojiler kuyruklanmaz. Geri gelince ayarlar tazelenir (maç
+  /// başında alınamadıysa düğme o zaman görünür).
+  void _baglantiDegisti(bool bagli) {
+    if (_kapandi) return;
+    if (!bagli) {
+      _gonderilen = null;
+      _menuSure?.cancel();
+      _menu = false;
+      _bildir();
+    } else {
+      _red = null;
+      start();
+    }
+  }
+
+  /// Maç içi ayarlar sunucudan en az bir kez alındı mı
+  bool get loaded => _yuklendi;
 
   void toggleMenu() {
     _menu = !_menu && available;
@@ -189,6 +213,7 @@ class MatchEmoteController extends ChangeNotifier {
   void dispose() {
     _kapandi = true;
     _abonelik.cancel();
+    _baglanti?.cancel();
     for (final t in [_benimSure, _rakipSure, _bekleme, _menuSure]) {
       t?.cancel();
     }

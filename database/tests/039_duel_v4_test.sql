@@ -3,6 +3,10 @@
 -- =====================================================================
 begin;
 
+-- Tekrar uretilebilirlik: eski kuralli macin teslimi RASTGELE kart
+-- aktarir; ayni veriyle ayni aktarim olsun.
+select setseed(0.039);
+
 create function pg_temp.beklenen(p_ad text, p_gercek anyelement, p_beklenen anyelement)
 returns void language plpgsql as $$
 begin
@@ -43,6 +47,16 @@ language sql as $$
   where match_id = p_match and user_id = p_user and not is_played and position = p_pos
   order by case when p_en_guclu then -(power + coalesce(chemistry, 0)) else power + coalesce(chemistry, 0) end, user_card_id
   limit 1
+$$;
+
+-- Oyuncunun oynanmamis HERHANGI bir karti ([p_haric] mevkisi disinda).
+-- Kart aktarimindan sonra bir mevkide tek kart kalabilir ya da hic
+-- kalmayabilir; testler belirli bir mevkide ikinci kart varsayamaz.
+create function pg_temp.baska_kart(p_match uuid, p_user uuid, p_haric card_position default null) returns uuid
+language sql as $$
+  select user_card_id from match_hands
+  where match_id = p_match and user_id = p_user and not is_played and position is distinct from p_haric
+  order by position, user_card_id limit 1
 $$;
 
 -- Iki oyuncunun da kartinin oldugu mevki (inisiyatif sahibinin elinden)
@@ -138,27 +152,29 @@ begin
   perform pg_temp.beklenen('yeni mac surum 4, mevki asamasi', m.rules_version::text || m.phase, '4position');
   ini := m.lead_player_id; diger := _opponent_of(m, ini);
 
+  v_pos := pg_temp.ortak_mevki(v_mac, ini);   -- iki elde de bulunan mevki
+  perform pg_temp.beklenen('ortak mevki var (test kurgusu)', v_pos is not null, true);
   perform pg_temp.hata_bekle('mevki secilmeden kart oynanamaz',
-    format('select play_card(%L, %L, %L)', ini, v_mac, pg_temp.kart(v_mac, ini, 'MID', true)), 'Once mevki secilmeli');
+    format('select play_card(%L, %L, %L)', ini, v_mac, pg_temp.baska_kart(v_mac, ini)), 'Once mevki secilmeli');
   perform pg_temp.hata_bekle('mevkiyi yalniz inisiyatif sahibi secer',
-    format('select choose_position(%L, %L, %L)', diger, v_mac, 'MID'), 'inisiyatif sahibi');
-  r := choose_position(ini, v_mac, 'MID');
+    format('select choose_position(%L, %L, %L)', diger, v_mac, v_pos), 'inisiyatif sahibi');
+  r := choose_position(ini, v_mac, v_pos);
   select * into m from matches where id = v_mac;
-  perform pg_temp.beklenen('mevki secildi: secim asamasi', m.phase || ':' || m.required_position, 'pick:MID');
+  perform pg_temp.beklenen('mevki secildi: secim asamasi', m.phase || ':' || m.required_position, 'pick:' || v_pos);
   perform pg_temp.beklenen('secim suresi ~15 sn', m.turn_deadline between now() + interval '14 seconds' and now() + interval '16 seconds', true);
   perform pg_temp.hata_bekle('mevki iki kez secilemez',
-    format('select choose_position(%L, %L, %L)', ini, v_mac, 'DEF'), 'zaten secildi');
+    format('select choose_position(%L, %L, %L)', ini, v_mac, v_pos), 'zaten secildi');
   perform pg_temp.hata_bekle('baska mevkiden kart oynanamaz',
-    format('select play_card(%L, %L, %L)', diger, v_mac, pg_temp.kart(v_mac, diger, 'DEF', true)), 'pozisyonunda');
+    format('select play_card(%L, %L, %L)', diger, v_mac, pg_temp.baska_kart(v_mac, diger, v_pos)), 'pozisyonunda');
 
   -- INISIYATIFSIZ oyuncu ONCE oynayabilir (sira yok)
-  r := play_card(diger, v_mac, pg_temp.kart(v_mac, diger, 'MID', true));
+  r := play_card(diger, v_mac, pg_temp.kart(v_mac, diger, v_pos, true));
   perform pg_temp.beklenen('ilk oynayan bekler', r ->> 'phase', 'waiting_opponent');
   perform pg_temp.beklenen('durum: ben oynadim, rakip oynamadi',
     (get_match_state(diger, v_mac) ->> 'i_have_played') || (get_match_state(diger, v_mac) ->> 'opponent_has_played'), 'truefalse');
   perform pg_temp.hata_bekle('ayni turda iki kart oynanamaz',
-    format('select play_card(%L, %L, %L)', diger, v_mac, pg_temp.kart(v_mac, diger, 'MID', true)), 'zaten oynadiniz');
-  r := play_card(ini, v_mac, pg_temp.kart(v_mac, ini, 'MID', true));
+    format('select play_card(%L, %L, %L)', diger, v_mac, pg_temp.baska_kart(v_mac, diger)), 'zaten oynadiniz');
+  r := play_card(ini, v_mac, pg_temp.kart(v_mac, ini, v_pos, true));
   perform pg_temp.beklenen('ikinci oynayinca tur cozulur', r ->> 'phase', 'round_resolved');
   select * into m from matches where id = v_mac;
   perform pg_temp.beklenen('2. tur, yeniden mevki asamasi', m.round_number::text || m.phase, '2position');

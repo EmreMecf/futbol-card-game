@@ -170,6 +170,29 @@ BEGIN
     RAISE EXCEPTION '070: baslamamis kampanya listelenmemeli';
   END IF;
 
+  -- ---------- SAHIPLIK GERI ALINIRSA (iade) ----------
+  update matches set status = 'active' where id = v_mac;
+  update emote_settings set enabled = true;
+  update match_emotes set created_at = now() - interval '1 minute' where match_id = v_mac;
+  perform set_emote_deck(a, array['captain_cry', 'captain_clap']);
+  delete from user_items where user_id = a and item_slug = 'captain_cry';
+  IF _emote_deck(a) <> array['captain_clap'] THEN RAISE EXCEPTION '070: geri alinan emoji desteden dusmeli'; END IF;
+  IF send_emote(a, v_mac, 'captain_cry') ->> 'code' <> 'emote_not_owned' THEN
+    RAISE EXCEPTION '070: geri alinan emoji gonderilemez';
+  END IF;
+  -- Katalogdan kaldirilan emoji
+  update item_definitions set is_active = false where slug = 'captain_clap';
+  IF send_emote(a, v_mac, 'captain_clap') ->> 'code' <> 'invalid_emote' THEN
+    RAISE EXCEPTION '070: pasif emoji gonderilemez';
+  END IF;
+  update item_definitions set is_active = true where slug = 'captain_clap';
+  -- Baskasinin destesi benim gonderimimi etkilemez
+  IF send_emote(b, v_mac, 'captain_cry') ->> 'code' <> 'emote_not_owned' THEN
+    RAISE EXCEPTION '070: baskasinin emojisi gonderilemez';
+  END IF;
+  update matches set status = 'cancelled' where id = v_mac;
+  update emote_settings set enabled = false;
+
   -- ---------- SEZON ODULU OLARAK EMOJI ----------
   insert into economy_config_versions (kind, version, payload, note)
   values ('feature_flags', 996, '{"economy_v2_enabled": true}', 'dbtest 070');

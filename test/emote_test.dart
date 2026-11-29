@@ -143,6 +143,52 @@ void main() {
       });
     });
 
+    test('kopma: menü kapanır; geri gelince ayarlar tazelenir ve düğme görünür', () {
+      fakeAsync((a) {
+        final baglanti = StreamController<bool>.broadcast(sync: true);
+        final olay = StreamController<RealtimeEvent>.broadcast(sync: true);
+        var cevrimdisi = true;
+        var yukleme = 0;
+        final c = MatchEmoteController(
+          matchId: _mac,
+          myUserId: 'ben',
+          events: olay.stream,
+          send: (m) => !cevrimdisi,
+          load: () async {
+            yukleme++;
+            if (cevrimdisi) throw StateError('ag yok');
+            return _genel();
+          },
+          visible: () => true,
+          connection: baglanti.stream,
+        );
+        c.start();
+        a.flushMicrotasks();
+        expect(c.available, isFalse, reason: 'maç başında alınamadı');
+        cevrimdisi = false;
+        baglanti.add(true);
+        a.flushMicrotasks();
+        expect(c.available, isTrue);
+        expect(yukleme, 2);
+        c.toggleMenu();
+        c.send('captain_clap');
+        c.toggleMenu();
+        baglanti.add(false);
+        expect(c.menuOpen, isFalse);
+        // Yanıtı kaybolan isteğin beklemesi kendiliğinden biter
+        a.elapse(const Duration(seconds: 4));
+        expect(c.coolingDown, isFalse);
+        expect(c.myBubble, isNull, reason: 'onaysız emoji gösterilmez');
+        baglanti.add(true);
+        a.flushMicrotasks();
+        expect(c.opponentBubble, isNull, reason: 'kopukken gelenler yeniden oynatılmaz');
+        c.dispose();
+        expect(a.pendingTimers, isEmpty);
+        baglanti.add(true);
+        expect(yukleme, 3, reason: 'kapanan denetleyici dinlemez');
+      });
+    });
+
     test('rakip: tek balon, sustur, başka maç ve bilinmeyen emoji yok sayılır', () {
       fakeAsync((a) {
         final c = kur(a);

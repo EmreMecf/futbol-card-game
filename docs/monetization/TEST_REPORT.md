@@ -92,6 +92,23 @@ dosyalarında 12'şer ek boyutun golden karşılaştırması (görsel depoda yok
 taşma denetimleri çalışır; `V21_TUM_GOLDEN=1` ile açılır). Linux CI'da bütün
 golden karşılaştırmaları atlanır.
 
+## Son cila turu (29 Kasım 2026, yerel; push edilmedi)
+
+| Paket | Sonuç |
+|---|---|
+| `flutter analyze` / `flutter test` | temiz / 1285 geçti, 45 atlandı |
+| sunucu `dart analyze` / `dart test` | temiz / 115 geçti |
+| `packages/shared_models` `dart test` | 53 geçti |
+| `scripts/db-testleri.sh` (73 migration) | geçti |
+| `scripts/gecmis-veri-kontrolu.sh` SINIR=070, 072, 075 | veri değişmedi |
+| `scripts/monetizasyon-yaris-testi.sh` | 14/14 |
+| `server/tool/emote_test.dart` (gerçek sunucu) | 26/26 |
+| Hesap silme uçtan uca (gerçek sunucu) | 15/15 |
+| `full_match_test`, `realtime_test` | geçti |
+| `flutter build web --release` | başarılı |
+| Yönetim paneli (yerel tarayıcı) | ürün listesi, GIF önizleme, düzenleme, sezon reddi |
+| Android, iOS, gerçek cihaz, CI | **çalıştırılmadı** |
+
 ## Brif uçtan uca senaryoları
 
 | Senaryo | Durum |

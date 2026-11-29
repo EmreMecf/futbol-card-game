@@ -11,10 +11,21 @@ insan onayı).** Aşağıdaki teknik altyapı hazır.
 | Reklam isteği | Rıza yoksa `AdRequest(nonPersonalizedAds: true)`; tercih sunucudan oturumla gelir |
 | Google UMP (AEA/UK) | Her reklamdan önce `requestConsentInfoUpdate`; `canRequestAds()` false ise reklam istenmez; gerekiyorsa ayarlarda "Reklam gizlilik seçenekleri" düğmesi |
 | UMP formunun açılışta güncellenmesi | **Yapılmadı**: Google her açılışta güncelleme önerir. Reklam açılınca eklenmeli (şimdi eklenirse reklam kapalıyken form görünebilir) |
-| Analitik rızası | Veritabanında amaç tanımlı, arayüzde anahtar **yok**: olay kaydı henüz rızaya bağlanmadı. Hangi olayların rıza gerektirdiği hukuki karar |
+| Analitik rızası (075) | Ayarlar > Gizlilik > Kullanım analitiği; varsayılan **kapalı**. Rıza yoksa reklam hunisi olayları oyuncuya bağlanmadan sayılır. Satın alma ve ödül kayıtları rızaya bağlı değil. Bu ayrım **hukukçu onayı** ister |
 | iOS ATT | İstenmiyor, `NSUserTrackingUsageDescription` yok: IDFA kullanılmaz (düşük eCPM). IDFA istenirse anahtar + AppTrackingTransparency + AdMob "IDFA açıklayıcı" mesajı |
 | SKAdNetwork | Yalnız Google kimliği eklendi; yayın öncesi AdMob belgesindeki tam liste eklenmeli |
 | iOS gizlilik bildirimi (`PrivacyInfo.xcprivacy`) | **Yok**, yayın öncesi eklenmeli |
+
+## Eksik platform beyanları (yayından önce)
+
+| Beyan | Durum | Not |
+|---|---|---|
+| Apple `PrivacyInfo.xcprivacy` | yok | gerekçeli API kullanımı + toplanan veri türleri |
+| App Store "Uygulama Gizliliği" | doldurulmadı | e-posta, kullanıcı kimliği, satın alma, reklam verisi, kullanım verisi |
+| Google Play "Veri güvenliği" | doldurulmadı | aynı + hesap silme adresi (`/account-delete`) |
+| Gizlilik politikası ve KVKK metni | yok | avukat |
+| SKAdNetwork tam listesi, ATT kararı | eksik | yukarıda |
+| `app-ads.txt` | yok | yayıncı kimliği gerekir |
 
 ## Metin taslakları (onaylanmadı)
 

@@ -153,6 +153,7 @@ class _BodyState extends State<_Body> {
           matchId: vm.matchId,
           myUserId: vm.myUserId,
           events: ws.events,
+          connection: ws.connectionState,
           send: ws.send,
           load: api.overview,
           visible: () => !getIt.isRegistered<SettingsViewModel>() || getIt<SettingsViewModel>().matchEmotes,

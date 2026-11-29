@@ -33,6 +33,7 @@ class _V21PrivacySectionState extends State<V21PrivacySection> {
   MonetizationApi? _api;
   late final RewardedAdProvider _saglayici = widget.provider ?? RewardedAdProvider.create();
   bool? _kisisel;
+  bool _analitik = false;
   bool _umpGerekli = false;
   bool _mesgul = false;
   String? _hata;
@@ -58,18 +59,19 @@ class _V21PrivacySectionState extends State<V21PrivacySection> {
     if (!mounted) return;
     setState(() {
       _kisisel = t == null ? null : t['personalized_ads'] == true;
+      _analitik = t?['analytics'] == true;
       _umpGerekli = ump;
     });
   }
 
-  Future<void> _degistir(bool deger) async {
+  Future<void> _degistir(String amac, bool deger) async {
     final api = _api;
     if (api == null || _mesgul) return;
     setState(() {
       _mesgul = true;
       _hata = null;
     });
-    final r = (await Result.guard(() => api.setPrivacy('personalized_ads', deger, kPrivacyTextVersion))).dataOrNull;
+    final r = (await Result.guard(() => api.setPrivacy(amac, deger, kPrivacyTextVersion))).dataOrNull;
     if (!mounted) return;
     setState(() {
       _mesgul = false;
@@ -77,6 +79,7 @@ class _V21PrivacySectionState extends State<V21PrivacySection> {
         _hata = 'Tercih kaydedilemedi, tekrar dene.'.tr;
       } else {
         _kisisel = r['personalized_ads'] == true;
+        _analitik = r['analytics'] == true;
       }
     });
   }
@@ -116,12 +119,39 @@ class _V21PrivacySectionState extends State<V21PrivacySection> {
                     ),
                     V21Toggle(
                       value: kisisel,
-                      onChanged: _mesgul ? null : _degistir,
+                      onChanged: _mesgul ? null : (d) => _degistir('personalized_ads', d),
                       semanticsLabel: 'Kişiselleştirilmiş reklam'.tr,
                       scale: k,
                     ),
                   ],
                 ),
+              // 075: kullanım analitiği (varsayılan KAPALI)
+              if (kisisel != null) ...[
+                SizedBox(height: 12 * k),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Kullanım analitiği'.tr, style: V21Type.title(18 * k)),
+                          Text(
+                            'Kapalıyken reklam kullanım olayları sana bağlanmadan sayılır. Satın alma ve ödül kayıtları bundan etkilenmez.'.tr,
+                            style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    V21Toggle(
+                      key: const Key('analitik-rizasi'),
+                      value: _analitik,
+                      onChanged: _mesgul ? null : (d) => _degistir('analytics', d),
+                      semanticsLabel: 'Kullanım analitiği'.tr,
+                      scale: k,
+                    ),
+                  ],
+                ),
+              ],
               if (_umpGerekli) ...[
                 SizedBox(height: 10 * k),
                 V21GameButton(

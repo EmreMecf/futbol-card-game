@@ -36,6 +36,15 @@ yapar (yeni tablo/sütun; ürünler `draft`).
    Google test reklamlarında SSV geri çağrısı gelmezse
    `MONETIZATION_TEST_PROVIDERS=true` ile `/api/monetization/dev/ssv-simulate/<oturum>`.
 
+## 070–075 için ek adımlar
+
+* Sırayla uygulanır; yalnız ekleme ve fonksiyon yenileme yapar, kullanıcı
+  verisini değiştirmez.
+* Test sağlayıcı kullanılan veritabanında önce
+  `update app_environment set stage = 'staging';` (yoksa sunucu açılmaz).
+* Panel önizlemesi için sunucu imajında `ADMIN_ASSET_DIR` (Dockerfile.staging).
+* Emoji sistemi kapalı gelir; panelden açılır.
+
 ## Geri alma
 
 * Davranış: `monetization_kill_switch` (anında, kod gerekmez).

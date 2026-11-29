@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../features/account/account_deletion.dart';
 import '../../../features/auth/presentation/viewmodel/auth_view_model.dart';
 import '../../../features/settings/presentation/viewmodel/settings_view_model.dart';
 import '../../ui_v21.dart';
@@ -174,6 +175,20 @@ class _Body extends StatelessWidget {
           scale: k,
           onPressed: () => _signOut(context),
         ),
+        // 072: hesap silme (mağaza zorunluluğu)
+        if (getIt.isRegistered<AccountApi>()) ...[
+          SizedBox(height: 10 * k),
+          Center(
+            child: TextButton(
+              key: const Key('hesap-silme-ac'),
+              onPressed: () => context.push(AppRoutes.deleteAccount),
+              child: Text(
+                'Hesabımı sil'.tr,
+                style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.danger),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

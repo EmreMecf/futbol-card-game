@@ -1,3 +1,4 @@
+import 'apple_jws.dart';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -139,17 +140,20 @@ Router purchaseRoutes(Database db, PurchaseVerifiers verifiers) {
 ///
 ///   POST `/api/webhooks/google-play`  Pub/Sub itme (RTDN). Google'ın imzalı
 ///        OIDC jetonu (hedef kitle + gönderen hizmet hesabı) doğrulanır.
-///   POST `/api/webhooks/apple`  App Store Server Notifications V2. Gövdeye
-///        güvenilmez: işlem kimliği alınır ve durum Apple API'sinden
-///        yeniden sorgulanır; iade, iadenin geri alınması ve satın alma
-///        yalnız Apple'ın cevabıyla işlenir (purchase_events.dart).
+///   POST `/api/webhooks/apple`  App Store Server Notifications V2. İmza ve
+///        sertifika zinciri doğrulanmayan bildirim reddedilir (401). İçerikten
+///        yalnız işlem kimliği alınır ve durum Apple API'sinden yeniden
+///        sorgulanır; iade, iadenin geri alınması ve satın alma yalnız
+///        Apple'ın cevabıyla işlenir (purchase_events.dart).
 Router purchaseWebhookRoutes(
   Database db,
   PurchaseVerifiers verifiers, {
   SocialTokenVerifier? pubsubTokenVerifier,
   String? pubsubServiceAccount,
+  AppleJwsVerifier? appleSignatures,
 }) {
   final router = Router();
+  final imza = appleSignatures ?? AppleJwsVerifier();
 
   router.post('/google-play', (Request request) async {
     final dogrulayici = pubsubTokenVerifier;
@@ -186,19 +190,19 @@ Router purchaseWebhookRoutes(
     final v = verifiers['ios'];
     if (v is! AppStorePurchaseVerifier) return Response(503, body: 'apple not configured');
     final govde = await readJsonBody(request);
-    final String tur;
-    final String txId;
+    final AppleNotice? bildirim;
     try {
-      final bildirim = AppStorePurchaseVerifier.decodeJwsPayload(govde['signedPayload'] as String);
-      tur = '${bildirim['notificationType']}';
-      if (tur == 'TEST') return Response(200);
-      final data = bildirim['data'] as Map<String, dynamic>;
-      txId = '${AppStorePurchaseVerifier.decodeJwsPayload(data['signedTransactionInfo'] as String)['transactionId']}';
-    } catch (_) {
-      return Response(200); // tanınmayan bildirim
+      final ham = govde['signedPayload'];
+      if (ham is! String) return Response(401);
+      bildirim = readAppleNotice(ham, imza, v.bundleId);
+    } on AppleJwsException catch (e) {
+      // ignore: avoid_print
+      print('[APPLE] Bildirim reddedildi: ${e.code}');
+      return Response(401);
     }
+    if (bildirim == null) return Response(200); // doğru imzalı, işlemsiz
     try {
-      await handleAppleNotification(db.scalar, v, tur, txId);
+      await handleAppleNotification(db.scalar, v, bildirim.type, bildirim.transactionId);
     } on PurchaseVerificationException catch (e) {
       if (e.retryable) return Response(500); // Apple yeniden dener
     }

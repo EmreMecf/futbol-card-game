@@ -40,6 +40,21 @@ paketleri, premium sezon, satın alma geçmişi, iade ve hata, ekonomi
 analitiği, A/B deneyleri, segmentler, yönetici rolleri (yalnız owner),
 denetim, sistem ayarları, acil kapatma.
 
+## Kozmetik ürünleri (074)
+
+* Liste: paketli görselin önizlemesi (emojide animasyon), ad, tür, nadirlik,
+  sıra, en düşük uygulama sürümü, sahip ve teklif sayısı.
+* Düzenle: ad, açıklama, nadirlik, katalog sırası (operator, gerekçeli).
+* Yeni ürün: yalnız `app_assets`'te olup ürünü olmayan görselden. Yeni görsel
+  uygulama sürümü ve migration ile gelir.
+* Teklif oluştur: her zaman taslak; fiyat, durum, kampanya tarihleri
+  "Kozmetik yönetimi"nde. Görseli olmayan teklif yayına alınamaz; eski
+  uygulama sürümüne satılmaz.
+* Sezon ödülü: yalnız **başlamamış** sezonların premium yolu. Süren ve biten
+  sezonların tabloları ve ücretsiz yol değişmez.
+* Düzenlenen adların İngilizce çevirisi yoktur (uygulama sunucu metnini
+  sözlükten çevirir).
+
 ## Bilinen sınırlar
 
 * Yeni ürün ya da teklif **oluşturma** yok (durum/fiyat değiştirme var).

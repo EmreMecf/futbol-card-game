@@ -50,6 +50,7 @@ h1{font-size:20px;margin:0}h2{font-size:16px;margin:18px 0 8px}
 .muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 .chip{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.thumb{object-fit:contain;display:block;background:#1b0f45;border-radius:8px}
 .table-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
@@ -213,7 +214,7 @@ function showLogin(msg) {
 /* ---------- Kabuk ---------- */
 const PAGES = [
   ["dashboard", "Dashboard"], ["ads", "Reklam yönetimi"], ["catalog", "Ürün kataloğu"], ["gems", "Elmas paketleri"],
-  ["cosmetics", "Kozmetik yönetimi"], ["starter", "Başlangıç paketleri"], ["season", "Premium sezon"],
+  ["cosmetics", "Kozmetik yönetimi"], ["items", "Kozmetik ürünleri"], ["starter", "Başlangıç paketleri"], ["season", "Premium sezon"],
   ["purchases", "Satın alma geçmişi"], ["errors", "İade ve hata kayıtları"], ["analytics", "Ekonomi analitiği"],
   ["experiments", "A/B deneyleri"], ["segments", "Kullanıcı segmentleri"], ["roles", "Yönetici rolleri", "owner"],
   ["audit", "Denetim kayıtları"], ["settings", "Sistem ayarları"], ["kill", "Acil kapatma"],
@@ -409,6 +410,60 @@ const SATIS_SUTUN = [["created_at", "Tarih"], ["username", "Oyuncu"], ["product_
   ["failure_reason", "Neden"], ["store_transaction_id", "Mağaza işlemi"]];
 
 /* ---------- Sayfalar ---------- */
+/* 074: kozmetik kataloğu */
+const NADIRLIK = ["common", "rare", "epic", "legendary"];
+/* Uygulamada paketli görselin önizlemesi (emoji: animasyonlu) */
+function onizleme(r) {
+  if (!/^[a-z0-9_]+$/.test(r.slug)) return "—";
+  const yol = r.slot === "emote" ? "/admin/assets/emotes/" + r.slug + ".gif" : "/admin/assets/items/" + r.slug + ".png";
+  const img = el("img", {src: yol, alt: r.slug + " önizlemesi", width: 56, height: 56, loading: "lazy", class: "thumb"});
+  img.addEventListener("error", () => img.replaceWith(document.createTextNode("vektör")));
+  return img;
+}
+const dugme = (ad, is) => el("button", {class: "ghost", type: "button", disabled: !can("operator"), text: ad, onclick: is});
+
+async function kozmetikUrunleri() {
+  const k = await api(M + "/catalog");
+  const duzenle = (r) => dugme("Düzenle", async () => {
+    const g = await modal(r.slug, [{name: "name", label: "Ad", value: r.name, required: true},
+      {name: "description", label: "Açıklama", value: r.description, required: true},
+      {name: "rarity", label: "Nadirlik", options: NADIRLIK, value: r.rarity || "common"},
+      {name: "sort_order", label: "Katalog sırası", type: "number", value: r.sort_order, required: true}], "Devam");
+    if (g) await act("Ürün: " + r.slug, M + "/catalog/" + encodeURIComponent(r.slug),
+      {patch: {name: g.name, description: g.description, rarity: g.rarity, sort_order: Number(g.sort_order)}});
+  });
+  const teklif = (r) => dugme("Teklif oluştur", async () => {
+    const g = await modal("Yeni teklif: " + r.slug, [{note: "Teklif TASLAK açılır; Kozmetik yönetimi sayfasından yayına alınır."},
+      {name: "offer", label: "Teklif kimliği", value: "offer_" + r.slug, required: true},
+      {name: "price_gems", label: "Elmas fiyatı", type: "number", required: true}], "Devam");
+    if (g) await act("Teklif: " + g.offer, M + "/offer-create", {offer: g.offer, slug: r.slug, price_gems: Number(g.price_gems)});
+  });
+  const yeni = k.unused_assets.length === 0
+    ? el("p", {class: "muted", text: "Ürünü olmayan paketli görsel yok. Yeni görsel uygulama sürümüyle gelir."})
+    : dugme("Yeni ürün", async () => {
+      const g = await modal("Yeni kozmetik ürün", [
+        {name: "slug", label: "Paketli görsel", options: k.unused_assets.map((a) => a.slug), value: k.unused_assets[0].slug},
+        {name: "name", label: "Ad", required: true}, {name: "description", label: "Açıklama", required: true},
+        {name: "rarity", label: "Nadirlik", options: NADIRLIK, value: "common"}], "Devam");
+      if (g) await act("Yeni ürün: " + g.slug, M + "/catalog",
+        {slug: g.slug, name: g.name, description: g.description, rarity: g.rarity});
+    });
+  const sezon = dugme("Sezon ödülü ata / kaldır", async () => {
+    const g = await modal("Başlamamış sezonun premium ödülü", [
+      {note: "Başlamış sezonlar değiştirilemez. Son sezon: " + (k.last_season || 0) + ". Kimliği boş bırakmak atamayı kaldırır."},
+      {name: "season_number", label: "Sezon numarası", type: "number", value: (k.last_season || 0) + 1, required: true},
+      {name: "tier", label: "Kademe", type: "number", required: true},
+      {name: "slug", label: "Kozmetik kimliği"}], "Devam");
+    if (g) await act("Sezon ödülü", M + "/season-rewards",
+      {season_number: Number(g.season_number), tier: Number(g.tier), slug: g.slug});
+  });
+  return [el("h2", {text: "Ürünler"}), yeni,
+    basitTablo(k.items, [["slug", "Görsel", onizleme], ["slug", "Kimlik"], ["name", "Ad"], ["slot", "Tür"],
+      ["rarity", "Nadirlik"], ["sort_order", "Sıra"], ["min_app_version", "En düşük sürüm"], ["owners", "Sahip"],
+      ["offers", "Teklif"], ["slug", "İşlem", (r) => el("div", {class: "row"}, duzenle(r), teklif(r))]]),
+    el("h2", {text: "Sezon ödülü atamaları"}), sezon,
+    basitTablo(k.season_rewards, [["season_number", "Sezon"], ["tier", "Kademe"], ["slug", "Kozmetik"], ["applied", "Uygulandı"]])];
+}
 /* 070: maç içi emoji ayarları */
 async function emojiAyarlari() {
   const s = await api(M + "/emotes");
@@ -477,6 +532,7 @@ const VIEWS = {
         await act("Teklif: " + r.id, M + "/offers/" + encodeURIComponent(r.id), {patch});
       }})})];
   },
+  async items() { return kozmetikUrunleri(); },
   async purchases() {
     return liste("purchases", SATIS_SUTUN, {statuses: ["pending", "granted", "acknowledged", "failed", "cancelled", "refunded", "revoked"]});
   },
