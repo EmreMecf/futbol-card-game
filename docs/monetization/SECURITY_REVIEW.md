@@ -79,8 +79,19 @@
 | Kaba kuvvet / otomasyon | Yönetim uçlarında dakikada 60 istek | `server.dart` |
 | Kişisel verinin süresiz tutulması | Olaylar 180, ham SSV 90, doğrulama olayı 400 gün; mali kayıt silinmez | `purge_monetization_events` |
 
+## Yönetim paneli (069)
+
+Ayrıntı: ADMIN_PANEL.md. Testler: `admin_auth_test.dart` (TOTP vektörleri,
+AES-GCM kurcalama, tek tip hata, çerez bayrakları, CSRF, yeniden doğrulama,
+gerçek para onayı, CSP, innerHTML yok), 069 SQL testi (TOTP tekrarı, kilit,
+oturum ömrü, son owner, enjeksiyon).
+
+Kalan riskler: tek faktör sıfırlama yalnız sunucu komutu; hız sınırı bellekte;
+`ADMIN_SECRET_KEY` sızarsa veritabanı erişimiyle birlikte TOTP anahtarları
+çözülebilir.
+
 ## Açık kalanlar
 
-* Yönetici işlemleri oyuncu oturumuyla yapılıyor; ayrı yönetici girişi ve iki adımlı doğrulama yok. Rol yalnız güvenilir hesaplara verilmeli.
+* (069 ile kapandı) Ayrı yönetici girişi ve iki adımlı doğrulama eklendi.
 * Gerçek mağaza doğrulaması kodda hazır, hesap ve anahtarlar **BLOCKED**; gerçek cihazda sandbox testi yapılmadı.
 * Saklama süreleri (180/90/400 gün) varsayımdır; KVKK aydınlatma metniyle birlikte hukukçu onaylamalı.

@@ -120,7 +120,7 @@ BEGIN
   where n.nspname = 'public' and p.prosrc ~* '\mpaid_gems\M'
     and p.proname not in ('_paid_gem_add', 'purchase_grant_verified', 'purchase_refund', 'purchase_partial_refund',
       'purchase_reinstate', 'cosmetic_shop', 'buy_cosmetic', 'buy_cosmetic_with_style', 'admin_monetization_metrics',
-      '_season_grant', '_season_premium_power_free');
+      '_season_grant', '_season_premium_power_free', 'admin_list');  -- admin_list yalniz okur (069)
   IF v_kotu IS NOT NULL THEN
     RAISE EXCEPTION '066: ucretli elmasa dokunan beklenmeyen fonksiyon(lar): %', v_kotu;
   END IF;

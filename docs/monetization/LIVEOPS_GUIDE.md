@@ -21,24 +21,15 @@ values ((select id from users where username = '<kullanici>'), 'operator', '<ver
 update admin_users set revoked_at = now() where user_id = '<uuid>';   -- geri al
 ```
 
-## Yönetici API'si (`/api/admin/monetization`, oyuncu oturumu + rol)
+## Yönetim paneli ve API
 
-```bash
-A=https://<sunucu>/api/admin/monetization; H="authorization: Bearer <jeton>"
-curl -H "$H" $A/overview                        # ayar, ürünler, teklifler, deneyler, son 30 denetim
-curl -H "$H" "$A/metrics?days=7"                # reklam, satın alma (tahmini gelir), iade, kozmetik, ücretli elmas
-curl -H "$H" -X POST $A/config -d '{"patch": {"rewarded_ads_enabled": true}, "reason": "..."}'
-curl -H "$H" -X POST $A/kill-switch -d '{"reason": "..."}'
-curl -H "$H" -X POST $A/products/gems_starter_100 -d '{"status": "paused", "reason": "..."}'
-curl -H "$H" -X POST $A/offers/offer_frame_neon -d '{"patch": {"price_gems": 100}, "reason": "..."}'
-curl -H "$H" -X POST $A/experiments -d '{"key": "odul_metni", "variants": [{"name": "control", "weight": 50}, {"name": "b", "weight": 50}], "reason": "..."}'
-curl -H "$H" -X POST $A/experiments/odul_metni -d '{"status": "running", "reason": "..."}'
-curl -H "$H" $A/experiments/odul_metni          # grup başına oyuncu, reklam ödülü, ödeyen
-```
+Günlük işlemler panelden: `https://<sunucu>/admin` (kurulum: ADMIN_PANEL.md).
+API uçları (`/api/admin/monetization/*`) yalnız yönetici oturum çereziyle ve
+değiştiren isteklerde CSRF başlığıyla çalışır; oyuncu jetonu kabul edilmez.
+Aşağıdaki `curl` örneklerindeki gövdeler aynıdır.
 
-Hata: rol yetmezse 403 `admin_forbidden`; gerekçe boşsa 409 `invalid_reason`.
-Hız sınırı dakikada 60 istek.
-
+Hata: rol yetmezse 403 `admin_forbidden`; `reauth_required`;
+`money_confirmation_required`; gerekçe boşsa 409 `invalid_reason`.
 ## Saklama süresi (064)
 
 `purge_monetization_events()` saatlik zamanlayıcıyla çalışır: analitik

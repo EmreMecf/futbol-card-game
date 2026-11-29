@@ -160,6 +160,13 @@ ekranında görünür (rakip görmez). Güç ve altın değişmez (068 SQL testi
 Efektler dokunuşu engellemez, kısa sürer, animasyon kapalıyken çizilmez;
 gerçek cihazda performans **ölçülmedi**.
 
+### G3 — Yönetim paneli (migration 069)
+* `/admin`: 16 sayfa, filtre/sayfalama, grafik, CSV, koyu tema, mobil.
+* Ayrı yönetici girişi (parola + TOTP), çerez oturumu, CSRF, kilit, kritik
+  işlemde yeniden doğrulama, gerçek para için onay ifadesi; hesap yalnız
+  `bin/admin_setup.dart` ile. `/api/admin/monetization` artık oyuncu jetonu
+  kabul etmez. Ayrıntı: ADMIN_PANEL.md.
+
 ## Sıradaki
 
 | Adım | Not |
@@ -168,7 +175,7 @@ gerçek cihazda performans **ölçülmedi**.
 | 3b | Gerçek cihazda Google lisans testi / Apple sandbox (hesaplar BLOCKED); hukuk metni onayı (cayma hakkı cümlesi) |
 | 4b | Satılabilir kart çerçevesi / kart görünümü, koleksiyon ve kadro ekranlarında kart görünümü, web düzeninde stadyum teması, cihazda performans ölçümü |
 | 5b | 3 setten sonra çerçeveler tekrar eder (telafi stil puanı); yeni set için kozmetik + istemci paleti gerekir |
-| 6b | Görsel yönetim paneli (bugün API + SQL); ayrı yönetici girişi / iki adımlı doğrulama; deney grubuna göre sunucu kuralı (ör. reklam limiti) |
+| 6b | Panelden ürün/teklif oluşturma, mağaza gelir raporu entegrasyonu, panel tarayıcı testi |
 | 7 | Tam regresyon, güvenlik incelemesi, yayın belgeleri |
 
 ## BLOCKED (insan / hesap)

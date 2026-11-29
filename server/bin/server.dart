@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:futbol_card_server/admin/admin_auth.dart';
+import 'package:futbol_card_server/admin/admin_crypto.dart';
+import 'package:futbol_card_server/admin/admin_web.dart';
 import 'package:futbol_card_server/auth/auth_middleware.dart';
 import 'package:futbol_card_server/auth/jwt_service.dart';
 import 'package:futbol_card_server/config/env.dart';
@@ -158,12 +161,26 @@ Future<void> main(List<String> args) async {
         ).call),
   );
   // 064: monetizasyon yönetimi (rol veritabanında denetlenir; sıkı hız sınırı)
-  final yonetimSiniri = RateLimiter(maxRequests: 60, window: const Duration(minutes: 1));
+  final yonetimSiniri = RateLimiter(maxRequests: 240, window: const Duration(minutes: 1));
+  // 069: ayrı yönetici girişi (parola + TOTP), çerez oturumu, CSRF
+  final yonetici = AdminAuth(db.scalar,
+      key: parseAdminKey(Env.adminSecretKey),
+      secureCookie: Env.deployStage != 'local',
+      trustProxy: Env.trustProxy);
+  final girisSiniri = RateLimiter(maxRequests: 10, window: const Duration(minutes: 1));
+  api.mount(
+    '/admin/auth',
+    const Pipeline()
+        .addMiddleware(rateLimit(girisSiniri, trustProxy: Env.trustProxy))
+        .addHandler(yonetici.routes().call),
+  );
   api.mount(
     '/admin/monetization',
-    korumali
+    const Pipeline()
         .addMiddleware(rateLimit(yonetimSiniri, trustProxy: Env.trustProxy))
-        .addHandler(monetizationAdminRoutes(db).call),
+        .addMiddleware(yonetici.requireAdmin())
+        .addMiddleware(requireRecentReauth())
+        .addHandler(monetizationAdminRoutes(db.scalar).call),
   );
   // 062: elmasla kozmetik (kapı kapalıyken satış yok)
   api.mount('/shop', korumali.addHandler(cosmeticShopRoutes(db).call));
@@ -197,6 +214,7 @@ Future<void> main(List<String> args) async {
   // ---- 6. ANA YONLENDIRICI ----
   final root = Router();
   root.mount('/api', api.call);
+  root.mount('/', adminWebRoutes().call);
   root.get('/ws', (Request request) => _wsGuard(request, jwt, hub, db));
 
   root.get('/invite/<code>', (Request request, String code) {

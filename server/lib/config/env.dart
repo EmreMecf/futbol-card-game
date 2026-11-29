@@ -112,6 +112,10 @@ class Env {
   /// .p8 içeriği; ortamda "\n" ile tek satır verilebilir
   static String get appleIapPrivateKey => str('APPLE_IAP_PRIVATE_KEY', '').replaceAll(r'\n', '\n');
 
+  /// Yönetim paneli anahtarı (base64, 32 bayt): TOTP anahtarlarını şifreler.
+  /// Boşsa panel kapalıdır. GİZLİ: depoya girmez.
+  static String get adminSecretKey => str('ADMIN_SECRET_KEY', '');
+
   /// AdMob SSV açık anahtar adresi (varsayılan Google'ın resmi adresi)
   static String get admobSsvKeysUrl =>
       str('ADMOB_SSV_KEYS_URL', 'https://www.gstatic.com/admob/reward/verifier-keys.json');
