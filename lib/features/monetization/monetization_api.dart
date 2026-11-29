@@ -20,6 +20,14 @@ class MonetizationApi {
   Future<AdSessionState> sessionState(String id) async =>
       AdSessionState.fromJson(await api.get('/monetization/ads/sessions/$id'));
 
+  /// 065: KVKK tercihleri {personalized_ads, analytics, policy_version, updated_at}
+  Future<Map<String, dynamic>> privacy() => api.get('/monetization/privacy');
+
+  Future<Map<String, dynamic>> setPrivacy(String purpose, bool granted, String policyVersion) => api.post(
+    '/monetization/privacy',
+    govde: {..._istemci, 'purpose': purpose, 'granted': granted, 'policy_version': policyVersion},
+  );
+
   /// shown | earned | closed | failed — ödül VERMEZ
   Future<AdSessionState> event(String id, String event) async =>
       AdSessionState.fromJson(await api.post('/monetization/ads/sessions/$id/event', govde: {'event': event}));

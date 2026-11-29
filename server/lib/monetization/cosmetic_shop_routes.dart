@@ -20,7 +20,8 @@ final _anahtar = RegExp(r'^[A-Za-z0-9_\-:]{8,100}$');
 /// 062 — KOZMETİK MAĞAZA (oturum gerekli).
 ///
 ///   GET  `/api/shop/cosmetics`        bakiyeler + teklifler (sahip olunanlar işaretli)
-///   POST `/api/shop/cosmetics/buy`    `{offer_id, request_key, platform, app_version}`
+///   POST `/api/shop/cosmetics/buy`    `{offer_id, request_key, currency?, platform, app_version}`
+///                                     currency: 'gems' (varsayılan) | 'style' (stil puanı)
 ///
 /// Fiyat ve içerik yalnız sunucuda; istemci yalnız teklif kimliği gönderir.
 /// Önce ücretsiz, sonra ücretli elmas harcanır. Aynı `request_key` tekrar
@@ -49,8 +50,10 @@ Router cosmeticShopRoutes(Database db) {
       throw const ApiException('Istek anahtari gecersiz.', status: 400, code: 'invalid_request');
     }
     final (p, v) = _istemci(request, govde);
+    // 065: 'style' = reklamdan gelen stil puanı; aksi hâlde elmas
+    final fonksiyon = govde['currency'] == 'style' ? 'buy_cosmetic_with_style' : 'buy_cosmetic';
     return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(
-          'select buy_cosmetic(@u::uuid, @o, @p, @v, @k)',
+          'select $fonksiyon(@u::uuid, @o, @p, @v, @k)',
           params: {'u': userId, 'o': teklif, 'p': p, 'v': v, 'k': anahtar},
         ))));
   });

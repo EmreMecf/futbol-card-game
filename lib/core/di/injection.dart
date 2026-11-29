@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../../features/monetization/active_match_guard.dart';
 import '../../features/monetization/cosmetics/cosmetic_shop.dart';
 import '../../features/monetization/purchase/purchase_controller.dart';
 import '../../features/monetization/purchase/store_client.dart';
@@ -269,7 +270,13 @@ Future<void> configureDependencies() async {
       () => PurchaseController(getIt<PurchaseApi>(), StoreClient.create(), session: getIt<SessionManager>()),
     )
     ..registerFactory<RewardedAdController>(
-      () => RewardedAdController(getIt<MonetizationApi>(), RewardedAdProvider.create(), session: getIt<SessionManager>()),
+      () => RewardedAdController(
+        getIt<MonetizationApi>(),
+        RewardedAdProvider.create(),
+        session: getIt<SessionManager>(),
+        // İstemci tarafı PvP koruması: maç ekranı açıkken reklam yok
+        matchActive: () => ActiveMatchGuard.active,
+      ),
     )
     // 058: arkadaşı dostluk maçına çağırma (ekranın üstündeki davet kutucuğu)
     ..registerLazySingleton<FriendChallengeController>(

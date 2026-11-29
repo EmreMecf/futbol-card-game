@@ -13,6 +13,7 @@ import '../../../ui_v21/components/v21_confetti.dart';
 import '../../ui_v21.dart';
 import 'v21_match_panels.dart';
 import '../../../core/l10n/app_language.dart';
+import '../monetization/v21_ad_widgets.dart';
 
 /// V2.1 MAÇ SONUCU (referans `assets/v21/screens/win.png`).
 ///
@@ -307,6 +308,8 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
       if (ranked) ...[
         V21MatchChestPanel(matchId: s.matchId, scale: k),
         V21MatchSeasonXpLine(matchId: s.matchId, scale: k),
+        // 065: isteğe bağlı maç sonu reklam teklifi (kapalıyken görünmez)
+        V21PostMatchAdOffer(matchId: s.matchId, scale: k),
       ],
       if (s.leagueChange != null && ranked) ...[
         SizedBox(height: 12 * k),

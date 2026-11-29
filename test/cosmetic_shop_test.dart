@@ -36,6 +36,7 @@ class FakeShopApi extends CosmeticShopApi {
     'enabled': enabled,
     'gems': gems,
     'paid_gems': paidGems,
+    'style_points': style,
     'offers': [
       for (final (id, slug, name, slot, price, featured) in _teklifler)
         {
@@ -45,6 +46,7 @@ class FakeShopApi extends CosmeticShopApi {
           'description': 'açıklama',
           'slot': slot,
           'price_gems': price,
+          'price_style': id == 'offer_frame_neon' ? 100 : null,
           'featured': featured,
           'owned': owned.contains(slug),
           'equipped': false,
@@ -52,15 +54,24 @@ class FakeShopApi extends CosmeticShopApi {
     ],
   };
 
+  final currencies = <String>[];
+  int style = 0;
+
   @override
-  Future<Map<String, dynamic>> buy(String offerId, String requestKey) async {
+  Future<Map<String, dynamic>> buy(String offerId, String requestKey, {String currency = 'gems'}) async {
     keys.add(requestKey);
+    currencies.add(currency);
     final e = nextError;
     if (e != null) {
       nextError = null;
       throw e;
     }
     final t = _teklifler.firstWhere((x) => x.$1 == offerId);
+    if (currency == 'style') {
+      style -= 100;
+      owned.add(t.$2);
+      return {'item_slug': t.$2, 'style_points': style};
+    }
     final free = gems < t.$5 ? gems : t.$5;
     gems -= free;
     paidGems -= t.$5 - free;
@@ -120,6 +131,18 @@ void main() {
     expect(c.error, 'Yeterli elmasın yok.');
     expect(await c.buy(c.offers.first), isTrue);
     expect(api.keys[0], isNot(api.keys[1]));
+  });
+
+  test('stil puanıyla alım: yalnız stil fiyatı olan teklif, elmas değişmez', () async {
+    api.style = 120;
+    await c.load();
+    expect(c.canAffordStyle(c.offers.first), isTrue);
+    expect(c.canAffordStyle(c.offers.last), isFalse);
+    expect(await c.buy(c.offers.last, withStyle: true), isFalse);
+    expect(await c.buy(c.offers.first, withStyle: true), isTrue);
+    expect(api.currencies, ['style']);
+    expect(c.stylePoints, 20);
+    expect(c.totalGems, 150);
   });
 
   test('sunucunun sattığı her kozmetik istemcide çizilebiliyor (görünmeyen ürün satılmaz)', () {

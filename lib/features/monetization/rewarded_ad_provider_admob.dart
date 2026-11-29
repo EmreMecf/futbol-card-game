@@ -30,6 +30,10 @@ class AdMobRewardedProvider implements RewardedAdProvider {
   RewardedAd? _reklam;
   bool _baslatildi = false;
 
+  /// Her yükleme/bırakma yeni bir kuşak: geç gelen (zaman aşımına uğramış ya
+  /// da bırakılmış) reklam gösterilmeden yok edilir, sızıntı olmaz
+  int _kusak = 0;
+
   Future<void> _baslat() async {
     if (_baslatildi) return;
     // Kritik akıştan ayrı, yalnız oyuncu reklam istediğinde başlatılır
@@ -57,25 +61,51 @@ class AdMobRewardedProvider implements RewardedAdProvider {
   }
 
   @override
-  Future<bool> load({required String ssvUserId, required String customData}) async {
+  Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async {
     await _baslat();
-    unawaited(_reklam?.dispose() ?? Future<void>.value());
-    _reklam = null;
+    discard();
+    final kusak = _kusak;
     final sonuc = Completer<RewardedAd?>();
     await RewardedAd.load(
       adUnitId: AdUnitIds.rewarded,
-      request: const AdRequest(),
+      request: AdRequest(nonPersonalizedAds: !personalized),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) => sonuc.complete(ad),
-        onAdFailedToLoad: (_) => sonuc.complete(null),
+        onAdLoaded: (ad) {
+          if (sonuc.isCompleted || kusak != _kusak) {
+            ad.dispose();
+          } else {
+            sonuc.complete(ad);
+          }
+        },
+        onAdFailedToLoad: (_) {
+          if (!sonuc.isCompleted) sonuc.complete(null);
+        },
       ),
     );
-    final ad = await sonuc.future.timeout(const Duration(seconds: 30), onTimeout: () => null);
+    final ad = await sonuc.future.timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        sonuc.complete(null);
+        return null;
+      },
+    );
     if (ad == null) return false;
+    if (kusak != _kusak) {
+      unawaited(ad.dispose());
+      return false;
+    }
     // SSV: sunucu geri çağrıyı bu oturuma bağlar
     await ad.setServerSideOptions(ServerSideVerificationOptions(userId: ssvUserId, customData: customData));
     _reklam = ad;
     return true;
+  }
+
+  @override
+  void discard() {
+    _kusak++;
+    final eski = _reklam;
+    _reklam = null;
+    if (eski != null) unawaited(eski.dispose());
   }
 
   @override
@@ -114,8 +144,5 @@ class AdMobRewardedProvider implements RewardedAdProvider {
   }
 
   @override
-  void dispose() {
-    _reklam?.dispose();
-    _reklam = null;
-  }
+  void dispose() => discard();
 }

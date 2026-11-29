@@ -102,12 +102,25 @@ Bağlam yenilenirse buradan devam edilir.
 * Sunucu: `server/lib/monetization/admin_routes.dart`
   (`/api/admin/monetization/*`, dakikada 60 istek).
 
+## Sertleştirme turu (Kasım 2026)
+
+### G1 — Reklam (migration 065)
+* Ödül altından **stil puanına** (`users.style_points`, `style_ledger`);
+  yalnız `price_style` tanımlı kozmetikte harcanır (`buy_cosmetic_with_style`).
+* Maç sonu isteğe bağlı teklif arayüzü (`V21PostMatchAdOffer`; bayrak kapalı).
+* Maç koruması iki tarafta: sunucu oturum açarken ve "shown" anında; istemci
+  `ActiveMatchGuard` + ön plan denetimi. Sunucudan izin gelmeden reklam açılmaz.
+* Yaşam döngüsü: yükleme ve gösterim zaman aşımı, geç gelen reklamın yok
+  edilmesi, ekran kapanınca rezervasyonun bırakılması.
+* Ayarlar > Gizlilik: kişiselleştirilmiş reklam rızası (varsayılan kapalı),
+  UMP gizlilik seçenekleri düğmesi. Ayrıntı: PRIVACY_AND_CONSENT.md.
+* iOS: SKAdNetwork (Google), ATT istenmiyor.
+
 ## Sıradaki
 
 | Adım | Not |
 |---|---|
-| 2d | Ayarlar > "Gizlilik seçenekleri" düğmesi (UMP `privacyOptionsRequired`), KVKK rıza ekranı (metin insan onayı), iOS ATT kararı |
-| 2e | Maç sonu teklifi arayüzü (`post_match`, sunucu hazır, arayüz yok; bayrak kapalı) |
+| 2d | KVKK metni (avukat), UMP açılışta güncelleme, `PrivacyInfo.xcprivacy`, tam SKAdNetwork listesi |
 | 3b | Gerçek cihazda Google lisans testi / Apple sandbox (hesaplar BLOCKED); hukuk metni onayı (cayma hakkı cümlesi) |
 | 4b | Kart görünümü / arena / forma kozmetiklerinin çizimi oyunda bağlı değil (034'te tanımlı, ekranda yok); bağlanınca mağazaya eklenebilir. 043 lig çerçeveleri de çizilmiyor |
 | 5b | Her yeni sezon için yeni pas kozmetikleri (sürüm 3+): aynı çerçeve ikinci sezonda tekrar gelirse telafisi 0 olduğu için boş ödül olur |

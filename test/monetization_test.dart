@@ -81,15 +81,22 @@ class FakeProvider implements RewardedAdProvider {
   bool loads = true;
   AdShowResult result = AdShowResult.earned;
   Completer<void>? holdShow;
+  Completer<void>? holdLoad;
+  bool? personalized;
   final calls = <String>[];
 
   @override
   Future<bool> ensureConsent() async => consent;
   @override
-  Future<bool> load({required String ssvUserId, required String customData}) async {
+  Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async {
     calls.add('load:$ssvUserId:$customData');
+    this.personalized = personalized;
+    await holdLoad?.future;
     return loads;
   }
+
+  @override
+  void discard() => calls.add('discard');
 
   @override
   Future<AdShowResult> show() async {

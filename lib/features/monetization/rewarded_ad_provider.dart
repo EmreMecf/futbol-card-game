@@ -8,7 +8,11 @@ abstract class RewardedAdProvider {
 
   /// Reklamı yükler. [ssvUserId] ve [customData] AdMob SSV geri çağrısına
   /// aynen gider (sunucu oturumu bunlarla eşleştirir).
-  Future<bool> load({required String ssvUserId, required String customData});
+  /// [personalized] false ise kişiselleştirilmemiş reklam istenir.
+  Future<bool> load({required String ssvUserId, required String customData, bool personalized = false});
+
+  /// Yüklenmiş (ya da yüklenmekte olan) reklamı göstermeden bırak
+  void discard();
 
   /// Gösterir. Sonuç: oyuncu ödülü hak etti mi (yalnız İPUCU; ödülü
   /// sunucu doğrular)
@@ -32,7 +36,9 @@ class NoAdProvider implements RewardedAdProvider {
   @override
   Future<bool> ensureConsent() async => false;
   @override
-  Future<bool> load({required String ssvUserId, required String customData}) async => false;
+  Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async => false;
+  @override
+  void discard() {}
   @override
   Future<AdShowResult> show() async => AdShowResult.failed;
   @override

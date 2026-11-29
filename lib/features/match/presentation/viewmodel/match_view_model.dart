@@ -11,6 +11,7 @@ import '../../../../core/network/websocket_service.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/clash_event.dart';
 import '../../domain/repositories/match_repository.dart';
+import '../../../monetization/active_match_guard.dart';
 
 /// Maç ekranının beyni.
 ///
@@ -430,6 +431,8 @@ class MatchViewModel extends BaseViewModel {
 
     _durumSesleri(_durum, yeniDurum);
     _durum = yeniDurum;
+    // Canlı maç boyunca reklam açılmaz
+    ActiveMatchGuard.set(this, !yeniDurum.isOver);
 
     // El ve geçmişi PARALEL çek: iki isteği de başlatıp sonra bekliyoruz,
     // böylece biri diğerini beklemiyor (toplam süre ~tek istek kadar).
@@ -607,6 +610,7 @@ class MatchViewModel extends BaseViewModel {
 
   @override
   void dispose() {
+    ActiveMatchGuard.set(this, false);
     _sayacZamanlayici?.cancel();
     _tazelemeGecikmesi?.cancel();
     _olayAboneligi?.cancel();

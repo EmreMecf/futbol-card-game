@@ -33,6 +33,8 @@ class V21CosmeticShopSection extends StatelessWidget {
               Expanded(
                 child: Text('KOZMETİK'.tr, style: V21Type.title(26 * k, shadows: V21Type.inkShadow(k))),
               ),
+              _StyleBalance(points: c.stylePoints, scale: k),
+              SizedBox(width: 6 * k),
               _GemBalance(total: c.totalGems, scale: k),
             ],
           ),
@@ -109,6 +111,38 @@ class _GemBalance extends StatelessWidget {
             V21GemIcon(size: 22 * k),
             SizedBox(width: 4 * k),
             Text(V21Format.thousands(total), style: V21Type.title(16 * k)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StyleBalance extends StatelessWidget {
+  final int points;
+  final double scale;
+  const _StyleBalance({required this.points, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return Semantics(
+      label: '{n} stil puanı'.trArgs({'n': points}),
+      excludeSemantics: true,
+      child: Container(
+        key: const Key('stil-puani'),
+        padding: EdgeInsets.fromLTRB(8 * k, 4 * k, 10 * k, 4 * k),
+        decoration: BoxDecoration(
+          color: V21Colors.panel,
+          borderRadius: BorderRadius.circular(20 * k),
+          border: Border.all(color: V21Colors.ink, width: 2 * k),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.auto_awesome_rounded, size: 18 * k, color: const Color(0xFFFFD84A)),
+            SizedBox(width: 4 * k),
+            Text(V21Format.thousands(points), style: V21Type.title(16 * k)),
           ],
         ),
       ),
@@ -237,6 +271,18 @@ class _OfferCard extends StatelessWidget {
               ),
               SizedBox(height: 8 * k),
               _OfferButton(o: o, c: c, busy: mesgul, scale: k * 0.85),
+              if (!o.owned && o.priceStyle != null) ...[
+                SizedBox(height: 6 * k),
+                V21GameButton(
+                  key: Key('stil-al-${o.id}'),
+                  label: '{n} STİL'.trArgs({'n': o.priceStyle!}),
+                  tone: V21ButtonTone.purple,
+                  size: V21ButtonSize.small,
+                  scale: k * 0.85,
+                  status: c.canAffordStyle(o) && !mesgul ? V21ButtonStatus.normal : V21ButtonStatus.disabled,
+                  onPressed: c.canAffordStyle(o) ? () => confirmStylePurchase(context, o, c) : null,
+                ),
+              ],
             ],
           ),
         ),
@@ -323,6 +369,22 @@ Future<void> showCosmeticPreview(BuildContext context, CosmeticOffer o, Cosmetic
   } else if (eylem == 'buy') {
     await confirmCosmeticPurchase(context, o, c);
   }
+}
+
+/// Stil puanıyla alım onayı
+Future<void> confirmStylePurchase(BuildContext context, CosmeticOffer o, CosmeticShopController c) async {
+  final evet = await V21GameDialog.show<bool>(
+    context,
+    subtitle: 'SATIN AL'.tr,
+    title: o.name.contains(': ') ? o.name.split(': ').last : o.name,
+    message: '{n} stil puanı harcanacak.'.trArgs({'n': o.priceStyle ?? 0}),
+    actions: [
+      V21DialogAction('SATIN AL'.tr, tone: V21ButtonTone.green, result: true),
+      V21DialogAction('VAZGEÇ'.tr, tone: V21ButtonTone.purple, result: false),
+    ],
+  );
+  if (evet != true || !context.mounted) return;
+  await c.buy(o, withStyle: true);
 }
 
 /// Açık onay: fiyat, ne kadarının ücretsiz/ücretli elmastan düşeceği

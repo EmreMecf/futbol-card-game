@@ -10,6 +10,7 @@ import '../../../features/settings/presentation/viewmodel/settings_view_model.da
 import '../../ui_v21.dart';
 import '../../../features/auth/presentation/widgets/social_links_panel.dart';
 import '../../../core/l10n/app_language.dart';
+import '../monetization/v21_privacy_section.dart';
 
 /// V2.1 AYARLAR (referans `assets/v21/screens/settings.png`; alt menü yok).
 ///
@@ -155,6 +156,8 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
+        // 065: reklam ve gizlilik tercihleri (sunucu yoksa görünmez)
+        V21PrivacySection(scale: k),
         SizedBox(height: 20 * k),
         V21GameButton(
           label: 'ÇIKIŞ YAP'.tr,

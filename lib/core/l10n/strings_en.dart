@@ -1181,4 +1181,19 @@ const Map<String, String> kEnStrings = {
   'Elmas ve sezona özel çerçeveler; ulaştığın kademeler hemen açılır. Güç vermez.':
       'Gems and season-exclusive frames; tiers you already reached unlock at once. No power.',
   'Bu sezonun premium yolu · {price}': 'This season\'s premium track · {price}',
+  // 065 — stil puanı, maç sonu reklam, gizlilik
+  '{n} stil puanı': '{n} style points',
+  'Maç başladı; reklam açılmadı, hakkın düşmedi.': 'A match started; the ad was not shown and your daily right was not used.',
+  'Uygulama arka plandaydı; reklam açılmadı, hakkın düşmedi.':
+      'The app was in the background; the ad was not shown and your daily right was not used.',
+  'REKLAM İZLE · +{n} STİL PUANI': 'WATCH AD · +{n} STYLE POINTS',
+  'Yeterli stil puanın yok.': 'You do not have enough style points.',
+  '{n} STİL': '{n} STYLE',
+  '{n} stil puanı harcanacak.': '{n} style points will be spent.',
+  'Tercih kaydedilemedi, tekrar dene.': 'Could not save your choice, try again.',
+  'GİZLİLİK': 'PRIVACY',
+  'Kişiselleştirilmiş reklam': 'Personalised ads',
+  'Kapalıyken reklamlar ilgi alanına göre seçilmez. İstediğin an değiştirebilirsin.':
+      'When off, ads are not chosen by your interests. You can change this any time.',
+  'REKLAM GİZLİLİK SEÇENEKLERİ': 'AD PRIVACY OPTIONS',
 };

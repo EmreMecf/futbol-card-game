@@ -84,6 +84,10 @@ class _V21AdRewardPillState extends State<V21AdRewardPill> {
                     Icon(Icons.play_circle_fill_rounded, size: 18 * k, color: Colors.white),
                     SizedBox(width: 4 * k),
                     if (e.reward.isCoins) ...[V21CoinIcon(size: 16 * k), SizedBox(width: 3 * k)],
+                    if (e.reward.isStylePoints) ...[
+                      Icon(Icons.auto_awesome_rounded, size: 15 * k, color: const Color(0xFFFFD84A)),
+                      SizedBox(width: 3 * k),
+                    ],
                     Text('+${e.reward.amount}', style: V21Type.title(15 * k)),
                     SizedBox(width: 6 * k),
                     Text(
@@ -120,6 +124,71 @@ class _V21AdRewardPillState extends State<V21AdRewardPill> {
       ],
     );
     if (izle == true && context.mounted) await runRewardedAd(context, ads, AdPlacement.dailyReward);
+  }
+}
+
+/// MAÇ SONU TEKLİFİ (isteğe bağlı): biten maç için bir kez, küçük stil
+/// puanı. Sunucu açmadıysa, hak yoksa ya da alındıysa hiçbir şey çizilmez;
+/// "Yeni maç" düğmesini örtmez, geciktirmez, kendiliğinden açılmaz.
+class V21PostMatchAdOffer extends StatefulWidget {
+  final String matchId;
+  final double scale;
+  const V21PostMatchAdOffer({super.key, required this.matchId, this.scale = 1});
+
+  @override
+  State<V21PostMatchAdOffer> createState() => _V21PostMatchAdOfferState();
+}
+
+class _V21PostMatchAdOfferState extends State<V21PostMatchAdOffer> {
+  RewardedAdController? _ads;
+  bool _alindi = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ads = _yeniDenetleyici();
+    _ads?.refreshStatus();
+  }
+
+  @override
+  void dispose() {
+    _ads?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ads = _ads;
+    if (ads == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: ads,
+      builder: (context, _) {
+        final e = ads.status?.of(AdPlacement.postMatch);
+        // Hedefsiz durum sorgusunda "match_not_eligible" beklenir; hedef
+        // oturum açılırken denetlenir
+        final uygun =
+            e != null && !e.featureOff && e.remainingToday > 0 && (e.eligible || e.reason == 'match_not_eligible');
+        if (!uygun || _alindi) return const SizedBox.shrink();
+        final k = widget.scale;
+        return Padding(
+          padding: EdgeInsets.only(top: 12 * k),
+          child: V21GameButton(
+            key: const Key('mac-sonu-reklam'),
+            label: 'REKLAM İZLE · +{n} STİL PUANI'.trArgs({'n': e.reward.amount}),
+            tone: V21ButtonTone.purple,
+            size: V21ButtonSize.small,
+            scale: k,
+            status: ads.busy ? V21ButtonStatus.loading : V21ButtonStatus.normal,
+            onPressed: () async {
+              final son = await runRewardedAd(context, ads, AdPlacement.postMatch, targetId: widget.matchId);
+              if (mounted && (son == AdLifecycleState.rewardGranted || son == AdLifecycleState.awaitingVerification)) {
+                setState(() => _alindi = true);
+              }
+            },
+          ),
+        );
+      },
+    );
   }
 }
 
