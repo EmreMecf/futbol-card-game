@@ -166,6 +166,7 @@ void main() {
       'database/migrations/063_power_free_season_pass.sql',
       'database/migrations/067_season_rotation_experiments_analytics.sql',
       'database/migrations/068_cosmetic_expansion.sql',
+      'database/migrations/071_ice_card_back.sql',
     ].map((p) => File(p).readAsStringSync()).join('\n');
     // (slug, 'cosmetic', kategori, ad, açıklama, null, null, yuva, ...
     final satirlar = RegExp(r"\('([a-z0-9_]+)',\s*'cosmetic'[\s\S]*?null,\s*null,\s*'([a-z_]+)'").allMatches(sql);

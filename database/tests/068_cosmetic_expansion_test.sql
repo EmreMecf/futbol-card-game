@@ -1,4 +1,5 @@
 -- 068: yeni kozmetikler satilir, giyilir; guc ve altin degismez (geri alinir)
+-- Sonraki migration'larin TASLAK teklifleri (071) sayilmaz
 BEGIN;
 DO $test$
 DECLARE
@@ -9,7 +10,8 @@ DECLARE
   o record;
 BEGIN
   IF (select count(*) from cosmetic_offers o2 join item_definitions d on d.slug = o2.item_slug
-      where d.cosmetic_slot in ('card_back', 'stadium', 'kit', 'goal', 'intro', 'reveal')) <> 9 THEN
+      where d.cosmetic_slot in ('card_back', 'stadium', 'kit', 'goal', 'intro', 'reveal')
+        and o2.status = 'active') <> 9 THEN
     RAISE EXCEPTION '068: 9 yeni teklif olmali';
   END IF;
   IF exists (select 1 from cosmetic_offers o2 join item_definitions d on d.slug = o2.item_slug
@@ -23,7 +25,8 @@ BEGIN
   v_guc := (select string_agg(card_id::text || ':' || coalesce(level, 1), ',' order by card_id)
             from player_progress where user_id = a);
   FOR o IN select o2.id, o2.item_slug from cosmetic_offers o2 join item_definitions d on d.slug = o2.item_slug
-           where d.cosmetic_slot in ('card_back', 'stadium', 'kit', 'goal', 'intro', 'reveal') LOOP
+           where d.cosmetic_slot in ('card_back', 'stadium', 'kit', 'goal', 'intro', 'reveal')
+             and o2.status = 'active' LOOP
     perform buy_cosmetic(a, o.id, 'android', '1.0.0', 'k068-' || o.id);
     perform equip_cosmetic(a, o.item_slug);
   END LOOP;

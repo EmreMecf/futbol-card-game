@@ -19,6 +19,7 @@ import '../foundation/v21_typography.dart';
 List<Color>? cosmeticCardBackColors(String? slug) => switch (slug) {
   'card_back_nebula' => const [Color(0xFF0B2A5C), Color(0xFF3A1E8A), Color(0xFF0A0F2E)],
   'card_back_gold' => const [Color(0xFF8A5A0E), Color(0xFFC8921C), Color(0xFF4A2F05)],
+  'card_back_ice' => const [Color(0xFF3FB4F5), Color(0xFF1668D8), Color(0xFF0B3D9A)],
   _ => null,
 };
 

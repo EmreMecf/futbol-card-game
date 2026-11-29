@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/items/cosmetics/item_art.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 import 'v21_cosmetic_effects.dart';
@@ -27,6 +28,24 @@ class V21CardBack extends StatelessWidget {
     final k = width / V21PlayerCard.baseWidth;
     final h = V21PlayerCard.baseHeight * k;
     final medal = 76 * k;
+    // Çizilmiş kart arkası: oran korunur, "?" madalyonu yerine görsel
+    final gorsel = skin != null && skin!.startsWith('card_back_') ? itemArtAsset(skin) : null;
+    final madalyon = Center(
+      child: Container(
+        width: medal,
+        height: medal,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0xFF3A1E8A),
+          border: Border.all(color: const Color(0xFFFFC832), width: 4 * k),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '?',
+          style: V21Type.title(44 * k, color: const Color(0xFFFFC832), shadows: V21Type.inkShadow(k)),
+        ),
+      ),
+    );
     return Semantics(
       label: semanticsLabel.tr,
       excludeSemantics: true,
@@ -45,22 +64,17 @@ class V21CardBack extends StatelessWidget {
           borderRadius: BorderRadius.circular(13 * k),
           child: CustomPaint(
             painter: _BackPainter(k, cosmeticCardBackColors(skin)),
-            child: Center(
-              child: Container(
-                width: medal,
-                height: medal,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF3A1E8A),
-                  border: Border.all(color: const Color(0xFFFFC832), width: 4 * k),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '?',
-                  style: V21Type.title(44 * k, color: const Color(0xFFFFC832), shadows: V21Type.inkShadow(k)),
-                ),
-              ),
-            ),
+            child: gorsel == null
+                ? madalyon
+                : Padding(
+                    padding: EdgeInsets.all(2 * k),
+                    child: Image.asset(
+                      gorsel,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (_, _, _) => madalyon,
+                    ),
+                  ),
           ),
         ),
       ),

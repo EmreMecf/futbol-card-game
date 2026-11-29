@@ -5,6 +5,9 @@
 /// ÜRETİLMİŞ DOSYA DEĞİL: elle düzenlenir. Anahtar Türkçe metnin kendisidir;
 /// `test/l10n_test.dart` koddaki her `.tr` anahtarının burada olduğunu denetler.
 const Map<String, String> kEnServerStrings = {
+  // 071: buz kart arkası
+  'Kart arkası: Buz Kristali': 'Card back: Ice Crystal',
+  'Paket açılışında buz kristalli kart sırtı.': 'Ice crystal card back in pack openings.',
   // 070: emojiler
   'Kaptan: Süper': 'Captain: Thumbs Up',
   'Efsane Kaptan başparmak kaldırır.': 'The Legend Captain gives a thumbs up.',

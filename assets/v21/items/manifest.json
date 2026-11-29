@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "name": "frame_neon",
+      "source": "art_source/items/sheet_frames.png",
+      "asset": "assets/v21/items/frame_neon.png",
+      "width": 351,
+      "height": 360,
+      "bytes": 112276,
+      "hole": {
+        "cx": 175,
+        "cy": 164,
+        "radius": 119
+      }
+    },
+    {
+      "name": "frame_crimson",
+      "source": "art_source/items/sheet_frames.png",
+      "asset": "assets/v21/items/frame_crimson.png",
+      "width": 360,
+      "height": 336,
+      "bytes": 114538,
+      "hole": {
+        "cx": 180,
+        "cy": 149,
+        "radius": 110
+      }
+    },
+    {
+      "name": "frame_emerald",
+      "source": "art_source/items/sheet_frames.png",
+      "asset": "assets/v21/items/frame_emerald.png",
+      "width": 360,
+      "height": 360,
+      "bytes": 123365,
+      "hole": {
+        "cx": 180,
+        "cy": 172,
+        "radius": 115
+      }
+    },
+    {
+      "name": "frame_starter",
+      "source": "art_source/items/sheet_frames.png",
+      "asset": "assets/v21/items/frame_starter.png",
+      "width": 339,
+      "height": 360,
+      "bytes": 111453,
+      "hole": {
+        "cx": 169,
+        "cy": 158,
+        "radius": 115
+      }
+    },
+    {
+      "name": "frame_pass_ice",
+      "source": "art_source/items/sheet_frames.png",
+      "asset": "assets/v21/items/frame_pass_ice.png",
+      "width": 341,
+      "height": 360,
+      "bytes": 123634,
+      "hole": {
+        "cx": 171,
+        "cy": 165,
+        "radius": 109
+      }
+    },
+    {
+      "name": "frame_pass_gold",
+      "source": "art_source/items/sheet_frames.png",
+      "asset": "assets/v21/items/frame_pass_gold.png",
+      "width": 353,
+      "height": 360,
+      "bytes": 139566,
+      "hole": {
+        "cx": 176,
+        "cy": 176,
+        "radius": 104
+      }
+    },
+    {
+      "name": "energy_drink",
+      "source": "art_source/items/sheet_items.png",
+      "asset": "assets/v21/items/energy_drink.png",
+      "width": 285,
+      "height": 360,
+      "bytes": 121359
+    },
+    {
+      "name": "joker",
+      "source": "art_source/items/sheet_items.png",
+      "asset": "assets/v21/items/joker.png",
+      "width": 343,
+      "height": 360,
+      "bytes": 132048
+    },
+    {
+      "name": "mastery_book",
+      "source": "art_source/items/sheet_items.png",
+      "asset": "assets/v21/items/mastery_book.png",
+      "width": 339,
+      "height": 360,
+      "bytes": 163226
+    },
+    {
+      "name": "chest_key",
+      "source": "art_source/items/sheet_items.png",
+      "asset": "assets/v21/items/chest_key.png",
+      "width": 346,
+      "height": 360,
+      "bytes": 108193
+    },
+    {
+      "name": "level_discount",
+      "source": "art_source/items/sheet_items.png",
+      "asset": "assets/v21/items/level_discount.png",
+      "width": 360,
+      "height": 256,
+      "bytes": 97019
+    },
+    {
+      "name": "gems",
+      "source": "art_source/items/sheet_items.png",
+      "asset": "assets/v21/items/gems.png",
+      "width": 360,
+      "height": 275,
+      "bytes": 111071
+    },
+    {
+      "name": "card_back_gold",
+      "source": "art_source/items/sheet_cosmetics.png",
+      "asset": "assets/v21/items/card_back_gold.png",
+      "width": 290,
+      "height": 360,
+      "bytes": 164735
+    },
+    {
+      "name": "card_back_ice",
+      "source": "art_source/items/sheet_cosmetics.png",
+      "asset": "assets/v21/items/card_back_ice.png",
+      "width": 302,
+      "height": 360,
+      "bytes": 158122
+    },
+    {
+      "name": "kit_royal",
+      "source": "art_source/items/sheet_cosmetics.png",
+      "asset": "assets/v21/items/kit_royal.png",
+      "width": 360,
+      "height": 311,
+      "bytes": 118859
+    },
+    {
+      "name": "stadium",
+      "source": "art_source/items/sheet_cosmetics.png",
+      "asset": "assets/v21/items/stadium.png",
+      "width": 360,
+      "height": 311,
+      "bytes": 181483
+    }
+  ]
+}

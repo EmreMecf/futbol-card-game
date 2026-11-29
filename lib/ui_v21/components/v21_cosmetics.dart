@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/feedback/game_feedback.dart';
 import '../../features/emotes/emote_assets.dart';
+import '../../features/items/cosmetics/item_art.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 import '../../core/l10n/app_language.dart';
@@ -96,6 +97,30 @@ class CosmeticFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palet = cosmeticFramePalette(slug);
+    // Çizilmiş çerçeve görseli olanlar (yerleşim görselin tamamı kadar)
+    final gorsel = kFrameArt[slug];
+    if (gorsel != null) {
+      final yer = V21FrameLayout(gorsel, size);
+      return SizedBox(
+        width: yer.width,
+        height: yer.height,
+        child: Stack(
+          children: [
+            Positioned(
+              left: -yer.left,
+              top: -yer.top,
+              width: size,
+              height: size,
+              child: Container(
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0B1424)),
+                child: ClipOval(child: child),
+              ),
+            ),
+            Positioned.fill(child: V21FrameImage(art: gorsel, width: yer.width)),
+          ],
+        ),
+      );
+    }
     if (slug != 'frame_season1' && palet != null) {
       // 062: mağaza çerçeveleri (sezon plakası yok)
       final kalinlik = math.max(3.0, size * 0.05);
@@ -167,6 +192,43 @@ class CosmeticFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Çerçeve görselinin bir avatara göre yeri: ortadaki boşluk avatarın
+/// kenarını [overlap] kadar örter (yüz kapanmaz).
+class V21FrameLayout {
+  final FrameArt art;
+  final double avatar;
+  const V21FrameLayout(this.art, this.avatar);
+
+  static const overlap = 1.05;
+
+  double get _olcek => avatar / (2 * art.radius * overlap);
+  double get width => art.width * _olcek;
+  double get height => art.height * _olcek;
+
+  /// Görselin avatarın sol üst köşesine göre konumu (eksi değerler)
+  double get left => avatar / 2 - art.cx * _olcek;
+  double get top => avatar / 2 - art.cy * _olcek;
+}
+
+/// Çerçeve görseli (dokunmayı yutmaz; okunamazsa hiçbir şey çizmez)
+class V21FrameImage extends StatelessWidget {
+  final FrameArt art;
+  final double width;
+  const V21FrameImage({super.key, required this.art, required this.width});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Image.asset(
+        art.asset,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      ),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------

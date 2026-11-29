@@ -141,6 +141,8 @@ flutter:
     # 070: animasyonlu emojiler (tool/assets/emote_pipeline.dart)
     - assets/v21/emotes/
     - assets/v21/emotes/preview/
+    # Eşya, çerçeve ve kart arkası görselleri (tool/assets/item_pipeline.dart)
+    - assets/v21/items/
     # Ses: liste ve dosya adları docs/SES_LISTESI.md
     - assets/audio/music/
     - assets/audio/sfx/

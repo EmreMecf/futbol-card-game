@@ -11,6 +11,7 @@ import '../home/v21_home_nav.dart';
 import '../monetization/v21_purchase_widgets.dart';
 import 'v21_season_art.dart';
 import '../../../features/emotes/emote_assets.dart';
+import '../../../features/items/cosmetics/item_art.dart';
 import '../../components/v21_emotes.dart';
 import '../../../core/l10n/app_language.dart';
 
@@ -723,7 +724,14 @@ class _RewardIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reward.isCoins) return V21CoinIcon(size: size * 0.86);
-    if (reward.isPaidGems) return V21GemCluster(size: size);
+    if (reward.isPaidGems) {
+      return Image.asset(
+        itemArtAsset('gems')!,
+        width: size,
+        height: size,
+        errorBuilder: (_, _, _) => V21GemCluster(size: size),
+      );
+    }
     if (reward.isStylePoints) {
       return Icon(Icons.auto_awesome_rounded, size: size * 0.8, color: const Color(0xFFFFD84A));
     }
@@ -732,6 +740,18 @@ class _RewardIcon extends StatelessWidget {
     }
     // 070: emoji ödülü kendi önizlemesiyle
     if (reward.isItem && emoteBundled(reward.slug)) return V21EmoteImage(slug: reward.slug!, size: size * 1.1);
+    // Teslim edilen eşya ve çerçeve görselleri
+    if (reward.isItem) {
+      final gorsel = v21ItemAsset(category: reward.category, slug: reward.slug);
+      if (gorsel != null) {
+        return Image.asset(
+          gorsel,
+          width: size * 1.1,
+          height: size * 1.1,
+          errorBuilder: (_, _, _) => V21CardStackIcon(size: size * 0.88),
+        );
+      }
+    }
     if (reward.isChest) return SizedBox.square(dimension: size * 1.08, child: const V21ChestArt());
     return V21CardStackIcon(size: size * 0.88);
   }

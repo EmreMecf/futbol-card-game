@@ -196,6 +196,7 @@ class _ItemTile extends StatelessWidget {
                   else
                     V21ItemArt(
                       category: def.category,
+                      slug: def.slug,
                       tier: v21ItemTier(def.slug),
                       size: 112 * k,
                       fallbackIcon: icon,
@@ -271,6 +272,7 @@ class _ItemTile extends StatelessWidget {
           ? V21EmoteImage(slug: def.slug, size: 96, animate: true)
           : V21ItemArt(
               category: def.category,
+              slug: def.slug,
               tier: v21ItemTier(def.slug),
               size: 84,
               fallbackIcon: icon,

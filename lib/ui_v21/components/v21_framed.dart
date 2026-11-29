@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session_manager.dart';
 import '../../core/di/injection.dart';
 import '../../features/items/cosmetics/equipped_cosmetics.dart';
+import '../../features/items/cosmetics/item_art.dart';
 import '../../features/items/cosmetics/player_frames.dart';
 import 'v21_cosmetics.dart';
 
 /// Bir oyuncu avatarının üstüne o oyuncunun GİYDİĞİ profil çerçevesi.
 ///
-/// Yerleşimi büyütmez: halka avatarın kenarına çizilir, yüzü kapatmaz.
+/// Yerleşimi büyütmez: görsel ya da halka avatarın çevresine taşarak
+/// çizilir, yüzü kapatmaz.
 /// Kendi avatarın [EquippedCosmetics]'ten, başkalarınınki [PlayerFrames]'ten
 /// gelir. Çerçeve yoksa ya da çizilemiyorsa [child] aynen döner.
 class V21Framed extends StatelessWidget {
@@ -30,6 +32,24 @@ class V21Framed extends StatelessWidget {
       listenable: kaynak,
       builder: (context, _) {
         final slug = benim ? EquippedCosmetics.current?.frame : PlayerFrames.current?.frameOf(id);
+        final gorsel = kFrameArt[slug];
+        if (gorsel != null) {
+          final yer = V21FrameLayout(gorsel, size);
+          return Stack(
+            key: Key('cerceve-$slug'),
+            clipBehavior: Clip.none,
+            children: [
+              child,
+              Positioned(
+                left: yer.left,
+                top: yer.top,
+                width: yer.width,
+                height: yer.height,
+                child: V21FrameImage(art: gorsel, width: yer.width),
+              ),
+            ],
+          );
+        }
         final palet = cosmeticFramePalette(slug);
         if (palet == null) return child;
         return CustomPaint(

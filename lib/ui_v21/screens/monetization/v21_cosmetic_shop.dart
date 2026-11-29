@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
+import '../../../features/items/cosmetics/item_art.dart';
 import '../../../features/monetization/cosmetics/cosmetic_shop.dart';
 import '../../../core/router/app_routes.dart';
 import '../../components/v21_cosmetics.dart';
@@ -181,16 +182,18 @@ class CosmeticOfferArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (slot == 'frame') {
+      // Görselli çerçeve avatardan geniştir: kutuya sığsın
+      final boy = kFrameArt.containsKey(slug) ? size * 0.62 : size * 0.78;
       final u = getIt.isRegistered<SessionManager>() ? getIt<SessionManager>().user : null;
       return Center(
         child: CosmeticFrame(
           slug: slug,
-          size: size * 0.78,
+          size: boy,
           child: V21PlayerAvatar(
             seed: 'oyuncu-${u?.id ?? u?.username ?? 'onizleme'}',
             semanticsLabel: '',
             name: u?.username,
-            size: size * 0.78,
+            size: boy,
             ringColor: Colors.transparent,
             background: const Color(0xFFFF9F5A),
           ),
@@ -273,6 +276,9 @@ class CosmeticOfferArt extends StatelessWidget {
           ),
         );
       case 'kit':
+        // Mağaza kartında ürün simgesi; önizleme oyundaki gerçek görünümü
+        final simge = itemArtAsset(slug);
+        if (!animate && simge != null) return Image.asset(simge, width: size, height: size);
         final renk = cosmeticKitColors(slug);
         return V21PlayerAvatar(
           seed: 'forma-onizleme',

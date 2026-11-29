@@ -8,8 +8,9 @@ bir şey gerekiyor.
 
 ## 1. Teslim edilen görseller
 
-Yalnız **10 GIF** teslim edildi. Mağaza eşya ikonu, profil çerçevesi, kart
-çerçevesi, kart arkası, forma, arena ya da Battle Pass görseli **yok**.
+İki teslimat: **10 GIF** (emoji) ve **3 görsel sayfası** (18 çizim, bkz. §1b).
+Futbolcu kartı çerçevesi, stadyum / forma skin'i ve Battle Pass görseli
+**gelmedi**.
 
 | Kimlik | Kaynak (`art_source/emotes/`, ek `.gif`) | Kare / süre | Boyut |
 |---|---|---|---|
@@ -34,6 +35,32 @@ Uygulama dosyaları: `assets/v21/emotes/{kimlik}.gif`,
   ederse görsel yeniden üretilmeli.
 - GIF saydamlığı tek bitliktir: açık zeminde kenarlar hafif tırtıklı görünebilir.
 
+## 1b. Eşya, çerçeve ve kart arkası görselleri
+
+Kaynak: `art_source/items/sheet_*.png` (2048×1360, saydam olmayan koyu zemin).
+`dart run tool/assets/item_pipeline.dart` her çizimi keser, zemini saydam
+yapar, en uzun kenarı 360 px'e indirir; çerçevelerde ortadaki boşluğun yerini
+ölçer. Çıktı: `assets/v21/items/` (16 dosya, 2,0 MB) ve
+`lib/features/items/cosmetics/item_art.dart`.
+
+| Dosya | Oyunda |
+|---|---|
+| `frame_neon`, `frame_crimson`, `frame_starter` | Aynı adlı çerçeveler |
+| `frame_emerald` (stadyum halkası) | "Zümrüt" çerçevesi (rapordaki "Zümrüt Arena" teması) |
+| `frame_pass_ice` ("Buz Kristali"), `frame_pass_gold` ("Altın Kupa") | Sezon pası çerçeveleri |
+| `energy_drink`, `joker`, `mastery_book`, `chest_key`, `level_discount` | Envanter, gelişim, sandık ödülü, sezon yolu. Joker ve kitapta nadirlik arkadaki rozet renginden okunur |
+| `gems` | Elmas paketi satırı ve sezon yolunun elmas ödülü |
+| `card_back_gold` | "Kart arkası: Altın Yaldız" (paket açılışında gerçek kart sırtı) |
+| `card_back_ice` | **Yeni ürün** "Kart arkası: Buz Kristali" (071, teklif taslak, öneri 120 elmas) |
+| `kit_royal` | Yalnız mağaza kartı ve envanter simgesi; formanın kendisi vektör renk |
+| `stadium` | Envanterde stadyum / arena kategorisi simgesi; stadyum teması değil |
+
+**Paketlenmeyen 2 çizim:** yeşil forma ve taçlı profil simgesi (karşılığı olan
+ürün yok). **Görseli olmayan eşyalar** vektör kalır: sandık hızlandırıcı,
+etkinlik bileti, rozetler, diğer çerçeveler.
+
+Fiyat, açıklama, etki, nadirlik ve sınırlar **değişmedi**.
+
 ## 2. Maddelere göre durum
 
 | # | Başlık | Durum | Not |
@@ -44,11 +71,11 @@ Uygulama dosyaları: `assets/v21/emotes/{kimlik}.gif`,
 | 4 | Koleksiyon ve deste | VERIFIED | En fazla 8 (uzaktan 1–12), süzgeç, önizleme; 4 ücretsiz emoji |
 | 5 | PvP emoji | VERIFIED | Gerçek sunucuda iki oyuncu 21/21; rakibe ulaşma 36 ms (yerel) |
 | 6 | Maç arayüzü | PARTIAL | Telefon 320/390 doğrulandı; web yerleşimi katmanı görsel olarak denenmedi |
-| 7 | Mağaza eşya görselleri | BLOCKED | Görsel teslim edilmedi |
-| 8 | Profil çerçeveleri | PARTIAL | Mevcut vektör çerçeveler maç, sonuç, liderlik, arkadaş ve profilde; ana sayfa ve rakip aramada avatar yok. Yeni çerçeve görseli yok |
+| 7 | Mağaza eşya görselleri | VERIFIED | 5 eşya + elmas (§1b); kalanlar vektör |
+| 8 | Profil çerçeveleri | VERIFIED | 6 tema görselli; maç, sonuç, liderlik, arkadaş, profil ve mağazada. Ana sayfa ve rakip aramada avatar yok |
 | 9 | Futbolcu kartı çerçevesi | BLOCKED | Görsel yok; yeni kategori açılmadı |
-| 10 | Kart arkası | BLOCKED (yeni görsel) | 068'deki iki vektör kart arkası değişmedi |
-| 11 | Forma ve arena | BLOCKED (yeni görsel) | 068'deki vektör temalar değişmedi |
+| 10 | Kart arkası | VERIFIED | Altın görselli, buz yeni (taslak); Nebula vektör. Her kart aynı sırt: bilgi sızmaz |
+| 11 | Forma ve arena | BLOCKED (skin görseli) | Gelenler simge; 068'deki vektör temalar oyunda aynen |
 | 12 | Battle Pass | PARTIAL | Yeni tasarım `63b07a5`; emoji ödülü desteklenir (SQL testi). XP çubuğu animasyonlu değil; hiçbir sezona emoji **atanmadı** |
 | 13 | Monetizasyon | VERIFIED | Mevcut teklif/satın alma/defter; tekrar ve mükerrer koruması SQL testinde |
 | 14 | Yönetim paneli | PARTIAL | Emoji ayarları ve kampanya başlangıcı eklendi (sunucu testi, SQL). Panelde animasyon önizlemesi, nadirlik sütunu, ad düzenleme, sezon ödülü anahtarı yok; panel bu turda tarayıcıda denenmedi |
@@ -85,10 +112,10 @@ envanter, kozmetik mağaza, sezon, sonuç, liderlik, arkadaşlar.
 | Test | Sonuç |
 |---|---|
 | `flutter analyze` / sunucu `dart analyze` | temiz |
-| `flutter test` | 1268 geçti, 45 atlandı |
+| `flutter test` | 1273 geçti, 45 atlandı |
 | sunucu `dart test` | 101 geçti |
-| `scripts/db-testleri.sh` | geçti (070 dahil) |
-| `scripts/gecmis-veri-kontrolu.sh` (SINIR=070) | veri değişmedi |
+| `scripts/db-testleri.sh` | geçti (070, 071 dahil) |
+| `scripts/gecmis-veri-kontrolu.sh` (SINIR=070, 071) | veri değişmedi |
 | `server/tool/emote_test.dart` | 21/21; sunucu günlüğünde jeton yok |
 | `flutter build web --release` | başarılı |
 | Android release | **yapılamadı** (bu bilgisayarda Java 8) |
@@ -116,5 +143,5 @@ kadroya bağlı görünüyor; bu işte değiştirilmedi).
 
 ## 7. Kalan işler
 
-Eşya ikonu, çerçeve, kart arkası, forma ve arena görselleri; sezonlara emoji
+Futbolcu kartı çerçevesi, gerçek forma ve arena görselleri; sezonlara emoji
 atanması; panelde önizleme ve nadirlik; Android derlemesi ve cihaz testi.
