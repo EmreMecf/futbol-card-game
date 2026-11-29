@@ -409,6 +409,21 @@ const SATIS_SUTUN = [["created_at", "Tarih"], ["username", "Oyuncu"], ["product_
   ["failure_reason", "Neden"], ["store_transaction_id", "Mağaza işlemi"]];
 
 /* ---------- Sayfalar ---------- */
+/* 070: maç içi emoji ayarları */
+async function emojiAyarlari() {
+  const s = await api(M + "/emotes");
+  const alanlar = [["enabled", "Emojiler açık"], ["deck_max", "Destede en fazla"], ["cooldown_ms", "Bekleme (ms)"],
+    ["match_limit", "Maç başına sınır"], ["display_ms", "Gösterim süresi (ms)"]];
+  return el("div", {class: "card"}, el("h2", {text: "Maç içi emojiler"}),
+    basitTablo([Object.assign({}, s)], alanlar.concat([["sent_last_24h", "Son 24 saatte gönderilen"]])),
+    el("button", {class: "ghost", type: "button", disabled: !can("operator"), text: "Emoji ayarlarını düzenle", onclick: async () => {
+      const g = await modal("Emoji ayarları", alanlar.map(([name, label]) => name === "enabled"
+        ? {name, label, options: ["false", "true"], value: String(s.enabled)}
+        : {name, label, type: "number", value: s[name], required: true}), "Devam");
+      if (g) await act("Emoji ayarları", M + "/emotes", {patch: {enabled: g.enabled === "true", deck_max: Number(g.deck_max),
+        cooldown_ms: Number(g.cooldown_ms), match_limit: Number(g.match_limit), display_ms: Number(g.display_ms)}});
+    }}));
+}
 const VIEWS = {
   async dashboard() {
     const [m, a, o] = await Promise.all([api(M + "/metrics?days=30"), api(M + "/analytics?days=30"), api(M + "/overview")]);
@@ -447,14 +462,19 @@ const VIEWS = {
       liste("seasons", [["number", "No"], ["name", "Ad"], ["status", "Durum"], ["created_at", "Başlangıç"], ["ends_at", "Bitiş"], ["power_free", "Premium güçsüz"], ["players", "Oyuncu"], ["premium_players", "Premium"], ["frame_tier1", "1. kademe çerçevesi"]], {statuses: ["active", "closed"]})];
   },
   async cosmetics() {
-    return [await ayarlar(["cosmetic_shop_enabled"]), liste("offers",
+    return [await ayarlar(["cosmetic_shop_enabled"]), await emojiAyarlari(), liste("offers",
       [["id", "Teklif"], ["name", "Ad"], ["cosmetic_slot", "Tür"], ["price_gems", "Elmas"], ["price_style", "Stil"], ["status", "Durum"], ["featured", "Öne çıkan"], ["satis", "Satış"]],
       {statuses: ["active", "paused", "draft", "retired"], actions: (r) => el("button", {class: "ghost", disabled: !can("operator"), text: "Düzenle", onclick: async () => {
         const g = await modal(r.id, [{name: "price_gems", label: "Elmas fiyatı", type: "number", value: r.price_gems, required: true},
           {name: "status", label: "Durum", options: ["active", "paused", "draft", "retired"], value: r.status},
-          {name: "featured", label: "Öne çıkan", options: ["false", "true"], value: String(r.featured)}], "Devam");
-        if (g) await act("Teklif: " + r.id, M + "/offers/" + encodeURIComponent(r.id),
-          {patch: {price_gems: Number(g.price_gems), status: g.status, featured: g.featured === "true"}});
+          {name: "featured", label: "Öne çıkan", options: ["false", "true"], value: String(r.featured)},
+          {name: "starts_at", label: "Kampanya başlangıcı (boş: değişmez; örn. 2027-01-31T18:00:00Z)"},
+          {name: "ends_at", label: "Kampanya bitişi (boş: değişmez)"}], "Devam");
+        if (!g) return;
+        const patch = {price_gems: Number(g.price_gems), status: g.status, featured: g.featured === "true"};
+        if (g.starts_at) patch.starts_at = g.starts_at;
+        if (g.ends_at) patch.ends_at = g.ends_at;
+        await act("Teklif: " + r.id, M + "/offers/" + encodeURIComponent(r.id), {patch});
       }})})];
   },
   async purchases() {

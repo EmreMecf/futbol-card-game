@@ -291,6 +291,42 @@ exception
 end;
 $$;
 
+-- Teklif: 064'e kampanya BASLANGICI eklendi
+create or replace function admin_update_cosmetic_offer(p_actor uuid, p_offer text, p_patch jsonb, p_reason text)
+returns jsonb
+language plpgsql as $$
+declare
+  v_etiket text := _admin_require(p_actor, 'operator');
+  o cosmetic_offers%rowtype;
+  k text;
+begin
+  select * into o from cosmetic_offers where id = p_offer for update;
+  if not found then raise exception 'offer_not_found: Teklif bulunamadi.'; end if;
+  if p_patch is null or jsonb_typeof(p_patch) <> 'object' then
+    raise exception 'invalid_offer: Yama bir nesne olmali.';
+  end if;
+  for k in select jsonb_object_keys(p_patch) loop
+    if k not in ('price_gems', 'status', 'featured', 'starts_at', 'ends_at', 'sort_order') then
+      raise exception 'invalid_offer: Bilinmeyen alan %.', k;
+    end if;
+  end loop;
+  perform _admin_audit(v_etiket, 'cosmetic_offer',
+    jsonb_build_object('offer', p_offer, 'patch', p_patch,
+                       'from', jsonb_build_object('price_gems', o.price_gems, 'status', o.status,
+                                                  'featured', o.featured, 'starts_at', o.starts_at, 'ends_at', o.ends_at)), p_reason);
+  update cosmetic_offers set
+    price_gems = coalesce((p_patch ->> 'price_gems')::int, price_gems),
+    status     = coalesce(p_patch ->> 'status', status),
+    featured   = coalesce((p_patch ->> 'featured')::boolean, featured),
+    starts_at  = case when p_patch ? 'starts_at' then (p_patch ->> 'starts_at')::timestamptz else starts_at end,
+    ends_at    = case when p_patch ? 'ends_at' then (p_patch ->> 'ends_at')::timestamptz else ends_at end,
+    sort_order = coalesce((p_patch ->> 'sort_order')::int, sort_order)
+  where id = p_offer
+  returning * into o;
+  return to_jsonb(o);
+end;
+$$;
+
 -- ---------------------------------------------------------------------
 -- 6) BASKASININ CERCEVESI (liderlik, arkadaslar, mac): yalniz gorsel kimlik
 -- ---------------------------------------------------------------------

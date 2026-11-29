@@ -44,6 +44,7 @@ String _kontrol(String v, String kod) {
 ///   POST `/api/admin/monetization/kill-switch`       `{reason}`
 ///   POST `/api/admin/monetization/products/<id>`     `{status, reason}`
 ///   POST `/api/admin/monetization/offers/<id>`       `{patch, reason}`
+///   GET/POST `/api/admin/monetization/emotes`         emoji ayarları `{patch, reason}`
 ///   POST `/api/admin/monetization/experiments`       `{key, description, variants, reason}`
 ///   POST `/api/admin/monetization/experiments/<key>` `{status, reason}`
 ///   GET  `/api/admin/monetization/experiments/<key>`  rapor
@@ -114,6 +115,23 @@ Router monetizationAdminRoutes(SqlCall sql) {
     return cagir('select admin_update_cosmetic_offer(@u::uuid, @i, @p::jsonb, @g)', {
       'u': u,
       'i': _kontrol(id, 'offer_not_found'),
+      'p': jsonEncode(g['patch']),
+      'g': _gerekce(g),
+    });
+  });
+
+  // 070: maç içi emoji ayarları (açık/kapalı, deste, bekleme, sınır, süre)
+  router.get('/emotes', (Request r) {
+    final u = requireUserId(r);
+    return cagir('select admin_emote_settings(@u::uuid)', {'u': u});
+  });
+
+  router.post('/emotes', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    if (g['patch'] is! Map) throw const ApiException('patch nesne olmali.', status: 400, code: 'invalid_config');
+    return cagir('select admin_set_emote_settings(@u::uuid, @p::jsonb, @g)', {
+      'u': u,
       'p': jsonEncode(g['patch']),
       'g': _gerekce(g),
     });

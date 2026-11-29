@@ -163,7 +163,12 @@ BEGIN
   IF NOT exists (select 1 from monetization_admin_audit where action = 'emote_settings' and reason = 'dbtest') THEN
     RAISE EXCEPTION '070: denetim kaydi olmali';
   END IF;
-  perform admin_update_cosmetic_offer(a, 'offer_captain_angry', '{"status": "paused"}', 'dbtest');
+  perform admin_update_cosmetic_offer(a, 'offer_captain_angry',
+    '{"status": "active", "starts_at": "2999-01-01T00:00:00Z"}', 'dbtest');
+  IF exists (select 1 from jsonb_array_elements(cosmetic_shop(a, 'android', '1.0.0') -> 'offers') o
+             where o ->> 'id' = 'offer_captain_angry') THEN
+    RAISE EXCEPTION '070: baslamamis kampanya listelenmemeli';
+  END IF;
 
   -- ---------- CERCEVE TOPLU SORGU ----------
   perform grant_item(b, 'frame_neon', 1, 'dbtest', 'x', 'dbtest-070-frame');
