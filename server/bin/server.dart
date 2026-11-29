@@ -17,6 +17,9 @@ import 'package:futbol_card_server/routes/chest_routes.dart';
 import 'package:futbol_card_server/routes/economy_routes.dart';
 import 'package:futbol_card_server/routes/game_routes.dart';
 import 'package:futbol_card_server/routes/item_routes.dart';
+import 'package:futbol_card_server/routes/emote_routes.dart';
+import 'package:futbol_card_server/realtime/emote_socket.dart';
+import 'package:futbol_card_server/utils/row_mappers.dart';
 import 'package:futbol_card_server/routes/season_routes.dart';
 import 'package:futbol_card_server/routes/match_routes.dart';
 import 'package:futbol_card_server/routes/friend_routes.dart';
@@ -184,6 +187,8 @@ Future<void> main(List<String> args) async {
   );
   // 062: elmasla kozmetik (kapı kapalıyken satış yok)
   api.mount('/shop', korumali.addHandler(cosmeticShopRoutes(db).call));
+  // 070: emoji katalogu ve deste (gönderim WebSocket'ten)
+  api.mount('/emotes', korumali.addHandler(emoteRoutes(db).call));
   // 056: arkadaşlık, oyuncu arama, açık profil
   api.mount('/social', korumali.addHandler(socialRoutes(db).call));
 
@@ -215,7 +220,12 @@ Future<void> main(List<String> args) async {
   final root = Router();
   root.mount('/api', api.call);
   root.mount('/', adminWebRoutes().call);
-  root.get('/ws', (Request request) => _wsGuard(request, jwt, hub, db));
+  // 070: aynı soket üzerinden emoji gönderimi (kurallar send_emote içinde)
+  final emoji = EmoteSocketHandler((userId, matchId, slug) async => RowMappers.asMap(await db.scalar(
+        'select send_emote(@u::uuid, @m::uuid, @s)',
+        params: {'u': userId, 'm': matchId, 's': slug},
+      )));
+  root.get('/ws', (Request request) => _wsGuard(request, jwt, hub, db, emoji));
 
   root.get('/invite/<code>', (Request request, String code) {
     const allowed = '0123456789abcdef';
@@ -296,7 +306,8 @@ void _sonGorulmeTazele(Database db, String userId) {
       .then((_) {}, onError: (Object _) => _sonGorulmeYazildi.remove(userId)));
 }
 
-Future<Response> _wsGuard(Request request, JwtService jwt, WsHub hub, Database db) async {
+Future<Response> _wsGuard(
+    Request request, JwtService jwt, WsHub hub, Database db, EmoteSocketHandler emoji) async {
   final token = request.url.queryParameters['token'];
 
   if (token == null || token.isEmpty) {
@@ -322,11 +333,19 @@ Future<Response> _wsGuard(Request request, JwtService jwt, WsHub hub, Database d
 
       socket.stream.listen(
         (dynamic mesaj) {
-          // Istemciden gelen tek mesaj tipi: baglantiyi canli tutan ping
+          // Istemciden gelen mesajlar: baglantiyi canli tutan ping ve 070
+          // emoji istegi. Beklenmez: ping gecikmez.
           if (mesaj == 'ping') {
             socket.sink.add(jsonEncode({'type': 'pong'}));
             _sonGorulmeTazele(db, userId);
+            return;
           }
+          unawaited(emoji.handle(userId, mesaj).then((yanit) {
+            if (yanit == null) return;
+            try {
+              socket.sink.add(jsonEncode(yanit));
+            } catch (_) {}
+          }));
         },
         onDone: () {
           hub.remove(userId, socket);

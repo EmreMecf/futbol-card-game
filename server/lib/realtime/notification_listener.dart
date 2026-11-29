@@ -77,6 +77,20 @@ class NotificationListener {
     try {
       final veri = jsonDecode(payload) as Map<String, dynamic>;
 
+      // 070: emoji yalnız rakibe gider ve yalnız kimlik taşır
+      if (veri['event'] == 'emote_received') {
+        final hedef = veri['target']?.toString();
+        if (hedef == null) return;
+        _hub.sendTo(hedef, {
+          'type': 'emote_received',
+          'match_id': veri['match_id'],
+          'user_id': veri['from'],
+          'emote_id': veri['emote_id'],
+          'at': veri['at'],
+        });
+        return;
+      }
+
       final p1 = veri['player1']?.toString();
       final p2 = veri['player2']?.toString();
 

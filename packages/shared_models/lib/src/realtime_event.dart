@@ -48,6 +48,14 @@ enum RealtimeEventType {
   @JsonValue('friend_challenge_update')
   friendChallengeUpdate,
 
+  /// 070: rakip emoji gonderdi (yalniz emoji kimligi tasir)
+  @JsonValue('emote_received')
+  emoteReceived,
+
+  /// 070: kendi emoji istegimin sonucu (kabul / bekleme / ret)
+  @JsonValue('emote_ack')
+  emoteAck,
+
   /// Taninmayan olay (ileride sunucuya yeni olay eklenirse
   /// eski uygulama surumleri cokmesin diye)
   @JsonValue('unknown')
@@ -82,6 +90,12 @@ abstract class RealtimeEvent with _$RealtimeEvent {
 
     /// friend_challenge / friend_challenge_update: davet kimliği
     String? challengeId,
+
+    /// emote_received / emote_ack
+    String? emoteId,
+    bool? ok,
+    String? code,
+    int? retryAfterMs,
   }) = _RealtimeEvent;
 
   factory RealtimeEvent.fromJson(Map<String, dynamic> json) =>

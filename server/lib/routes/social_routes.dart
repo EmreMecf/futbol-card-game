@@ -27,6 +27,7 @@ String _id(String v) {
 ///   DELETE `/api/social/friends/<id>`             arkadaşlıktan çıkar / isteği geri çek
 ///   GET    `/api/social/search?q=ad`              ada göre oyuncu ara (en az 2 harf)
 ///   GET    `/api/social/players/<id>`             açık profil
+///   GET    `/api/social/frames?ids=a,b`           oyuncuların çerçeveleri (070)
 ///   POST   `/api/social/challenges/<arkadaşId>`   arkadaşı dostluk maçına çağır (058)
 ///   GET    `/api/social/challenges`               bana gelen bekleyen davetler
 ///   POST   `/api/social/challenges/<id>/accept`   kabul et (odaya katılır)
@@ -73,6 +74,19 @@ Router socialRoutes(Database db) {
     return jsonOk(RowMappers.asMap(
       await db.scalar('select friend_remove(@u::uuid, @t::uuid)', params: {'u': userId, 't': _id(id)}),
     ));
+  });
+
+  // 070: başkalarının profil çerçeveleri (yalnız görsel kimlik)
+  router.get('/frames', (Request request) async {
+    requireUserId(request);
+    final ids = (request.url.queryParameters['ids'] ?? '').split(',').where((i) => i.isNotEmpty).toList();
+    if (ids.length > 100 || ids.any((i) => !_uuid.hasMatch(i))) {
+      throw const ApiException('Oyuncu listesi gecersiz.', status: 400, code: 'invalid_request');
+    }
+    return jsonOk({
+      'frames': RowMappers.asMap(
+          await db.scalar('select equipped_frames(@i::uuid[])', params: {'i': '{${ids.join(',')}}'})),
+    });
   });
 
   router.get('/search', (Request request) async {
