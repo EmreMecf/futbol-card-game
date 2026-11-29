@@ -167,6 +167,14 @@ gerçek cihazda performans **ölçülmedi**.
   `bin/admin_setup.dart` ile. `/api/admin/monetization` artık oyuncu jetonu
   kabul etmez. Ayrıntı: ADMIN_PANEL.md.
 
+### G7–G9 — CI, regresyon, yayın hazırlığı
+* CI'daki kalıcı kırık: tarayıcı testi İngilizce açılıyordu (düzeltildi,
+  **push sonrası doğrulanacak**). Android lint yalnız webview eklentisinde
+  kapalı (**CI'da doğrulanacak**).
+* Eşzamanlılık betiği CI'ya eklendi. Rehber:
+  STAGING_AND_RELEASE_SETUP.md. Teslim matrisi: ACCEPTANCE_MATRIX.md.
+* **Yayın engeli:** hesap silme yok.
+
 ## Sıradaki
 
 | Adım | Not |

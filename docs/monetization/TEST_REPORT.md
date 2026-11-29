@@ -64,6 +64,34 @@ Tarih: 27 Kasım 2026 · Yerel: Flutter 3.50.1 / Dart 3.14, PostgreSQL 17
 | Yerel uçtan uca (gerçek sunucu + PostgreSQL) | 17/17 | 401, rolsüz 403, operator 200/403, gerekçesiz 409, bilinmeyen 404, teklif, deney, acil kapatma, denetim, owner yayın |
 | Flutter | Değişiklik yok | Faz 6 yalnız sunucu ve veritabanı |
 
+## Sertleştirme turu — son regresyon (29 Kasım 2026)
+
+Yerel: Windows 10, Flutter 3.50.1, PostgreSQL 17. Commit `5c5f760..3552f07`.
+
+| Paket | Sonuç |
+|---|---|
+| `flutter analyze` | temiz |
+| `flutter test` | 1244 geçti, 45 atlandı |
+| Sunucu isteyen 2 test dosyası, gerçek sunucuyla | 9/9 geçti (atlama yok) |
+| `server: dart analyze` / `dart test` | temiz / 96 geçti |
+| `scripts/db-testleri.sh` | geçti (sıfırdan, 060–069 kural testleri, tekrar, maç sürerken yükseltme) |
+| `scripts/gecmis-veri-kontrolu.sh` SINIR=060, 065 | veri değişmedi |
+| `scripts/monetizasyon-yaris-testi.sh` | 14/14 |
+| `tool/full_match_test.dart`, `tool/realtime_test.dart` (gerçek sunucu) | geçti; sunucu günlüğünde jeton yok |
+| `flutter build web --release` | başarılı |
+| Yönetim paneli (yerel Chrome) | 16 sayfa hatasız; ayar değişikliği, gerçek para onay reddi, denetim kaydı, 375 px görünüm |
+
+**Çalıştırılmayanlar:** Android debug/release/AAB (JDK 17 ve SDK 37 yok), iOS,
+tarayıcı uçtan uca testi (chromedriver yok; CI'da push sonrası), gerçek
+AdMob / Google Play / App Store, gerçek cihaz, performans ve bellek profili,
+`esz-zamanli-yaris-testi.sh` (bu turda yerelde çalıştırılmadı; CI'da).
+
+Atlanan 45 test: `api_integration_test` 7 ve `match_history_integration_test`
+2 (sunucu yoksa atlanır); `v21_home`, `v21_collection`, `v21_daily_home`
+dosyalarında 12'şer ek boyutun golden karşılaştırması (görsel depoda yok,
+taşma denetimleri çalışır; `V21_TUM_GOLDEN=1` ile açılır). Linux CI'da bütün
+golden karşılaştırmaları atlanır.
+
 ## Brif uçtan uca senaryoları
 
 | Senaryo | Durum |

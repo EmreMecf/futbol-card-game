@@ -1,33 +1,38 @@
 # Yayın Kontrol Listesi (Monetizasyon)
 
 Hukuki ve mali maddeler bilgi amaçlıdır; avukat ve SMMM ile doğrulanmalı.
+Konsol adımları: STAGING_AND_RELEASE_SETUP.md.
 
-## Ödüllü reklam (Faz 2)
+## Yayın engelleri
 
-- [x] Sunucu SSV doğrulaması, tekil işlem, günlük tavan, aktif maç engeli (060 + testler)
-- [x] İstemci ödül vermiyor; "Ödülün doğrulanıyor…" durumu
-- [x] Reklam açıkça "REKLAM" etiketli, isteğe bağlı, onay penceresi
-- [x] Bayraklar kapalıyken oyun aynı (1201 test, golden değişmedi)
-- [ ] AdMob hesabı, gerçek birimler, SSV adresi, engellenen kategoriler (**BLOCKED: hesap**)
-- [ ] UMP GDPR mesajı (AdMob konsolu) + ayarlarda "Gizlilik seçenekleri" düğmesi (Faz 2d)
-- [ ] KVKK aydınlatma + parçalı rıza ekranı (**metin insan onayı**)
-- [ ] iOS ATT kararı ve SKAdNetwork kimlikleri (Faz 2d)
-- [ ] app-ads.txt
-- [ ] Google Play Data safety + reklam beyanı + hedef kitle 13+; Families programı yok
-- [ ] Staging'de beyaz liste ile uçtan uca gerçek test reklamı + SSV
+- [ ] **Hesap silme** (Apple ve Google zorunlu) — kodda yok
+- [ ] Mağaza hesapları, anahtarlar, AdMob (**BLOCKED: hesap**)
+- [ ] KVKK / gizlilik / mesafeli satış metinleri (**insan onayı**)
+- [ ] Android release derlemesi CI'da yeşil (yeni lint ayarı doğrulanmadı)
+- [ ] iOS derlemesi (bu ortamda yapılamadı)
 
-## Satın alma (Faz 3–5)
+## Ödüllü reklam
 
-- [ ] Google/Apple ürünleri, hizmet hesabı / App Store Server API anahtarı (**BLOCKED**)
-- [ ] Sunucu makbuz doğrulama, iade (RTDN / Notifications V2)
-- [ ] Ücretli elmas yalnız kozmetik (060 ayrımı) — simülasyon: güç farkı %0
-- [ ] Premium sezon yolu güç vermeyen ödüllerle yeniden tanımlandı
-- [ ] Satın alma ekranında TL fiyat, "Dijital içerik anında teslim edilir; cayma hakkı yoktur" onay kutusu
-- [ ] Rastgele ücretli ürün yok (varsa oranlar satın almadan önce)
+- [x] Sunucu SSV doğrulaması, tekil işlem, günlük tavan (3), maç koruması iki tarafta
+- [x] Ödül: stil puanı (yalnız kozmetik) ve sandık süresi; altın/elmas yok
+- [x] Ayarlar > Gizlilik: kişiselleştirme rızası, UMP seçenekleri
+- [ ] AdMob birimleri, SSV adresi, engellenen kategoriler, app-ads.txt
+- [ ] `PrivacyInfo.xcprivacy`, tam SKAdNetwork listesi, ATT kararı
+- [ ] UMP'nin her açılışta güncellenmesi (reklam açılırken)
+- [ ] Gerçek cihazda test reklamı + SSV
+
+## Satın alma
+
+- [x] Sunucu doğrulaması, iade (tam/kısmi/geri alma), onay kuyruğu, mutabakat
+- [x] Test sağlayıcı üretimde açılamaz
+- [x] Ücretli elmas yalnız kozmetik (fonksiyon listesi testle sabit)
+- [ ] Apple bildirim imzası (x5c) doğrulaması (karar bugün API sorgusuyla)
+- [ ] Google/Apple ürünleri ve anahtarları; sandbox senaryoları
 - [ ] 20/B istisna belgesi, Apple Small Business Program
 
 ## Her yayında
 
-- [ ] `flutter analyze`, `flutter test`, `dart test` (server), DB testleri, geçmiş veri denetimi yeşil
-- [ ] `monetization_config()` beklenen sürümde; üretimde varsayılan kapalı
+- [ ] `flutter analyze`, `flutter test`, `dart test` (server), DB testleri,
+      geçmiş veri ve eşzamanlılık testleri yeşil
+- [ ] `monetization_config()` üretimde varsayılan kapalı
 - [ ] Acil kapatma denendi (staging)
