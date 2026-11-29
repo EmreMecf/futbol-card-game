@@ -38,6 +38,19 @@ Durum: **kod hazır, hesap BLOCKED.** Anahtar yoksa doğrulayıcı kurulmaz ve
 * İstemci (`in_app_purchase`): `completePurchase` yalnız sunucu cevabından
   sonra; geçici hatada işlem açık kalır ve sonraki açılışta yeniden doğrulanır.
 
+## Bildirim ve mutabakat (066)
+
+| Olay | İşlem |
+|---|---|
+| `oneTimeProductNotification` 1 | işlem Google'dan çekilir, ödül sunucuda verilir |
+| `oneTimeProductNotification` 2 | bekleyen kayıt iptal |
+| `voidedPurchaseNotification` refundType 1 | tam iade |
+| `voidedPurchaseNotification` refundType 2 | `refundableQuantity` sorulur, yalnız iade edilen adet |
+| `testNotification`, abonelikler | yok sayılır |
+
+Play Console'da "Voided Purchases" için hizmet hesabına sipariş görüntüleme
+yetkisi gerekir. Çoklu adet satışını açmayın (açılırsa sunucu adetle çarpar).
+
 ## Staging testi
 
 `MONETIZATION_TEST_PROVIDERS=true` ve `DEPLOY_STAGE=staging` iken

@@ -24,6 +24,7 @@ import 'package:futbol_card_server/monetization/admin_routes.dart';
 import 'package:futbol_card_server/monetization/cosmetic_shop_routes.dart';
 import 'package:futbol_card_server/monetization/monetization_routes.dart';
 import 'package:futbol_card_server/monetization/purchase_routes.dart';
+import 'package:futbol_card_server/monetization/purchase_worker.dart';
 import 'package:futbol_card_server/monetization/purchase_verifier.dart';
 import 'package:futbol_card_server/auth/social_token_verifier.dart';
 import 'package:futbol_card_server/routes/social_routes.dart';
@@ -140,6 +141,8 @@ Future<void> main(List<String> args) async {
     ),
     if (Env.monetizationTestProviders) TestPurchaseVerifier(),
   ]);
+  // 066: başarısız mağaza onaylarını yeniden dener, iadeleri mutabakatla yakalar
+  final satinAlmaIsci = PurchaseWorker(db.scalar, satinAlmaDogrulayicilari)..start();
   api.mount('/purchases', korumali.addHandler(purchaseRoutes(db, satinAlmaDogrulayicilari).call));
   api.mount(
     '/webhooks',
@@ -242,6 +245,7 @@ Future<void> main(List<String> args) async {
     // ignore: avoid_print
     print('\nKapaniyor...');
     sweeper.stop();
+    satinAlmaIsci.stop();
     await listener.stop();
     await hub.closeAll();
     await server.close(force: true);

@@ -23,3 +23,8 @@ döner (fail-closed); `iap_enabled=false` iken satış görünmez.
 * Bildirim ucu imzalı yüke güvenmez: bildirimdeki işlem kimliğiyle Apple
   API'si yeniden sorgulanır; `REFUND` / `REVOKE` → `purchase_refund`.
 * Aynı işlem başka hesapta kullanılamaz (veritabanı kuralı).
+* 066: `REFUND`/`REVOKE` (oransal iade dahil), `REFUND_REVERSED` (içerik geri
+  verilir), `ONE_TIME_CHARGE` (istemci kapansa da ödül), `CONSUMPTION_REQUEST`
+  (yalnız kayıt), `TEST`. 6 saatte bir mutabakat. API adresleri
+  `api.storekit.apple.com` / `api.storekit-sandbox.apple.com`.
+* Bildirim imzası (x5c) doğrulaması **yok** (bkz. SECURITY_REVIEW).

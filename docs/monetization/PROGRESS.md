@@ -116,6 +116,18 @@ Bağlam yenilenirse buradan devam edilir.
   UMP gizlilik seçenekleri düğmesi. Ayrıntı: PRIVACY_AND_CONSENT.md.
 * iOS: SKAdNetwork (Google), ATT istenmiyor.
 
+### G2 — Satın alma sertleştirme (migration 066)
+* Adet (coklu/kısmi), onay kuyruğu (`purchase_store_jobs`, ödülle aynı
+  işlemde), `PurchaseWorker` (dakikada onay yeniden deneme, 6 saatte
+  mutabakat), kısmi iade, iadenin geri alınması, bekleyen iptali.
+* RTDN: satın alma (sunucuda ödül), iptal, tam/adet bazlı iade, paket adı
+  denetimi. Apple: REFUND, REVOKE, REFUND_REVERSED, ONE_TIME_CHARGE,
+  CONSUMPTION_REQUEST (kayıt), oransal iade, yeni API adresleri, tür denetimi.
+* Onayda 400 artık körlemesine başarı sayılmıyor.
+* Test sağlayıcı yalnız `DEPLOY_STAGE=local|staging` açıkça yazılırsa;
+  aksi hâlde istenirse üretimde sunucu açılmaz.
+* Android tüketme sırası hatası 4b14372'de (ayrı commit) düzeltilmişti.
+
 ## Sıradaki
 
 | Adım | Not |

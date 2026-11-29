@@ -21,6 +21,10 @@ onayı ister.** Bu belge staging içindir.
 | `GOOGLE_RTDN_AUDIENCE` / `GOOGLE_RTDN_SERVICE_ACCOUNT` | Pub/Sub itme ayarı | aynı |
 | `APPLE_BUNDLE_ID` / `APPLE_IAP_KEY_ID` / `APPLE_IAP_ISSUER_ID` / `APPLE_IAP_PRIVATE_KEY` | gizli (isteğe bağlı) | gizli |
 
+**066:** test sağlayıcıları için `DEPLOY_STAGE` açıkça `staging` yazılmalı
+(boş bırakılırsa kapalı). `DEPLOY_STAGE=production` ya da tanımsızken
+`MONETIZATION_TEST_PROVIDERS=true` verilirse sunucu açılmaz.
+
 Mağaza anahtarı yoksa o platformun doğrulaması 503 döner; satın alma
 ödülü hiçbir koşulda istemci beyanıyla verilmez. 061 da yalnız ekleme
 yapar (yeni tablo/sütun; ürünler `draft`).

@@ -262,7 +262,7 @@ begin
   where ns.nspname = 'public'
     and p.prosrc ~* '(user_seasons|season_claims|season_xp|user_missions)'
     -- 063: satin alma premium yolu acar/iade eder (mac kurali degil)
-    and p.proname !~ '^(_season|_mission|_current_season|_economy_season|season_|missions_|claim_season|claim_all_season|close_due_seasons|repair_season_rewards|admin_repair_season_rewards|dev_season|dev_set_season|purchase_grant_verified|purchase_refund)';
+    and p.proname !~ '^(_season|_mission|_current_season|_economy_season|season_|missions_|claim_season|claim_all_season|close_due_seasons|repair_season_rewards|admin_repair_season_rewards|dev_season|dev_set_season|purchase_grant_verified|purchase_refund|purchase_reinstate)';
   perform pg_temp.beklenen('K1: sezon verisini okuyan baska fonksiyon yok', n, 0);
 
   raise notice '035 battle pass testleri: HEPSI GECTI';
