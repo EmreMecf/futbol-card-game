@@ -21,6 +21,8 @@ set -euo pipefail
 PSQL="${PSQL:-psql}"
 export PGHOST="${PGHOST:-127.0.0.1}"
 export PGUSER="${PGUSER:-futbol}"
+# Takilan bir test is zaman asimina kadar beklemesin: tek komut en cok 2 dk
+export PGOPTIONS="${PGOPTIONS:--c statement_timeout=120000}"
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
 ONEK="futbol_test_$$"
 

@@ -425,6 +425,9 @@ jobs:
       # Debug APK ve AAB de uretilebilmeli. AAB debug anahtariyla imzalanir:
       # Play'e yuklenemez, yalniz uretilebildigi dogrulanir.
       - name: Debug APK ve release AAB derlenebilirlik
+        env:
+          # Yalniz burada: anahtarsiz AAB aksi halde derlemeyi durdurur
+          ALLOW_DEBUG_SIGNED_BUNDLE: "true"
         run: |
           flutter build apk --debug --dart-define=API_BASE_URL=https://ci.example.invalid
           flutter build appbundle --release --dart-define=API_BASE_URL=https://ci.example.invalid

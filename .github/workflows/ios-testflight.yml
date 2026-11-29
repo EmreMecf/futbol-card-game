@@ -25,6 +25,10 @@ on:
         required: true
         type: boolean
         default: false
+      build_number:
+        description: "iOS yapi numarasi (bos: is akisi calisma numarasi). Onceki yuklemelerden buyuk olmali"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -100,7 +104,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fail closed when credentials are absent
         shell: bash
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
         run: |
+          # Eksiklerin HEPSI tek seferde raporlanir (degerler yazdirilmaz)
+          eksik=0
           for v in IOS_TEAM_ID IOS_PROFILE_NAME GOOGLE_WEB_CLIENT_ID \
                    GOOGLE_IOS_CLIENT_ID GOOGLE_IOS_REVERSED_CLIENT_ID \
                    APPSTORE_ISSUER_ID APPSTORE_API_KEY_ID \
@@ -109,12 +117,19 @@ jobs:
                    IOS_PROVISIONING_PROFILE_BASE64 APPSTORE_API_PRIVATE_KEY; do
             if [[ -z "${!v:-}" ]]; then
               echo "::error::Missing GitHub Environment secret/variable: $v"
-              exit 1
+              eksik=1
             fi
           done
-          if [[ ! "$IOS_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
-            echo "::error::IOS_TEAM_ID format invalid"; exit 1
+          if [[ -n "$IOS_TEAM_ID" && ! "$IOS_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::IOS_TEAM_ID format invalid"; eksik=1
           fi
+          if [[ ! "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]]; then
+            echo "::error::build_number must be a positive integer"; eksik=1
+          fi
+          if [[ "$APPLE_SIGN_IN_IOS" != "true" ]]; then
+            echo "::warning::APPLE_SIGN_IN_IOS is not true: Google sign-in without Sign in with Apple is likely to fail beta review (Guideline 4.8)"
+          fi
+          exit $eksik
       - name: Confirm Xcode 26 toolchain
         shell: bash
         run: |
@@ -166,8 +181,20 @@ jobs:
             echo "::error::Provisioning profile doesn't match Team ID, Bundle ID, or profile name"
             exit 1
           fi
+          if ! security find-identity -v -p codesigning "$KEYCHAIN_PATH" |
+               grep -Eq '"(Apple|iPhone) Distribution: '; then
+            echo "::error::The .p12 holds no valid Apple Distribution identity (certificate + private key, not expired)"
+            exit 1
+          fi
+          # App Store profili cihaz listesi icermez, hata ayiklamaya izin vermez
+          if /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$PROFILE_PLIST" >/dev/null 2>&1 ||
+             [[ "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:get-task-allow' "$PROFILE_PLIST")" != "false" ]]; then
+            echo "::error::Provisioning profile is not an App Store distribution profile"
+            exit 1
+          fi
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_FILE=$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision" >> "$GITHUB_ENV"
           rm -f "$CERT_PATH" "$PROFILE_PATH"
           echo "Installed an App Store distribution profile for expected bundle ID."
 
@@ -219,10 +246,14 @@ jobs:
 
       - name: Build signed staging IPA for TestFlight
         shell: bash
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
         run: |
+          set -eo pipefail
           SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+          echo "SURUM=$SURUM" >> "$GITHUB_ENV"
           flutter build ipa --release \
-            --build-name="$SURUM" --build-number="${{ github.run_number }}" \
+            --build-name="$SURUM" --build-number="$BUILD_NUMBER" \
             --dart-define=APP_VERSION="$SURUM" \
             --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
             --dart-define=API_BASE_URL="$STAGING_API_URL" \
@@ -236,6 +267,44 @@ jobs:
           fi
           cp "${ipa_files[0]}" "$RUNNER_TEMP/futbol-card-staging.ipa"
           xcrun codesign --verify --deep --strict build/ios/archive/*.xcarchive/Products/Applications/Runner.app
+
+      # Yuklenecek dosyanin KENDISI denetlenir (arsiv degil)
+      - name: Verify the signed IPA
+        shell: bash
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+        run: |
+          set -euo pipefail
+          hata() { echo "::error::$*"; exit 1; }
+          rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa"
+          unzip -q "$RUNNER_TEMP/futbol-card-staging.ipa" -d "$RUNNER_TEMP/ipa"
+          APP="$RUNNER_TEMP/ipa/Payload/Runner.app"
+          oku() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Info.plist"; }
+          xcrun codesign --verify --deep --strict "$APP"
+          [[ "$(oku CFBundleIdentifier)" == "$EXPECTED_IOS_BUNDLE_ID" ]] || hata "Bundle ID mismatch"
+          [[ "$(oku CFBundleShortVersionString)" == "$SURUM" ]] || hata "Version mismatch"
+          [[ "$(oku CFBundleVersion)" == "$BUILD_NUMBER" ]] || hata "Build number mismatch"
+          SDK="$(oku DTSDKName)"
+          [[ "$SDK" =~ ^iphoneos([0-9]+) && "${BASH_REMATCH[1]}" -ge 26 ]] || hata "SDK too old: $SDK"
+          MINOS="$(oku MinimumOSVersion)"
+          [[ "${MINOS%%.*}" -ge 13 ]] || hata "MinimumOSVersion too low: $MINOS"
+          [[ "$(oku ITSAppUsesNonExemptEncryption)" == "false" ]] || hata "Encryption declaration missing"
+          oku GADApplicationIdentifier >/dev/null || hata "GADApplicationIdentifier missing"
+          grep -q "$GOOGLE_IOS_REVERSED_CLIENT_ID" <(plutil -convert xml1 -o - "$APP/Info.plist") || hata "Google URL scheme missing"
+          test -f "$APP/PrivacyInfo.xcprivacy" || hata "Privacy manifest missing"
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/embedded.mobileprovision" || hata "Embedded profile missing"
+          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/ipa/yetki.plist" 2>/dev/null
+          yetki() { /usr/libexec/PlistBuddy -c "Print :$1" "$RUNNER_TEMP/ipa/yetki.plist"; }
+          [[ "$(yetki application-identifier)" == "$IOS_TEAM_ID.$EXPECTED_IOS_BUNDLE_ID" ]] || hata "Signed app identifier mismatch"
+          [[ "$(yetki get-task-allow)" == "false" ]] || hata "Debuggable build"
+          if [[ "$APPLE_SIGN_IN_IOS" == "true" ]]; then
+            yetki com.apple.developer.applesignin >/dev/null || hata "Sign in with Apple entitlement missing"
+          fi
+          if find "$APP" \( -iname '*.p8' -o -iname '*.p12' -o -iname '*.pem' -o -iname 'key.properties' \) | grep -q .; then
+            hata "Key material inside the app bundle"
+          fi
+          echo "IPA verified: $EXPECTED_IOS_BUNDLE_ID $SURUM ($BUILD_NUMBER), $SDK, min iOS $MINOS"
 
       - name: Upload signed IPA to TestFlight
         uses: apple-actions/upload-testflight-build@v5
@@ -256,3 +325,5 @@ jobs:
             "$RUNNER_TEMP/ios_appstore_profile.plist" \
             "$RUNNER_TEMP/ExportOptions.plist" \
             "$RUNNER_TEMP/futbol-card-staging.ipa"
+          rm -rf "$RUNNER_TEMP/ipa"
+          if [[ -n "${PROFILE_FILE:-}" ]]; then rm -f "$PROFILE_FILE"; fi

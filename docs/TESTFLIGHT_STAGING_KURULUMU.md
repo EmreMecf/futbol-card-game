@@ -1,110 +1,147 @@
-# Futbol Card Arena — iPhone TestFlight staging (GitHub Actions / macOS 26)
+# Futbol Card Arena — iPhone / iPad TestFlight (staging)
 
-**Durum:** CI iskeleti hazir. Apple Developer sertifikasi, App Store Connect anahtari ve Google OAuth kimlikleri baglanmadan imzali IPA olusmaz / TestFlight'a yuklenmez. Bu akista **otomatik upload yoktur**. `workflow_dispatch` sirasinda `publish_testflight=true` secilmesi ve `ios-testflight` environment izinlerinin uygun olmasi gerekir.
+Güncelleme: 29 Kasım 2026. TestFlight'a **otomatik yükleme yoktur**: iş akışı
+elle ve `publish_testflight = true` ile çalıştırılır. Başarılı iş akışı,
+yapının TestFlight'ta kullanılabilir olduğu anlamına **gelmez** (Apple işleme
+ve inceleme ayrıdır).
 
-## Proje parametreleri (kaynak koddan dogrulandi)
+## Proje parametreleri
 
-| Alan | Deger |
+| Alan | Değer |
 |---|---|
 | iOS Bundle ID | `com.futbolcard.futbolCard` |
-| Android Package ID | `com.futbolcard.futbol_card` (farkli!) |
-| Flutter | `3.44.6` |
-| Runner | `macos-26` / Xcode 26 |
+| Android paket kimliği | `com.futbolcard.futbol_card` (farklı!) |
+| Flutter | `3.50.1` |
+| Runner | `macos-26` / Xcode 26 (App Store Connect iOS 26 SDK ister) |
+| En düşük iOS | 13.0 |
+| Cihaz | iPhone ve iPad |
 | API | `https://futbol-card-staging-api-lzq3.onrender.com` |
-| iOS entitlement | `ios/Runner/Runner.entitlements`: Sign in with Apple |
-| Workflow | `.github/workflows/ios-testflight.yml` |
-| PR kaynagi | `feature/google-apple-social-login` (PR #3) |
+| İş akışı | `.github/workflows/ios-testflight.yml` |
 
-### Akis
+Akış:
 
-- Pull Request: `ios_compile` macOS 26'da `flutter build ios --release --no-codesign` calistirir, Apple key gerekmez. CI basarili diye TestFlight yuklendi iddiasi YAPILMAZ.
-- Elle baslatilan, `publish_testflight=true` secilen workflow: GitHub `ios-testflight` environment var/secrets dogrulama -> p12/profil gecici macOS keychain -> Google iOS URL scheme -> signing ayarlari (sadece CI runner'da) -> `flutter build ipa` -> imza kontrolu -> `apple-actions/upload-testflight-build@v5` -> cleanup.
-- Workflow sadece repo vars/secret referanslarini kullanir; API private key, p12 ve sifreler repoya, issue'ya veya sohbete YAZILMAZ.
-- OAuth sosyal giris kodu halen PR #3 kapsaminda olabilir. TestFlight CI uygulamanin varsayilan dalina merge edilmeden GitHub Actions UI'dan workflow_dispatch ile gosterilmeyebilir; bu sebeple oncelikle PR + merge, ardindan manuel calistirma gerekli.
+- `main`'e push / PR: **imzasız** derleme (gizli değer istemez, cihaza kurulamaz).
+- Elle, `publish_testflight=true`: eksik değer denetimi (hepsi birden
+  raporlanır) → geçici anahtar zinciri → sertifika ve profil denetimi → imzalı
+  IPA → IPA denetimi (kimlik, sürüm, SDK, yetkiler, gizlilik bildirimi, anahtar
+  dosyası yok) → TestFlight yüklemesi → temizlik.
 
-## 1 — Apple Developer portal
+## 1 — Apple Developer portalı
 
-[Apple Developer — Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list)
+[Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list)
 
-1. App ID: explicit `com.futbolcard.futbolCard`.
-2. Capability: **Sign in with Apple**, gerekiyorsa yeniden profile olustur.
-3. Apple Distribution sertifikasi olustur veya var olan sertifikayi kullan. Private key'i iceren `.p12` dosyasi ve ayri parola gerekir. Sertifikanin kendisi tek basina p12 degildir.
-4. App Store Connect distribution provisioning profile olustur. App ID ve ayni Distribution sertifikasini sec; indirilen `.mobileprovision` dosyasini sakla.
-5. App Store Connect > Apps > New App: iOS platformu, bu Bundle ID, uygulama adi, SKU. Yeni app icin app adi uygunlugu Apple tarafindan belirlenir.
+1. App ID (Explicit): `com.futbolcard.futbolCard`. Yetenekler:
+   **In-App Purchase** ve **Sign in with Apple**.
+2. **Apple Distribution** sertifikası. Geçerli bir sertifikan ve özel anahtarın
+   (`.p12`) varsa **yenisini oluşturma**.
+3. Mac yoksa ve sertifika yoksa, Windows'ta Git Bash ile, **depo dışında** bir
+   klasörde:
 
-Dogrulama: Profile `Entitlements:application-identifier` alaninin `TEAMID.com.futbolcard.futbolCard` oldugunu ve profile adini GitHub variable ile birebir eslestirdigini kontrol et.
+   ```bash
+   openssl req -new -newkey rsa:2048 -nodes -keyout ios_dist.key -out ios_dist.csr -subj "/CN=Futbol Card Distribution"
+   ```
 
-## 2 — App Store Connect API Key
+   `ios_dist.csr` dosyasını portala yükle, `distribution.cer` indir, sonra
+   (parolayı openssl sorar; sen yazarsın):
 
-[App Store Connect](https://appstoreconnect.apple.com/) > Users and Access > Integrations > App Store Connect API.
-- App Manager yetkisi olan API anahtari uret, `Key ID` ve `Issuer ID` al. `.p8` anahtarini olustururken **bir kez indir**, GitHub environment secret olarak kaydet. Anahtari sohbete, repoya ya da ekran goruntusune koyma.
-- Apple Developer portalindakilerden farkli olabilen App Store Connect API key/tanimlayicilari icin bu bolumdeki bilgileri kullan.
+   ```bash
+   openssl x509 -inform DER -in distribution.cer -out ios_dist.pem && openssl pkcs12 -export -legacy -inkey ios_dist.key -in ios_dist.pem -out ios_dist.p12
+   ```
+
+   `.p12` ve parolayı güvenli yerde yedekle, `ios_dist.key` dosyasını sil.
+4. **App Store Connect** dağıtım profili: bu App ID + bu sertifika. Yetenek
+   eklersen profili yeniden üret.
+5. App Store Connect → Apps → New App: iOS, bu Bundle ID, ad, SKU.
+
+## 2 — App Store Connect API anahtarı
+
+[App Store Connect](https://appstoreconnect.apple.com/) → Users and Access →
+Integrations → App Store Connect API. Rol: **App Manager**. `Key ID`,
+`Issuer ID` not et; `.p8` yalnız **bir kez** indirilir.
 
 ## 3 — Google OAuth (iPhone)
 
-[Google Cloud Console](https://console.cloud.google.com/apis/credentials)
-- Web OAuth Client ID -> `GOOGLE_WEB_CLIENT_ID` (backend Render env'de de aynisi gerekir).
-- iOS OAuth Client ID -> `GOOGLE_IOS_CLIENT_ID`, iOS bundle `com.futbolcard.futbolCard`.
-- Google'in sagladigi **reversed iOS client ID URL scheme** -> `GOOGLE_IOS_REVERSED_CLIENT_ID`.
-- Runner `Info.plist` dosyasina scheme'i gecici olarak enjekte eder. Kaynak dosyaya gercek client kimligini hardcode etmez.
-- Bu degerler verilmezse signed job **bilerek hata verir**; bir onceki Android test APK'sinin basarili olmasi sosyal girisin calistigi anlamina gelmez.
+[Google Cloud Console](https://console.cloud.google.com/apis/credentials): Web
+istemcisi (`GOOGLE_WEB_CLIENT_ID`; Render'da da aynı olmalı) ve iOS istemcisi
+(bundle `com.futbolcard.futbolCard`). Depodaki staging kimlikleri
+`.github/workflows/ci.yml` ve `ios/Runner/Info.plist` içinde zaten var
+(herkese açık değerler); Console'da bunların senin projene ait olduğunu doğrula.
+Ters çevrilmiş iOS kimliği: `com.googleusercontent.apps.<kimliğin ön kısmı>`.
 
-## 4 — GitHub environment variable / secret kurulumu
+## 4 — GitHub ortamı
 
-GitHub repo Settings > Environments > **New environment** `ios-testflight`.
+Settings → Environments → **New environment** → `ios-testflight` (önerilir:
+Required reviewers, yalnız `main` dalı).
 
-Environment protection (onerilir): Required reviewers, yanlislikla TestFlight yayinini engeller. Github planina gore ozellik kullanilabilirligi degisir. Deploy olusturma sadece manuel input true ile mumkun.
+**Variables**
 
-`ios-testflight` ortaminda su **Variables** tanimlanir:
-
-| Variable | Kaynak |
+| Ad | Kaynak |
 |---|---|
-| `IOS_TEAM_ID` | Apple Developer 10 karakterli Team ID |
-| `IOS_PROFILE_NAME` | App Store provisioning profile adinin birebir aynisi |
-| `GOOGLE_WEB_CLIENT_ID` | Google Web OAuth client ID |
-| `GOOGLE_IOS_CLIENT_ID` | Google iOS OAuth client ID |
-| `GOOGLE_IOS_REVERSED_CLIENT_ID` | Google iOS reversed scheme |
-| `APPSTORE_ISSUER_ID` | App Store Connect API Issuer ID |
-| `APPSTORE_API_KEY_ID` | App Store Connect API Key ID |
+| `IOS_TEAM_ID` | 10 karakterlik Team ID |
+| `IOS_PROFILE_NAME` | Profil adının birebir aynısı |
+| `GOOGLE_WEB_CLIENT_ID` | Google Web istemcisi |
+| `GOOGLE_IOS_CLIENT_ID` | Google iOS istemcisi |
+| `GOOGLE_IOS_REVERSED_CLIENT_ID` | Ters çevrilmiş iOS kimliği |
+| `APPSTORE_ISSUER_ID` | API Issuer ID |
+| `APPSTORE_API_KEY_ID` | API Key ID |
+| `APPLE_SIGN_IN_IOS` | `true` (Google girişi sunulduğu için gerekli, Guideline 4.8) |
 
-Ayni environment icinde su **Secrets** tanimlanir:
+**Secrets**
 
-| Secret | Kaynak |
+| Ad | Kaynak |
 |---|---|
-| `IOS_DISTRIBUTION_CERT_P12_BASE64` | Apple Distribution .p12 dosyasinin base64 icerigi |
-| `IOS_DISTRIBUTION_CERT_PASSWORD` | .p12 export parolasi |
-| `IOS_PROVISIONING_PROFILE_BASE64` | .mobileprovision dosyasinin base64 icerigi |
-| `APPSTORE_API_PRIVATE_KEY` | `AuthKey_*.p8` dosyasinin tam icerigi, BEGIN/END satirlariyla |
+| `IOS_DISTRIBUTION_CERT_P12_BASE64` | `.p12` dosyasının base64'ü |
+| `IOS_DISTRIBUTION_CERT_PASSWORD` | `.p12` parolası |
+| `IOS_PROVISIONING_PROFILE_BASE64` | `.mobileprovision` base64'ü |
+| `APPSTORE_API_PRIVATE_KEY` | `.p8` içeriği (BEGIN/END satırlarıyla) |
 
-**Windows PowerShell base64 hazirlamak (yalniz GitHub Secret kutusuna yapistir):**
+Base64'ü ekrana yazmadan panoya kopyalamak için (yolu değiştir):
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\\private\\apple-distribution.p12"))
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\\private\\appstore.mobileprovision"))
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\gizli\ios_dist.p12')) | Set-Clipboard
 ```
 
-P12 parolasi veya .p8 private key'i hicbir yerde duz metin loglama. Ucretli plan veya gizli dosya yuklemesi gerektiren adimlar ayri yetkilendirme olmadan yapilmadi.
+Bu değerleri sohbete, issue'ya, depoya ya da ekran görüntüsüne koyma.
 
-## 5 — Workflow nasil calistirilir?
+## 5 — Önce staging sunucusu
 
-1. PR #3 (OAuth kodu) ile bu iOS CI PR'i test edilsin; kod incelemesi + tum CI yesil olmadan production'a merge etme.
-2. Yalniz test uygulamasi icin yeni iOS surum cikarmak istiyorsan staging ortamlarinin baglanmasini dogrula: Render'da `045_social_identity.sql` *yalniz staging* veritabaninda uygulanmali ve backend'in OAuth kodunu iceren surumu ayrica dagitilmali. Bu workflow Render'i DEGISTIRMEZ.
-3. Vars ve secrets tamamlandiktan sonra, workflow varsayilan dala ulastiginda GitHub > Actions > iOS Staging - TestFlight > Run workflow > `publish_testflight: true` -> Run.
-4. GitHub workflow **basarili upload** verdikten sonra, App Store Connect > Apps > Futbol Card > TestFlight bolumunde Apple'in build isleme durumunu kontrol et. GitHub CI basarili diye Apple tarafinda build hemen kullanilabilir sayilmaz.
-5. Dahili test kullanicilarini ekle (App Store Connect Users and Access / TestFlight internal testing). iPhone'a App Store'dan **TestFlight** indir, daveti kabul et. Harici test gruplari Apple Beta App Review isteyebilir.
-6. Android ve iPhone ayni staging HTTPS / WSS adresine baglanarak farkli iki test hesabi ile PvP oynasin. Apple, Google, mevcut e-posta girisi, tekrar giris, hesap baglama, eski kayit korunmasi ve WebSocket kopma/yeniden baglanma testleri raporlanmali.
+Yeni uygulama güncel sunucuyu ister. Staging'e güncel kod ve migration'lar
+**uygulanmadan** yapı dağıtma: `docs/STAGING_GUNCELLEME.md`. Sunucuda
+`GOOGLE_CLIENT_IDS` (Web ve iOS kimlikleri) ve
+`APPLE_CLIENT_IDS=com.futbolcard.futbolCard` tanımlı olmalı.
 
-## Sinirlar ve guvenlik
+## 6 — Çalıştırma
 
-- Bu is akisi **yalniz iOS derleme/yukleme**; OAuth uygulamasini otomatik olarak staging backend'e dagitmaz.
-- Yalniz PR'da `flutter build ios --no-codesign` testinin gecmesi, gerçek imzali IPA / TestFlight ve gercek Apple kimlik dogrulamasi testinin gectigi anlamina gelmez.
-- CI macOS dakika kotalari/billing GitHub repository tipi ve planiyla iliskilidir; bu is akisi surekli veya her main push'unda calismaz.
-- Provisioning profile Store distribution icin olusturulmali. Xcode 26 / SDK kabul kosullarini Apple'in guncel sayfasindan kontrol et.
-- Staging DB'nin expiration tarihi 13 Aralik 2026; test oyuncu verisini kalici kabul etme.
-- Hangi Social Auth endpoint'inin canli oldugu, Render deploy loglariyla ayrica dogrulanmalidir.
-- Apple Developer private key, certificate ve App Store Connect API key'i **kullaniciya ait** kalir. Bunlari sohbet icerigine gondermeyin.
+1. Actions → **iOS Staging - TestFlight** → Run workflow → dal `main`,
+   `publish_testflight: true`. `build_number` boşsa çalışma numarası kullanılır;
+   daha önce elle yükleme yaptıysan ondan **büyük** bir sayı yaz. Aynı numara
+   ikinci kez yüklenemez (yeniden denemede artır).
+2. App Store Connect → TestFlight: yapının "Processing" durumunun bitmesini bekle,
+   e-posta ile gelen uyarıları (ör. eksik gizlilik bildirimi) kontrol et.
 
-Kaynaklar: https://docs.flutter.dev/deployment/ios ;
-https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds ;
-https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile ;
-https://github.com/Apple-Actions/upload-testflight-build .
+## 7 — Test grupları
+
+**Dahili:** TestFlight → Internal Testing → grup → yalnız gerçekten test edecek
+ekip üyeleri (yetkilerini gereksiz genişletme). Beta incelemesi gerekmez.
+
+**Harici:** önce dahili grup olmalı. External Testing → grup
+**Futbol Card Arena Beta** → yapıyı ekle → Test Information (açıklama, geri
+bildirim e-postası, gizlilik politikası adresi), **What to Test**, inceleme
+iletişim bilgisi ve **test hesabı** → Submit for Review. İlk harici yapı Beta
+App Review'dan geçer. Onaydan sonra grubun Testers sekmesinden **Public Link**
+açılır. Metinler: `docs/magaza/MAGAZA_METINLERI.md`.
+
+App Store'da herkese açık yayın bu akışın parçası değildir.
+
+## Sınırlar
+
+- Staging veritabanı ücretsiz Render PostgreSQL'dir; süresi dolar
+  (13 Aralık 2026) ve test verisi kalıcı değildir.
+- İmzasız derlemenin geçmesi imzalı IPA, TestFlight ya da gerçek cihazda Apple /
+  Google girişinin çalıştığı anlamına gelmez.
+
+Kaynaklar:
+[Flutter iOS](https://docs.flutter.dev/deployment/ios) ·
+[Yapı yükleme](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds) ·
+[Harici test](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/) ·
+[SDK gereksinimleri](https://developer.apple.com/news/upcoming-requirements/)

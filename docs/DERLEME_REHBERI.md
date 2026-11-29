@@ -50,23 +50,58 @@ Araç kurmadan da alınabilir: `main`'e push sonrası GitHub → Actions → CI 
 
 ### 1.3 Google Play paketi (AAB)
 
-1. Yükleme anahtarını **bir kez** oluştur ve iki ayrı güvenli yerde sakla
-   (kaybolursa uygulama güncellenemez):
+1. Play Console'da bu uygulamanın zaten bir **yükleme sertifikası** varsa
+   (Uygulama imzalama sayfası) yeni anahtar oluşturma; o anahtarı kullan.
+   Hiç yükleme yapılmadıysa anahtarı **bir kez** oluştur; parolayı yalnız sen
+   yazarsın:
 
    ```powershell
-   keytool -genkey -v -keystore "$env:USERPROFILE\futbolcard-upload.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-   ```
-2. `android\key.properties.example` → `android\key.properties`; değerleri
-   kendin doldur. Bu dosya ve `.jks` depoya girmez; kimseyle paylaşma.
-3. Derle:
-
-   ```powershell
-   .\scripts\build-android.ps1 -Tur magaza -ApiUrl https://API-ADRESIN
+   .\scripts\create-upload-key.ps1
    ```
 
-   Çıktı: `build\app\outputs\bundle\release\app-release.aab`.
-4. Google girişi için yükleme anahtarının **ve** Play'in uygulama imzalama
+   Anahtarı ve parolayı iki ayrı güvenli yerde sakla. İlk yüklemede **Play App
+   Signing** açık kalsın (kaybolan yükleme anahtarı o zaman sıfırlatılabilir).
+2. Anahtar yoksa AAB **üretilmez** (debug imzalı paket çıkmaz).
+
+**A) GitHub Actions (araç kurmadan, önerilen)**
+
+Settings → Environments → `android-play`:
+
+| Tür | Ad |
+|---|---|
+| Secret | `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` |
+| Variable | `ANDROID_UPLOAD_CERT_SHA256` (Play Console'daki yükleme sertifikası; ilk yüklemeden sonra ekle), `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID` |
+
+Actions → **Android Play - AAB** → Run workflow → `build_number` (daha önce
+yüklenen en büyük versionCode'dan büyük). İş akışı imzayı, paket kimliğini,
+sürümü, targetSdk ≥ 36'yı, INTERNET iznini, 16 KB sayfa hizasını ve pakette
+gizli dosya olmadığını denetler; AAB ve `aab-raporu.txt` artifact olarak iner.
+Play Console'a yükleme **elle** yapılır.
+
+**B) Bu bilgisayarda** (1.1'deki araçlar gerekir)
+
+`android\key.properties.example` → `android\key.properties`; değerleri kendin
+doldur (depoya girmez), sonra:
+
+```powershell
+.\scripts\build-android.ps1 -Tur magaza -ApiUrl https://API-ADRESIN
+```
+
+Çıktı: `build\app\outputs\bundle\release\app-release.aab`.
+
+3. Google girişi için yükleme anahtarının **ve** Play'in uygulama imzalama
    anahtarının SHA-1 özetlerini Google Cloud'daki Android istemcisine ekle.
+
+### 1.4 Play test kanalları
+
+- 13 Kasım 2023'ten sonra açılmış **kişisel** hesapta açık test, üretim erişimi
+  alınmadan açılmaz: önce en az 12 testçiyle 14 gün kesintisiz **kapalı test**
+  ([kaynak](https://support.google.com/googleplay/android-developer/answer/14151465)).
+  **Dahili test** koşulsuzdur; ilk dağıtım oradan yapılır. Kurumsal ya da eski
+  hesapta açık test doğrudan açılabilir.
+- Hedef API: 36 ([kaynak](https://developer.android.com/google/play/requirements/target-sdk));
+  16 KB sayfa desteği ([kaynak](https://developer.android.com/guide/practices/page-sizes)).
+- Metinler ve beyan taslakları: `docs/magaza/MAGAZA_METINLERI.md`.
 
 ## 2. iOS
 
@@ -109,8 +144,9 @@ API_URL=https://API-ADRESIN bash scripts/build-ios.sh magaza
 
 ## 3. Derlemeden önce sunucu
 
-- 070–075 migration'ları uygulanmış olmalı.
-- Test satın alma sağlayıcısı açık bir staging'de bir kez:
+- Staging güncel kod ve migration'larla (075'e kadar) yayınlanmış olmalı:
+  `docs/STAGING_GUNCELLEME.md`.
+- Test satın alma sağlayıcısı açılan bir veritabanında bir kez:
   `update app_environment set stage = 'staging';` (yoksa sunucu açılmaz).
 
 ## 4. Mağazaya göndermeden önce (derleme dışı engeller)

@@ -15,8 +15,10 @@ plugins {
 // ve .jks anahtar dosyasi .gitignore'da, depoya ASLA girmez.
 // Ornek: android/key.properties.example
 //
-// key.properties yoksa (gelistirme) yayin derlemesi debug anahtariyla
-// imzalanir; bu paket Play Store'a YUKLENEMEZ.
+// key.properties yoksa (gelistirme) yayin APK'si debug anahtariyla
+// imzalanir; magazaya YUKLENEMEZ. Magaza paketi (AAB) ise anahtar yoksa
+// HIC uretilmez (asagida "bundleRelease" kontrolu). Yalniz derlenebilirlik
+// denemesi icin ALLOW_DEBUG_SIGNED_BUNDLE=true verilebilir (CI).
 val anahtarDosyasi = rootProject.file("key.properties")
 val anahtar = Properties().apply {
     if (anahtarDosyasi.exists()) load(FileInputStream(anahtarDosyasi))
@@ -88,6 +90,19 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// Magaza paketi debug anahtariyla sessizce imzalanmasin: derleme basinda dur.
+gradle.taskGraph.whenReady {
+    val magazaPaketi = allTasks.any { it.path == "${project.path}:bundleRelease" }
+    if (magazaPaketi && !anahtarDosyasi.exists() &&
+        System.getenv("ALLOW_DEBUG_SIGNED_BUNDLE") != "true"
+    ) {
+        throw GradleException(
+            "android/key.properties yok: Play Store paketi (AAB) yukleme " +
+                "anahtari olmadan uretilmez. Bkz. docs/DERLEME_REHBERI.md"
+        )
     }
 }
 
