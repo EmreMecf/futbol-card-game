@@ -21,6 +21,7 @@ import '../../../features/emotes/emote_api.dart';
 import '../../../features/emotes/match_emote_controller.dart';
 import '../../../features/settings/presentation/viewmodel/settings_view_model.dart';
 import '../../components/v21_emotes.dart';
+import '../../components/v21_framed.dart';
 import '../../../features/match/presentation/widgets/surrender_text.dart';
 import '../match/v21_tutorial_hint.dart';
 import 'v21_clash_scene.dart';
@@ -484,7 +485,14 @@ class _Scoreboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _Side(name: 'SEN'.tr, sub: me, seed: 'oyuncu-${vm.myUserId ?? me}', mine: true, scale: k),
+                child: _Side(
+                  name: 'SEN'.tr,
+                  sub: me,
+                  seed: 'oyuncu-${vm.myUserId ?? me}',
+                  userId: vm.myUserId,
+                  mine: true,
+                  scale: k,
+                ),
               ),
               SizedBox(width: 6 * k),
               Container(
@@ -514,6 +522,7 @@ class _Scoreboard extends StatelessWidget {
                   name: 'RAKİP'.tr,
                   sub: opp,
                   seed: 'oyuncu-${d.opponent?.id ?? opp}',
+                  userId: d.opponent?.id,
                   mine: false,
                   scale: k,
                 ),
@@ -538,18 +547,30 @@ class _Side extends StatelessWidget {
   final String name;
   final String sub;
   final String seed;
+  final String? userId;
   final bool mine;
   final double scale;
-  const _Side({required this.name, required this.sub, required this.seed, required this.mine, required this.scale});
+  const _Side({
+    required this.userId,
+    required this.name,
+    required this.sub,
+    required this.seed,
+    required this.mine,
+    required this.scale,
+  });
 
   @override
   Widget build(BuildContext context) {
     final k = scale;
-    final avatar = V21PlayerAvatar(
-      seed: seed,
+    final avatar = V21Framed(
+      userId: userId,
       size: 40 * k,
-      semanticsLabel: sub,
-      background: mine ? const Color(0xFF7FC0FF) : const Color(0xFFFF9AA8),
+      child: V21PlayerAvatar(
+        seed: seed,
+        size: 40 * k,
+        semanticsLabel: sub,
+        background: mine ? const Color(0xFF7FC0FF) : const Color(0xFFFF9AA8),
+      ),
     );
     final text = Expanded(
       child: Column(

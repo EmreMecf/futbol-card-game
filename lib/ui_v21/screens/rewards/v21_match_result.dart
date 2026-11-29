@@ -10,6 +10,7 @@ import '../../../features/items/cosmetics/equipped_cosmetics.dart';
 import '../../../features/match/presentation/viewmodel/match_view_model.dart' show MatchRewardDelta;
 import '../../../ui_v21/components/v21_cosmetics.dart';
 import '../../../ui_v21/components/v21_confetti.dart';
+import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
 import 'v21_match_panels.dart';
 import '../../../core/l10n/app_language.dart';
@@ -374,12 +375,16 @@ class _ScorePanel extends StatelessWidget {
         ),
         child: Row(
           children: [
-            V21PlayerAvatar(
-              seed: 'oyuncu-${me?.id ?? me?.username ?? 'ben'}',
-              semanticsLabel: 'Sen'.tr,
-              name: me?.username,
+            V21Framed(
+              userId: me?.id,
               size: 52 * k,
-              background: const Color(0xFF7FC0FF),
+              child: V21PlayerAvatar(
+                seed: 'oyuncu-${me?.id ?? me?.username ?? 'ben'}',
+                semanticsLabel: 'Sen'.tr,
+                name: me?.username,
+                size: 52 * k,
+                background: const Color(0xFF7FC0FF),
+              ),
             ),
             Expanded(
               child: Center(
@@ -389,12 +394,16 @@ class _ScorePanel extends StatelessWidget {
                 ),
               ),
             ),
-            V21PlayerAvatar(
-              seed: 'oyuncu-${opp?.id ?? opp?.username ?? 'rakip'}',
-              semanticsLabel: 'Rakip'.tr,
-              name: opp?.username,
+            V21Framed(
+              userId: opp?.id,
               size: 52 * k,
-              background: const Color(0xFFFF8A9B),
+              child: V21PlayerAvatar(
+                seed: 'oyuncu-${opp?.id ?? opp?.username ?? 'rakip'}',
+                semanticsLabel: 'Rakip'.tr,
+                name: opp?.username,
+                size: 52 * k,
+                background: const Color(0xFFFF8A9B),
+              ),
             ),
           ],
         ),

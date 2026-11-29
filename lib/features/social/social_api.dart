@@ -36,6 +36,9 @@ class SocialApi implements FriendChallengeApi {
   Future<FriendChallenge> cancelChallenge(String id) async =>
       FriendChallenge.fromJson(await api.post('/social/challenges/$id/cancel'));
 
+  /// 070: oyuncuların giydiği profil çerçeveleri
+  Future<Map<String, dynamic>> frames(List<String> ids) => api.get('/social/frames', sorgu: {'ids': ids.join(',')});
+
   Future<FriendLists> friends() async => FriendLists.fromJson(await api.get('/social/friends'));
   Future<String> request(String id) async => (await api.post('/social/friends/$id'))['friend_status'].toString();
   Future<String> accept(String id) async => (await api.post('/social/friends/$id/accept'))['friend_status'].toString();

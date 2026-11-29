@@ -1,3 +1,4 @@
+import '../components/v21_framed.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
@@ -187,7 +188,12 @@ class WebArena extends StatelessWidget {
   );
 
   Widget _side(String title, String name, String seed, List<Color> colors, bool reverse) {
-    final img = V21PlayerAvatar(seed: seed, size: 78, semanticsLabel: name);
+    // Tohum "oyuncu-<kimlik>": çerçeve o oyuncunun
+    final img = V21Framed(
+      userId: seed.startsWith('oyuncu-') ? seed.substring(7) : null,
+      size: 78,
+      child: V21PlayerAvatar(seed: seed, size: 78, semanticsLabel: name),
+    );
     final text = Expanded(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

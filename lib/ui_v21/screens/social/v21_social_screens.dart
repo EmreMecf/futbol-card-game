@@ -9,6 +9,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../features/social/social_api.dart';
 import '../../../features/social/social_view_models.dart';
 import '../../components/v21_cosmetics.dart';
+import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/social/friend_challenge.dart';
@@ -366,12 +367,16 @@ class V21PlayerRow extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  V21PlayerAvatar(
-                    seed: 'oyuncu-${p.id}',
-                    semanticsLabel: p.username,
-                    name: p.username,
+                  V21Framed(
+                    userId: p.id,
                     size: 46 * k,
-                    ringColor: const Color(0xFF8FC8FF),
+                    child: V21PlayerAvatar(
+                      seed: 'oyuncu-${p.id}',
+                      semanticsLabel: p.username,
+                      name: p.username,
+                      size: 46 * k,
+                      ringColor: const Color(0xFF8FC8FF),
+                    ),
                   ),
                   Positioned(
                     right: -1,
