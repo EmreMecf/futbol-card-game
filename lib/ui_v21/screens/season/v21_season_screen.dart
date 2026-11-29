@@ -9,14 +9,17 @@ import '../../components/v21_cosmetics.dart';
 import '../../ui_v21.dart';
 import '../home/v21_home_nav.dart';
 import '../monetization/v21_purchase_widgets.dart';
+import 'v21_season_art.dart';
 import '../../../core/l10n/app_language.dart';
 
 /// V2.1 SEZON YOLU (referans `assets/v21/screens/season.png`).
 ///
 ///   SEZON YOLU                       ( ⏱ 22g 14s )   ← sezon bitişine kalan
 ///   ┌ ★7  KADEME 7 / 50  ▀▀▀░░  660 XP sonra… [TÜMÜNÜ AL (3)] ┐
-///   (6)━(7)━(8)━(9)  ödül yolu (dokun: ödül ayrıntısı + al)
-///   GÖREVLER: GÜNLÜK / HAFTALIK / SEZON satırları, ilerleme, XP rozeti
+///   ÜCRETSİZ (6)━(7)━(8)━(9)   iki sıralı ödül yolu: ✓ · AL · kilit
+///   PREMIUM  (6)━(7)━(8)━(9)   (dokun: ödül ayrıntısı)
+///              [ ♛ PREMIUM'U AÇ ]   yalnız sunucu satıyorsa
+///   GÖREVLER [GÜNLÜK|HAFTALIK|SEZON] seçili dönemin satırları
 ///
 /// VERİ: `SeasonViewModel` (mevcut) → `/api/season`, `/api/season/missions`,
 /// ödül alma `/api/season/claim` ve `/claim-all` (idempotency anahtarlı).
@@ -59,10 +62,10 @@ class _Body extends StatelessWidget {
     final remaining = s?.endsAt != null && s?.serverTime != null ? s!.endsAt!.difference(s.serverTime!) : null;
 
     final title = Padding(
-      padding: EdgeInsets.fromLTRB(16 * k, 15 * k, 8 * k, 0),
+      padding: EdgeInsets.fromLTRB(12 * k, 6 * k, 11 * k, 0),
       child: V21PageTitle(
         title: 'SEZON YOLU'.tr,
-        scale: k,
+        scale: k * 0.84,
         trailing: remaining == null ? null : _RemainingPill(remaining: remaining, scale: k),
       ),
     );
@@ -96,39 +99,43 @@ class _Body extends StatelessWidget {
       ];
     } else {
       final missions = vm.missions;
+      Widget kenar(Widget w) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: 11 * k),
+        child: w,
+      );
       content = [
-        _TierCard(s: s, vm: vm, scale: k),
-        // 063: güçsüz premium yol satışı (kapalıyken görünmez)
-        if (!s.premium) V21SeasonPremiumOffer(scale: k, onPremium: vm.load),
+        kenar(_TierCard(s: s, vm: vm, scale: k)),
         if (vm.lastInfo != null || vm.actionError != null) ...[
           SizedBox(height: 8 * k),
-          Text(
-            vm.actionError ?? vm.lastInfo!,
-            textAlign: TextAlign.center,
-            style: V21Type.label(
-              13 * k,
-              weight: FontWeight.w800,
-              color: vm.actionError != null ? V21Colors.danger : V21Colors.successText,
+          kenar(
+            Text(
+              vm.actionError ?? vm.lastInfo!,
+              textAlign: TextAlign.center,
+              style: V21Type.label(
+                13 * k,
+                weight: FontWeight.w800,
+                color: vm.actionError != null ? V21Colors.danger : V21Colors.successText,
+              ),
             ),
           ),
         ],
-        SizedBox(height: 14 * k),
+        SizedBox(height: 8 * k),
         _RewardRoad(s: s, vm: vm, scale: k),
+        SizedBox(height: 6 * k),
+        // 063: güçsüz premium yol satışı (sunucu satmıyorsa görünmez)
+        if (!s.premium) kenar(V21SeasonPremiumOffer(scale: k, onPremium: vm.load)),
         if (missions != null && missions.enabled && missions.missions.isNotEmpty) ...[
-          SizedBox(height: 16 * k),
-          Text('GÖREVLER'.tr, style: V21Type.title(26 * k, shadows: V21Type.inkShadow(k))),
-          SizedBox(height: 10 * k),
-          for (final (period, label) in [('daily', 'GÜNLÜK'.tr), ('weekly', 'HAFTALIK'.tr), ('season', 'SEZON'.tr)])
-            for (final m in missions.period(period)) ...[
-              _MissionRow(mission: m, tag: label, scale: k),
-              SizedBox(height: 10 * k),
-            ],
+          kenar(_Missions(missions: missions, scale: k)),
         ],
         SizedBox(height: 8 * k),
-        Text(
-          'Sezon XP\'si ve ödüller dereceli maçta güç vermez. Kademe başına {p} XP. Sezon bitince ulaşıp almadığın ödüller otomatik verilir.'.trArgs({'p': V21Format.thousands(s.xpPerTier)}),
-          textAlign: TextAlign.center,
-          style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textDim, height: 1.4),
+        kenar(
+          Text(
+            // dart format off
+            'Sezon XP\'si ve ödüller dereceli maçta güç vermez. Kademe başına {p} XP. Sezon bitince ulaşıp almadığın ödüller otomatik verilir.'.trArgs({'p': V21Format.thousands(s.xpPerTier)}),
+            // dart format on
+            textAlign: TextAlign.center,
+            style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textDim, height: 1.4),
+          ),
         ),
       ];
     }
@@ -137,7 +144,7 @@ class _Body extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         title,
-        SizedBox(height: 12 * k),
+        SizedBox(height: 4 * k),
         Expanded(
           child: RefreshIndicator(
             color: V21Colors.goldTop,
@@ -145,7 +152,7 @@ class _Body extends StatelessWidget {
             onRefresh: vm.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(12 * k, 0, 12 * k, 24 * k),
+              padding: EdgeInsets.only(bottom: 24 * k),
               children: content,
             ),
           ),
@@ -168,8 +175,8 @@ class _RemainingPill extends StatelessWidget {
       label: 'Sezonun bitmesine {text}'.trArgs({'text': text}),
       excludeSemantics: true,
       child: Container(
-        height: 32 * k,
-        padding: EdgeInsets.symmetric(horizontal: 12 * k),
+        height: 28 * k,
+        padding: EdgeInsets.symmetric(horizontal: 20 * k),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
@@ -192,7 +199,7 @@ class _RemainingPill extends StatelessWidget {
   }
 }
 
-/// Kademe kartı: büyük yıldız, "KADEME 7 / 50", XP çubuğu, TÜMÜNÜ AL
+/// Kademe kartı: ışınlı büyük yıldız, "KADEME 7 / 50", XP çubuğu, TÜMÜNÜ AL
 class _TierCard extends StatelessWidget {
   final SeasonOverview s;
   final SeasonViewModel vm;
@@ -205,58 +212,64 @@ class _TierCard extends StatelessWidget {
     final n = s.claimableCount;
     return V21GamePanel(
       scale: k,
-      radius: 16,
-      padding: EdgeInsets.fromLTRB(12 * k, 12 * k, 12 * k, 12 * k),
+      radius: 18,
+      padding: EdgeInsets.fromLTRB(8 * k, 4 * k, 14 * k, 5 * k),
       child: Row(
         children: [
           SizedBox.square(
-            dimension: 96 * k,
+            dimension: 100 * k,
             child: Stack(
               alignment: Alignment.center,
+              clipBehavior: Clip.none,
               children: [
-                V21StarIcon(size: 96 * k, color: const Color(0xFFFFC832)),
+                V21SeasonRays(size: 112 * k),
+                V21SeasonStar(size: 96 * k),
                 Padding(
                   padding: EdgeInsets.only(top: 8 * k),
-                  child: Text('${s.tier}', style: V21Type.title(40 * k, shadows: V21Type.inkShadow(k * 1.2))),
+                  child: Text('${s.tier}', style: V21Type.title(42 * k, shadows: V21Type.inkShadow(k * 1.6))),
                 ),
               ],
             ),
           ),
-          SizedBox(width: 12 * k),
+          SizedBox(width: 20 * k),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'KADEME {tier} / {maxTier}'.trArgs({'tier': s.tier, 'maxTier': s.maxTier}),
-                  style: V21Type.title(23 * k, shadows: V21Type.inkShadow(k)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'KADEME {tier} / {maxTier}'.trArgs({'tier': s.tier, 'maxTier': s.maxTier}),
+                    style: V21Type.title(22 * k, height: 1.15, shadows: V21Type.inkShadow(k)),
+                  ),
                 ),
-                SizedBox(height: 8 * k),
+                SizedBox(height: 2 * k),
                 V21ProgressBar(
                   value: s.tierProgress,
                   height: 16 * k,
-                  trackColor: const Color(0xFF201046),
-                  fillColors: const [Color(0xFF9EDCFF), Color(0xFF3FA2F5)],
+                  trackColor: const Color(0xFF1A0E45),
+                  fillColors: const [Color(0xFF8FE8FF), Color(0xFF2E9BF5)],
                   semanticsLabel: 'Kademe ilerlemesi'.tr,
                 ),
-                SizedBox(height: 6 * k),
+                SizedBox(height: 4 * k),
                 Text(
-                  s.isMaxed
-                      ? 'Son kademeye ulaştın.'.tr
-                      : '{p} XP sonra kademe {p2}'.trArgs({'p': V21Format.thousands(s.xpToNext), 'p2': s.tier + 1}),
-                  style: V21Type.label(12 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
+                  V21Format.upper(
+                    s.isMaxed
+                        ? 'Son kademeye ulaştın.'.tr
+                        : '{p} XP sonra kademe {p2}'.trArgs({'p': V21Format.thousands(s.xpToNext), 'p2': s.tier + 1}),
+                  ),
+                  style: V21Type.label(11 * k, weight: FontWeight.w800, color: Colors.white),
                 ),
                 if (n > 0) ...[
-                  SizedBox(height: 8 * k),
-                  V21GameButton(
+                  SizedBox(height: 4 * k),
+                  _GreenButton(
                     label: 'TÜMÜNÜ AL ({n})'.trArgs({'n': n}),
-                    tone: V21ButtonTone.green,
-                    size: V21ButtonSize.small,
+                    height: 31 * k,
+                    fontSize: 18 * k,
                     scale: k,
-                    status: vm.busyAction == 'all'
-                        ? V21ButtonStatus.loading
-                        : (vm.busyAction != null ? V21ButtonStatus.disabled : V21ButtonStatus.normal),
-                    onPressed: vm.claimAll,
+                    busy: vm.busyAction == 'all',
+                    onTap: vm.busyAction != null ? null : vm.claimAll,
                   ),
                 ],
               ],
@@ -268,13 +281,21 @@ class _TierCard extends StatelessWidget {
   }
 }
 
-/// Yatay ödül yolu: kademe düğümleri + bağlantı çizgileri.
-/// Açılışta oyuncunun bulunduğu kademeye kaydırılır.
+/// İKİ SIRALI ÖDÜL YOLU: üstte ÜCRETSİZ, altta PREMIUM. İki sıra birlikte
+/// kayar; soldaki şerit etiketleri sabit durur. Açılışta bulunulan
+/// kademeden bir önceki sütun en solda görünür (referans: 6 · 7 · 8 · 9).
 class _RewardRoad extends StatefulWidget {
   final SeasonOverview s;
   final SeasonViewModel vm;
   final double scale;
   const _RewardRoad({required this.s, required this.vm, required this.scale});
+
+  /// Tasarım ölçüleri (390 genişlik)
+  static const column = 81.0;
+  static const freeHeight = 94.0;
+  static const gap = 4.0;
+  static const premiumHeight = 97.0;
+  static const ribbonSpace = 70.0;
 
   @override
   State<_RewardRoad> createState() => _RewardRoadState();
@@ -283,13 +304,12 @@ class _RewardRoad extends StatefulWidget {
 class _RewardRoadState extends State<_RewardRoad> {
   ScrollController? _scroll;
 
-  double get _step => (70 + 26) * widget.scale;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Mevcut kademeden bir önceki düğüm solda görünsün (referans: 6 · 7 · 8 · 9)
-    _scroll ??= ScrollController(initialScrollOffset: ((widget.s.tier - 2).clamp(0, 999)) * _step);
+    _scroll ??= ScrollController(
+      initialScrollOffset: (widget.s.tier - 2).clamp(0, 999) * _RewardRoad.column * widget.scale,
+    );
   }
 
   @override
@@ -303,114 +323,263 @@ class _RewardRoadState extends State<_RewardRoad> {
     final k = widget.scale;
     final s = widget.s;
     final tiers = s.tiers;
+    const premiumTop = _RewardRoad.freeHeight + _RewardRoad.gap;
     return SizedBox(
-      height: 98 * k,
-      child: ListView.builder(
-        controller: _scroll,
-        scrollDirection: Axis.horizontal,
-        itemCount: tiers.length,
-        itemBuilder: (context, i) {
-          final t = tiers[i];
-          final reached = s.isReached(t.tier);
-          final nextReached = i + 1 < tiers.length && s.isReached(tiers[i + 1].tier);
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _TierNode(tier: t, s: s, vm: widget.vm, scale: k),
-              if (i + 1 < tiers.length)
-                Container(
-                  width: 26 * k,
-                  height: 8 * k,
-                  margin: EdgeInsets.only(top: 31 * k),
-                  color: nextReached && reached ? const Color(0xFFFFA62B) : const Color(0xFF231353),
-                ),
-            ],
-          );
-        },
+      height: (premiumTop + _RewardRoad.premiumHeight) * k,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Premium sırasının mor zemini
+          Positioned(
+            left: -4 * k,
+            right: 8 * k,
+            top: premiumTop * k,
+            height: _RewardRoad.premiumHeight * k,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.horizontal(right: Radius.circular(18 * k)),
+                border: Border.all(color: const Color(0xFFE766FF), width: 2 * k),
+                gradient: const LinearGradient(colors: [Color(0xFF5A10A0), Color(0xFF8A1CC4), Color(0xFF4A128C)]),
+                boxShadow: [BoxShadow(color: const Color(0xAA9B2BE0), blurRadius: 10 * k)],
+              ),
+            ),
+          ),
+          Positioned.fill(
+            left: _RewardRoad.ribbonSpace * k,
+            child: ListView.builder(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.hardEdge,
+              itemExtent: _RewardRoad.column * k,
+              itemCount: tiers.length,
+              itemBuilder: (context, i) {
+                final t = tiers[i];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: _RewardRoad.freeHeight * k,
+                      child: _TierNode(
+                        tier: t,
+                        premium: false,
+                        s: s,
+                        vm: widget.vm,
+                        scale: k,
+                        first: i == 0,
+                        last: i == tiers.length - 1,
+                      ),
+                    ),
+                    SizedBox(height: _RewardRoad.gap * k),
+                    SizedBox(
+                      height: _RewardRoad.premiumHeight * k,
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 4 * k),
+                        child: _TierNode(
+                          tier: t,
+                          premium: true,
+                          s: s,
+                          vm: widget.vm,
+                          scale: k,
+                          first: i == 0,
+                          last: i == tiers.length - 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          Positioned(
+            left: 8 * k,
+            top: 0,
+            child: _Ribbon(
+              label: 'ÜCRETSİZ'.tr,
+              icon: V21GiftIcon(size: 32 * k),
+              colors: const [Color(0xFF5B3FD0), Color(0xFF2E1A86)],
+              border: const Color(0xFF14083A),
+              scale: k,
+            ),
+          ),
+          Positioned(
+            left: 8 * k,
+            top: (premiumTop + 1) * k,
+            child: _Ribbon(
+              label: 'PREMIUM',
+              icon: V21CrownIcon(size: 36 * k),
+              colors: const [Color(0xFFFFD84A), Color(0xFFF09000)],
+              border: const Color(0xFF7A3E00),
+              scale: k,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
+class _Ribbon extends StatelessWidget {
+  final String label;
+  final Widget icon;
+  final List<Color> colors;
+  final Color border;
+  final double scale;
+  const _Ribbon({
+    required this.label,
+    required this.icon,
+    required this.colors,
+    required this.border,
+    required this.scale,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return IgnorePointer(
+      child: SizedBox(
+        width: 60 * k,
+        height: 72 * k,
+        child: CustomPaint(
+          painter: V21RibbonPainter(colors: colors, border: border),
+          child: Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              Positioned(top: 6 * k, child: icon),
+              Positioned(
+                left: 3 * k,
+                right: 3 * k,
+                top: 39 * k,
+                height: 21 * k,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, style: V21Type.title(14 * k, shadows: V21Type.inkShadow(k))),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bir kademenin tek yoldaki sütunu: ödül kutusu, kademe numarası ve durum
+/// (✓ alındı · AL · kilit)
 class _TierNode extends StatelessWidget {
   final SeasonTier tier;
+  final bool premium;
   final SeasonOverview s;
   final SeasonViewModel vm;
   final double scale;
-  const _TierNode({required this.tier, required this.s, required this.vm, required this.scale});
+  final bool first;
+  final bool last;
+  const _TierNode({
+    required this.tier,
+    required this.premium,
+    required this.s,
+    required this.vm,
+    required this.scale,
+    required this.first,
+    required this.last,
+  });
+
+  String get _track => premium ? 'premium' : 'free';
 
   @override
   Widget build(BuildContext context) {
     final k = scale;
     final t = tier;
+    final reward = premium ? t.premium : t.free;
     final reached = s.isReached(t.tier);
-    final claimable = vm.canClaim(t, 'free') || vm.canClaim(t, 'premium');
-    final label = rewardLabel(t.free);
-    final state = t.freeClaimed
+    final claimed = premium ? t.premiumClaimed : t.freeClaimed;
+    final claimable = vm.canClaim(t, _track);
+    final owned = !premium || s.premium;
+    final lit = reached && owned;
+    final state = claimed
         ? 'alındı'.tr
         : claimable
         ? 'alınabilir'.tr
-        : (reached ? '' : 'ulaşılmadı'.tr);
+        : (!owned ? 'kilitli'.tr : (reached ? '' : 'ulaşılmadı'.tr));
+    final args = {'tier': t.tier, 'label': rewardLabel(reward), 'p': state.isEmpty ? '' : ', $state'};
+    const box = 55.0;
 
-    Widget box(double glow) => Container(
-      width: 70 * k,
-      height: 70 * k,
+    Widget kutu(double glow) => Container(
+      width: box * k,
+      height: box * k,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14 * k),
-        border: Border.all(color: reached ? const Color(0xFFFFC832) : V21Colors.ink, width: 3 * k),
-        gradient: const LinearGradient(
+        borderRadius: BorderRadius.circular(13 * k),
+        border: Border.all(color: lit ? const Color(0xFFFFC832) : const Color(0xFF14083A), width: 2.5 * k),
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF4A2BA8), Color(0xFF2A1470)],
+          colors: premium ? const [Color(0xFF55209E), Color(0xFF2C1068)] : const [Color(0xFF46289F), Color(0xFF26126A)],
         ),
-        boxShadow: glow > 0
-            ? [
-                BoxShadow(
-                  color: const Color(0xFFFFC832).withValues(alpha: 0.6 * glow),
-                  blurRadius: 14 * k,
-                ),
-              ]
-            : null,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Opacity(
-            opacity: reached ? 1 : 0.75,
-            child: _RewardIcon(t.free, size: 44 * k),
-          ),
-          if (t.freeClaimed)
-            Positioned(
-              right: 3 * k,
-              top: 3 * k,
-              child: Icon(Icons.check_circle_rounded, size: 18 * k, color: V21Colors.success),
+        boxShadow: [
+          BoxShadow(color: const Color(0x66000000), offset: Offset(0, 2 * k)),
+          if (glow > 0)
+            BoxShadow(
+              color: const Color(0xFFFFD24A).withValues(alpha: 0.85 * glow),
+              blurRadius: 14 * k,
             ),
         ],
       ),
+      alignment: Alignment.center,
+      child: _RewardIcon(reward, size: 45 * k),
     );
+
+    // Sütunlar arası yol çizgisi (kutunun ortasından)
+    Widget hat(bool altin) =>
+        Container(height: 7 * k, color: altin ? const Color(0xFFE9A21B) : const Color(0xFF1B0D50));
 
     return Semantics(
       button: true,
-      label: 'Kademe {tier}: {label}{p}'.trArgs({'tier': t.tier, 'label': label, 'p': state.isEmpty ? '' : ', $state'}),
+      label: premium ? 'Premium kademe {tier}: {label}{p}'.trArgs(args) : 'Kademe {tier}: {label}{p}'.trArgs(args),
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: () => _showTier(context, k),
+        key: Key('kademe-$_track-${t.tier}'),
+        onTap: () => _showTier(context),
         behavior: HitTestBehavior.opaque,
-        child: Column(
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
           children: [
-            claimable ? V21Pulse(builder: (context, g) => box(0.4 + 0.6 * g)) : box(0),
-            SizedBox(height: 4 * k),
-            Container(
-              constraints: BoxConstraints(minWidth: 26 * k),
-              height: 22 * k,
-              padding: EdgeInsets.symmetric(horizontal: 6 * k),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: reached ? V21Colors.success : const Color(0xFF3B2F66),
-                borderRadius: BorderRadius.circular(22 * k),
-                border: Border.all(color: V21Colors.ink, width: 2 * k),
+            Positioned(
+              left: 0,
+              right: _RewardRoad.column / 2 * k,
+              top: (box / 2 - 3.5) * k,
+              child: first ? const SizedBox.shrink() : hat(lit),
+            ),
+            Positioned(
+              left: _RewardRoad.column / 2 * k,
+              right: 0,
+              top: (box / 2 - 3.5) * k,
+              child: last ? const SizedBox.shrink() : hat(s.isReached(t.tier + 1) && owned),
+            ),
+            if (claimable)
+              Positioned(
+                top: (box / 2 - 42) * k,
+                child: IgnorePointer(child: V21SeasonRays(size: 84 * k)),
               ),
-              child: Text('${t.tier}', style: V21Type.title(14 * k)),
+            claimable ? V21Pulse(builder: (context, g) => kutu(0.5 + 0.5 * g)) : kutu(0),
+            // Kademe numarası
+            Positioned(
+              top: (box - 6) * k,
+              child: Container(
+                constraints: BoxConstraints(minWidth: 24 * k),
+                height: 18 * k,
+                padding: EdgeInsets.symmetric(horizontal: 5 * k),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: reached ? const Color(0xFF1FBF3E) : const Color(0xFF241258),
+                  borderRadius: BorderRadius.circular(18 * k),
+                  border: Border.all(color: const Color(0xFF14083A), width: 1.8 * k),
+                ),
+                child: Text('${t.tier}', style: V21Type.title(14 * k, height: 1)),
+              ),
+            ),
+            Positioned(
+              top: (box + 14) * k,
+              child: _state(k, claimed: claimed, claimable: claimable),
             ),
           ],
         ),
@@ -418,14 +587,45 @@ class _TierNode extends StatelessWidget {
     );
   }
 
-  Future<void> _showTier(BuildContext context, double k) async {
+  Widget _state(double k, {required bool claimed, required bool claimable}) {
+    if (claimable) {
+      return _GreenButton(
+        key: Key('al-$_track-${tier.tier}'),
+        label: 'AL'.tr,
+        width: 56 * k,
+        height: 23 * k,
+        fontSize: 16 * k,
+        scale: k,
+        busy: vm.isClaiming(tier.tier, _track),
+        onTap: vm.busyAction != null ? null : () => vm.claim(tier, _track),
+      );
+    }
+
+    return Container(
+      width: 23 * k,
+      height: 23 * k,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: claimed ? const Color(0xFF16B03A) : const Color(0xFF241258),
+        border: Border.all(color: const Color(0xFF14083A), width: 1.8 * k),
+      ),
+      child: Icon(
+        claimed ? Icons.check_rounded : Icons.lock_rounded,
+        size: (claimed ? 17 : 13) * k,
+        color: claimed ? Colors.white : const Color(0xFFFFE9A8),
+      ),
+    );
+  }
+
+  /// Ayrıntı penceresi: iki yolun ödülü ve alınabilenler
+  Future<void> _showTier(BuildContext context) async {
     final t = tier;
     final canFree = vm.canClaim(t, 'free');
     final canPremium = vm.canClaim(t, 'premium');
     String line(String track, SeasonReward r, bool claimed, bool can, {bool locked = false}) {
       final st = claimed
           ? 'alındı'.tr
-          : (can ? 'alınabilir'.tr : (locked ? 'kilitli' : (s.isReached(t.tier) ? '' : 'ulaşılmadı'.tr)));
+          : (can ? 'alınabilir'.tr : (locked ? 'kilitli'.tr : (s.isReached(t.tier) ? '' : 'ulaşılmadı'.tr)));
       return '$track: ${rewardLabel(r)}${st.isEmpty ? '' : ' ($st)'}';
     }
 
@@ -433,16 +633,10 @@ class _TierNode extends StatelessWidget {
       context,
       subtitle: 'SEZON YOLU'.tr,
       title: 'KADEME {tier}'.trArgs({'tier': t.tier}),
-      icon: _RewardIcon(t.free, size: 64),
+      icon: _RewardIcon(premium ? t.premium : t.free, size: 64),
       message: [
         line('Ücretsiz'.tr, t.free, t.freeClaimed, canFree),
-        line(
-          s.premium ? 'Premium'.tr : 'Premium (yakında)'.tr,
-          t.premium,
-          t.premiumClaimed,
-          canPremium,
-          locked: !s.premium,
-        ),
+        line('Premium'.tr, t.premium, t.premiumClaimed, canPremium, locked: !s.premium),
       ].join('\n'),
       actions: [
         if (canFree) V21DialogAction('ÜCRETSİZ ÖDÜLÜ AL'.tr, tone: V21ButtonTone.green, result: 'free'),
@@ -454,7 +648,71 @@ class _TierNode extends StatelessWidget {
   }
 }
 
-/// Ödül simgesi: altın, sandık, diğer (kart / eşya)
+/// Yeşil hap düğme (TÜMÜNÜ AL, AL)
+class _GreenButton extends StatelessWidget {
+  final String label;
+  final double? width;
+  final double height;
+  final double fontSize;
+  final double scale;
+  final bool busy;
+  final VoidCallback? onTap;
+  const _GreenButton({
+    super.key,
+    required this.label,
+    this.width,
+    required this.height,
+    required this.fontSize,
+    required this.scale,
+    required this.busy,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: width,
+          height: height,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(height * 0.45),
+            border: Border.all(color: const Color(0xFF0B3D12), width: 1.8 * k),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF7CF45A), Color(0xFF12A62C)],
+            ),
+            boxShadow: [BoxShadow(color: const Color(0xFF0A5A1A), offset: Offset(0, 2.5 * k))],
+          ),
+          child: busy
+              ? SizedBox.square(
+                  dimension: height * 0.55,
+                  child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6 * k),
+                    child: Text(label, style: V21Type.title(fontSize, height: 1, shadows: V21Type.inkShadow(k * 0.8))),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ödül simgesi: altın, sandık, elmas kümesi, çelenkli çerçeve, diğer
 class _RewardIcon extends StatelessWidget {
   final SeasonReward reward;
   final double size;
@@ -462,38 +720,113 @@ class _RewardIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (reward.isCoins) return V21CoinIcon(size: size * 0.82);
-    if (reward.isPaidGems) return V21GemIcon(size: size * 0.82);
+    if (reward.isCoins) return V21CoinIcon(size: size * 0.86);
+    if (reward.isPaidGems) return V21GemCluster(size: size);
     if (reward.isStylePoints) {
       return Icon(Icons.auto_awesome_rounded, size: size * 0.8, color: const Color(0xFFFFD84A));
     }
     if (reward.isItem && reward.slug != null && cosmeticFramePalette(reward.slug) != null) {
-      return CosmeticFrame(
-        slug: reward.slug,
-        size: size * 0.7,
-        child: Icon(Icons.person_rounded, size: size * 0.5, color: Colors.white70),
-      );
+      return V21FrameReward(slug: reward.slug!, size: size * 1.12);
     }
-    if (reward.isChest) return SizedBox.square(dimension: size, child: const V21ChestArt());
-    return V21CardStackIcon(size: size * 0.85);
+    if (reward.isChest) return SizedBox.square(dimension: size * 1.08, child: const V21ChestArt());
+    return V21CardStackIcon(size: size * 0.88);
+  }
+}
+
+/// GÖREVLER: GÜNLÜK / HAFTALIK / SEZON sekmeleri ve seçili dönemin satırları
+class _Missions extends StatefulWidget {
+  final MissionsOverview missions;
+  final double scale;
+  const _Missions({required this.missions, required this.scale});
+
+  @override
+  State<_Missions> createState() => _MissionsState();
+}
+
+class _MissionsState extends State<_Missions> {
+  String _period = 'daily';
+
+  @override
+  Widget build(BuildContext context) {
+    final k = widget.scale;
+    final liste = widget.missions.period(_period).toList();
+    final sekmeler = [('daily', 'GÜNLÜK'.tr), ('weekly', 'HAFTALIK'.tr), ('season', 'SEZON'.tr)];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('GÖREVLER'.tr, style: V21Type.title(24 * k, height: 1.2, shadows: V21Type.inkShadow(k))),
+        SizedBox(height: 4 * k),
+        Container(
+          height: 33 * k,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18 * k), color: const Color(0xFF14083A)),
+          padding: EdgeInsets.all(1.5 * k),
+          child: Row(
+            children: [
+              for (final (kod, ad) in sekmeler)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: kod == _period,
+                    label: ad,
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      key: Key('gorev-sekme-$kod'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _period = kod),
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(17 * k),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: kod == _period
+                                ? const [Color(0xFF7CF45A), Color(0xFF14A82C)]
+                                : const [Color(0xFF5D33C4), Color(0xFF3A1E8C)],
+                          ),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(ad, style: V21Type.title(17 * k, shadows: V21Type.inkShadow(k * 0.8))),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SizedBox(height: 8 * k),
+        if (liste.isEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 20 * k),
+            child: Text(
+              'Bu bölümde görev yok.'.tr,
+              textAlign: TextAlign.center,
+              style: V21Type.label(13 * k, weight: FontWeight.w700, color: V21Colors.textDim),
+            ),
+          )
+        else
+          for (final m in liste) ...[_MissionRow(mission: m, scale: k), SizedBox(height: 9 * k)],
+      ],
+    );
   }
 }
 
 class _MissionRow extends StatelessWidget {
   final Mission mission;
-  final String tag;
   final double scale;
-  const _MissionRow({required this.mission, required this.tag, required this.scale});
+  const _MissionRow({required this.mission, required this.scale});
 
   @override
   Widget build(BuildContext context) {
     final k = scale;
     final m = mission;
     final done = m.completed;
-    final (tagBg, tagFg) = switch (m.period) {
-      'weekly' => (const Color(0xFF8FD3FF), const Color(0xFF0E3A66)),
-      'season' => (const Color(0xFFD8B4FF), const Color(0xFF3B1272)),
-      _ => (const Color(0xFF8BE38A), const Color(0xFF14361A)),
+    final tag = switch (m.period) {
+      'weekly' => 'HAFTALIK'.tr,
+      'season' => 'SEZON'.tr,
+      _ => 'GÜNLÜK'.tr,
     };
     return Semantics(
       label: '{tag} görev: {title}, {progress} / {target}, {p}'.trArgs({
@@ -505,15 +838,16 @@ class _MissionRow extends StatelessWidget {
       }),
       excludeSemantics: true,
       child: Container(
-        padding: EdgeInsets.fromLTRB(12 * k, 10 * k, 10 * k, 10 * k),
+        padding: EdgeInsets.fromLTRB(11 * k, 1 * k, 8 * k, 6 * k),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14 * k),
-          border: Border.all(color: done ? V21Colors.success : V21Colors.ink, width: 3 * k),
+          borderRadius: BorderRadius.circular(16 * k),
+          border: Border.all(color: const Color(0xFF14083A), width: 2.5 * k),
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF4A2BA8), Color(0xFF2E1675)],
+            colors: [Color(0xFF4C27AE), Color(0xFF2C1576)],
           ),
+          boxShadow: [BoxShadow(color: const Color(0x66000000), offset: Offset(0, 2 * k))],
         ),
         child: Row(
           children: [
@@ -521,41 +855,34 @@ class _MissionRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      V21Tag(text: tag, background: tagBg, foreground: tagFg, scale: k),
-                      SizedBox(width: 10 * k),
-                      Expanded(
-                        child: Text(
-                          m.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: V21Type.title(18 * k, shadows: V21Type.inkShadow(k * 0.7)),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    V21Format.upper(m.title),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: V21Type.title(17.5 * k, height: 1.25, shadows: V21Type.inkShadow(k)),
                   ),
-                  SizedBox(height: 8 * k),
-                  V21ProgressBar(value: m.ratio, height: 13 * k, trackColor: const Color(0xFF201046)),
+                  SizedBox(height: 2 * k),
+                  V21ProgressBar(value: m.ratio, height: 13 * k, trackColor: const Color(0xFF1A0C4A)),
                 ],
               ),
             ),
-            SizedBox(width: 10 * k),
+            SizedBox(width: 12 * k),
             // Durum rozeti (düğme değil): XP sunucuda otomatik verilir
             Container(
-              width: 88 * k,
-              height: 38 * k,
+              width: 77 * k,
+              height: 35 * k,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10 * k),
-                border: Border.all(color: V21Colors.ink, width: 2 * k),
+                borderRadius: BorderRadius.circular(12 * k),
+                border: Border.all(color: const Color(0xFF4A2400), width: 2 * k),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: done
                       ? const [Color(0xFFA4FF9C), Color(0xFF16B03D)]
-                      : const [Color(0xFFFFD94E), Color(0xFFFF9307)],
+                      : const [Color(0xFFFFE45C), Color(0xFFFFA208)],
                 ),
+                boxShadow: [BoxShadow(color: const Color(0xFF8A4A00), offset: Offset(0, 2 * k))],
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -571,13 +898,9 @@ class _MissionRow extends StatelessWidget {
                       Text(
                         done ? 'ALINDI'.tr : '+{p} XP'.trArgs({'p': V21Format.thousands(m.xp)}),
                         style: V21Type.title(
-                          16 * k,
-                          shadows: [
-                            Shadow(
-                              color: done ? const Color(0xFF0E5A22) : V21Colors.goldShadow,
-                              offset: Offset(0, 1.5 * k),
-                            ),
-                          ],
+                          17 * k,
+                          color: done ? Colors.white : const Color(0xFF3A1A00),
+                          shadows: done ? V21Type.inkShadow(k * 0.7) : const [],
                         ),
                       ),
                     ],

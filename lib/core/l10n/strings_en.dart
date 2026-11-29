@@ -1187,6 +1187,11 @@ const Map<String, String> kEnStrings = {
   'GOL!': 'GOAL!',
   'ÖRNEK': 'SAMPLE',
   'Kart görünümü': 'Card skin',
+  // Sezon yolu (iki sıralı tasarım)
+  'PREMIUM\'U AÇ': 'UNLOCK PREMIUM',
+  'Premium yolu aç, {price}': 'Unlock premium track, {price}',
+  'Premium kademe {tier}: {label}{p}': 'Premium tier {tier}: {label}{p}',
+  'Bu bölümde görev yok.': 'No quests here.',
   'Kart arkası': 'Card back',
   'Stadyum teması': 'Stadium theme',
   'Arena görünümü': 'Arena look',
