@@ -20,7 +20,8 @@ Konsol adımları: STAGING_AND_RELEASE_SETUP.md.
 - [x] Ödül: stil puanı (yalnız kozmetik) ve sandık süresi; altın/elmas yok
 - [x] Ayarlar > Gizlilik: kişiselleştirme rızası, UMP seçenekleri
 - [ ] AdMob birimleri, SSV adresi, engellenen kategoriler, app-ads.txt
-- [ ] `PrivacyInfo.xcprivacy`, tam SKAdNetwork listesi, ATT kararı
+- [x] `PrivacyInfo.xcprivacy` (taslak) ve SKAdNetwork listesi
+- [ ] Gizlilik beyanlarının doğrulanması, ATT kararı
 - [ ] UMP'nin her açılışta güncellenmesi (reklam açılırken)
 - [ ] Gerçek cihazda test reklamı + SSV
 

@@ -13,18 +13,18 @@ insan onayı).** Aşağıdaki teknik altyapı hazır.
 | UMP formunun açılışta güncellenmesi | **Yapılmadı**: Google her açılışta güncelleme önerir. Reklam açılınca eklenmeli (şimdi eklenirse reklam kapalıyken form görünebilir) |
 | Analitik rızası (075) | Ayarlar > Gizlilik > Kullanım analitiği; varsayılan **kapalı**. Rıza yoksa reklam hunisi olayları oyuncuya bağlanmadan sayılır. Satın alma ve ödül kayıtları rızaya bağlı değil. Bu ayrım **hukukçu onayı** ister |
 | iOS ATT | İstenmiyor, `NSUserTrackingUsageDescription` yok: IDFA kullanılmaz (düşük eCPM). IDFA istenirse anahtar + AppTrackingTransparency + AdMob "IDFA açıklayıcı" mesajı |
-| SKAdNetwork | Yalnız Google kimliği eklendi; yayın öncesi AdMob belgesindeki tam liste eklenmeli |
-| iOS gizlilik bildirimi (`PrivacyInfo.xcprivacy`) | **Yok**, yayın öncesi eklenmeli |
+| SKAdNetwork | Google listesindeki 50 kimlik eklendi (29 Kasım 2026) |
+| iOS gizlilik bildirimi (`PrivacyInfo.xcprivacy`) | **Taslak** eklendi; beyanlar doğrulanmalı |
 
 ## Eksik platform beyanları (yayından önce)
 
 | Beyan | Durum | Not |
 |---|---|---|
-| Apple `PrivacyInfo.xcprivacy` | yok | gerekçeli API kullanımı + toplanan veri türleri |
+| Apple `PrivacyInfo.xcprivacy` | taslak eklendi | uygulamanın topladığı veri türleri; hukuk doğrulaması gerekir |
 | App Store "Uygulama Gizliliği" | doldurulmadı | e-posta, kullanıcı kimliği, satın alma, reklam verisi, kullanım verisi |
 | Google Play "Veri güvenliği" | doldurulmadı | aynı + hesap silme adresi (`/account-delete`) |
 | Gizlilik politikası ve KVKK metni | yok | avukat |
-| SKAdNetwork tam listesi, ATT kararı | eksik | yukarıda |
+| SKAdNetwork listesi / ATT kararı | liste eklendi (50) / karar yok | yayından önce güncelliği kontrol edilir |
 | `app-ads.txt` | yok | yayıncı kimliği gerekir |
 
 ## Metin taslakları (onaylanmadı)

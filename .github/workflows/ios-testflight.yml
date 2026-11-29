@@ -1,6 +1,16 @@
 name: iOS Staging - TestFlight
 
 on:
+  # main'e gelen iOS'u etkileyen degisiklik imzasiz derlenir (gizli deger yok)
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'packages/shared_models/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/ios-testflight.yml'
   pull_request:
     paths:
       - 'ios/**'
@@ -60,7 +70,10 @@ jobs:
           flutter build ios --release --no-codesign \
             --dart-define=API_BASE_URL="$STAGING_API_URL"
       - name: Confirm unsigned app bundle
-        run: test -d build/ios/iphoneos/Runner.app
+        run: |
+          test -d build/ios/iphoneos/Runner.app
+          test -f build/ios/iphoneos/Runner.app/PrivacyInfo.xcprivacy
+          plutil -lint build/ios/iphoneos/Runner.app/Info.plist build/ios/iphoneos/Runner.app/PrivacyInfo.xcprivacy
 
   testflight:
     name: Signed IPA and manual TestFlight upload
@@ -207,8 +220,10 @@ jobs:
       - name: Build signed staging IPA for TestFlight
         shell: bash
         run: |
+          SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
           flutter build ipa --release \
-            --build-name=1.0.0 --build-number="${{ github.run_number }}" \
+            --build-name="$SURUM" --build-number="${{ github.run_number }}" \
+            --dart-define=APP_VERSION="$SURUM" \
             --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
             --dart-define=API_BASE_URL="$STAGING_API_URL" \
             --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" \
