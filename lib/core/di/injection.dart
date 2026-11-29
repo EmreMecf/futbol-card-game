@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import '../../features/emotes/emote_api.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../features/monetization/active_match_guard.dart';
@@ -253,6 +254,8 @@ Future<void> configureDependencies() async {
     )
     // 056: arkadaşlık, açık profil, elmas, rakip kadrosu
     ..registerLazySingleton<SocialApi>(() => SocialApi(getIt<ApiClient>()))
+    // 070: emoji koleksiyonu ve maç içi emoji
+    ..registerLazySingleton<EmoteApi>(() => EmoteApi(getIt<ApiClient>()))
     // 060: ödüllü reklam (sunucu ayarı kapalıyken hiçbir şey gösterilmez)
     ..registerLazySingleton<MonetizationApi>(() => MonetizationApi(getIt<ApiClient>()))
     // 061: satın alma (sunucu bayrağı + mağaza fiyatı yoksa görünmez)

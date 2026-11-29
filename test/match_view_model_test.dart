@@ -633,6 +633,9 @@ class _SahteRepository implements MatchRepository {
 }
 
 class _SahteSocket implements WebSocketService {
+  @override
+  bool send(Map<String, dynamic> mesaj) => false;
+
   // Olay uretmiyoruz; ama baglantiyi koparip geri getirebiliyoruz
   // (FAZ 7: kopmadan kurtarma testleri).
   final _baglanti = StreamController<bool>.broadcast();

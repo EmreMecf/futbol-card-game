@@ -90,6 +90,19 @@ class WebSocketService {
 
   bool get isConnected => _bagli;
 
+  /// Var olan bağlantıdan mesaj gönderir (070: emoji). Bağlı değilse false:
+  /// mesaj kuyruklanmaz.
+  bool send(Map<String, dynamic> mesaj) {
+    final kanal = _channel;
+    if (!_bagli || kanal == null) return false;
+    try {
+      kanal.sink.add(jsonEncode(mesaj));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ------------------------------------------------------------------
   // BAGLAN
   // ------------------------------------------------------------------

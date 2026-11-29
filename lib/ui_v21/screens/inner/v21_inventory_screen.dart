@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/items/presentation/viewmodel/items_view_model.dart';
+import '../../components/v21_emotes.dart';
 import '../../ui_v21.dart';
 import '../../../core/l10n/app_language.dart';
 
@@ -41,6 +42,7 @@ class V21InventoryScreen extends StatelessWidget {
   'victory_anim' => (Icons.celebration_rounded, const Color(0xFFFFC832)),
   'character_cosmetic' => (Icons.face_rounded, const Color(0xFF5FB4FF)),
   'season_badge' => (Icons.military_tech_rounded, const Color(0xFFFFC832)),
+  'emote' => (Icons.emoji_emotions_rounded, const Color(0xFFFFC832)),
   _ => (Icons.inventory_2_rounded, const Color(0xFF8E7FBE)),
 };
 
@@ -136,6 +138,8 @@ class _ItemTile extends StatelessWidget {
   (String, Future<bool> Function())? get _action {
     if (def.usableFromInventory) return ('KULLAN'.tr, () => vm.use(def));
     if (def.isCosmetic) {
+      // Emoji giyilmez: destesi emoji koleksiyonunda
+      if (def.cosmeticSlot == 'emote') return null;
       return inv.isEquipped(def.slug) ? ('ÇIKAR'.tr, () => vm.unequip(def)) : ('GİY'.tr, () => vm.equip(def));
     }
     return null;
@@ -187,13 +191,16 @@ class _ItemTile extends StatelessWidget {
             children: [
               Column(
                 children: [
-                  V21ItemArt(
-                    category: def.category,
-                    tier: v21ItemTier(def.slug),
-                    size: 112 * k,
-                    fallbackIcon: icon,
-                    fallbackColor: color,
-                  ),
+                  if (def.category == 'emote')
+                    V21EmoteImage(slug: def.slug, size: 112 * k)
+                  else
+                    V21ItemArt(
+                      category: def.category,
+                      tier: v21ItemTier(def.slug),
+                      size: 112 * k,
+                      fallbackIcon: icon,
+                      fallbackColor: color,
+                    ),
                   SizedBox(height: 8 * k),
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -260,13 +267,15 @@ class _ItemTile extends StatelessWidget {
       context,
       subtitle: 'EŞYA'.tr,
       title: V21Format.upper(def.name),
-      icon: V21ItemArt(
-        category: def.category,
-        tier: v21ItemTier(def.slug),
-        size: 84,
-        fallbackIcon: icon,
-        fallbackColor: color,
-      ),
+      icon: def.category == 'emote'
+          ? V21EmoteImage(slug: def.slug, size: 96, animate: true)
+          : V21ItemArt(
+              category: def.category,
+              tier: v21ItemTier(def.slug),
+              size: 84,
+              fallbackIcon: icon,
+              fallbackColor: color,
+            ),
       message: [def.description, ?_extra].join('\n'),
       actions: [
         if (action != null) V21DialogAction(action.$1, tone: V21ButtonTone.green, result: true),

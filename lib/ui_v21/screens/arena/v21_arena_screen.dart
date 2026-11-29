@@ -17,6 +17,10 @@ import '../../../core/router/app_routes.dart';
 import '../../../features/match/domain/hand_order.dart';
 import '../../../features/match/presentation/viewmodel/match_view_model.dart';
 import '../rewards/v21_match_result.dart';
+import '../../../features/emotes/emote_api.dart';
+import '../../../features/emotes/match_emote_controller.dart';
+import '../../../features/settings/presentation/viewmodel/settings_view_model.dart';
+import '../../components/v21_emotes.dart';
 import '../../../features/match/presentation/widgets/surrender_text.dart';
 import '../match/v21_tutorial_hint.dart';
 import 'v21_clash_scene.dart';
@@ -94,8 +98,10 @@ String arenaStatus(MatchViewModel vm, HandCard? selected) {
         '${selected.hasChemistry ? ' + {chemistry} kimya = {effectivePower}'.trArgs({'chemistry': selected.chemistry, 'effectivePower': selected.effectivePower}) : ''}. '
         '${vm.tacticsEnabled ? 'İstersen taktik seç, sonra OYNA!'.tr : 'Hazırsan OYNA!'.tr}';
   } else if (need != null && vm.isSimultaneous) {
-    text =
-        'Mevki: {p}. {p2} gizlice seç; rakip seçimini göremez.'.trArgs({'p': need.label.toLowerCase(), 'p2': vm.tacticsEnabled ? 'Kartını ve taktiğini'.tr : 'Kartını'.tr});
+    text = 'Mevki: {p}. {p2} gizlice seç; rakip seçimini göremez.'.trArgs({
+      'p': need.label.toLowerCase(),
+      'p2': vm.tacticsEnabled ? 'Kartını ve taktiğini'.tr : 'Kartını'.tr,
+    });
   } else if (need != null) {
     text = 'Rakip {p} açtı: {p} kartı oynamalısın.'.trArgs({'p': need.label.toLowerCase()});
   } else {
@@ -125,6 +131,9 @@ class _BodyState extends State<_Body> {
   StreamSubscription<bool>? _conn;
   Timer? _offlineDelay;
 
+  /// 070: maç içi emoji (sunucu açıksa ve oyuncu kapatmadıysa görünür)
+  MatchEmoteController? _emoji;
+
   /// Kısa kopmalar uyarı göstermez; maç REST yoklamasıyla sürer
   static const offlineNoticeDelay = Duration(seconds: 4);
   bool _showOffline = false;
@@ -136,6 +145,18 @@ class _BodyState extends State<_Body> {
       final ws = getIt<WebSocketService>();
       _setOnline(ws.isConnected);
       _conn = ws.connectionState.listen(_setOnline);
+      if (getIt.isRegistered<EmoteApi>()) {
+        final vm = context.read<MatchViewModel>();
+        final api = getIt<EmoteApi>();
+        _emoji = MatchEmoteController(
+          matchId: vm.matchId,
+          myUserId: vm.myUserId,
+          events: ws.events,
+          send: ws.send,
+          load: api.overview,
+          visible: () => !getIt.isRegistered<SettingsViewModel>() || getIt<SettingsViewModel>().matchEmotes,
+        )..start();
+      }
     }
   }
 
@@ -161,6 +182,7 @@ class _BodyState extends State<_Body> {
   void dispose() {
     _offlineDelay?.cancel();
     _conn?.cancel();
+    _emoji?.dispose();
     super.dispose();
   }
 
@@ -274,6 +296,8 @@ class _BodyState extends State<_Body> {
           onSurrender: () => _surrender(vm),
           tutorial: vm.matchState!.isTutorial ? V21TutorialHint(state: vm.matchState!) : null,
           overlays: [
+            if (_emoji != null && vm.currentClash == null)
+              Positioned.fill(child: V21EmoteWebLayer(controller: _emoji!)),
             if (_showOffline && vm.currentClash == null) _Reconnecting(onRetry: () => _retryConnection(vm)),
             // 068: giyilen maç girişi (yalnız ilk turda, bir kez)
             if (vm.matchState!.roundNumber == 1 && vm.currentClash == null)
@@ -334,55 +358,59 @@ class _BodyState extends State<_Body> {
                             child: _Scoreboard(vm: vm, scale: k),
                           ),
                           Expanded(
-                            child: ListView(
-                              padding: EdgeInsets.fromLTRB(12 * k, 6 * k, 12 * k, 12 * k),
-                              children: [
-                                _TimerRow(vm: vm, scale: k),
-                                SizedBox(height: 6 * k),
-                                Builder(
-                                  builder: (context) {
-                                    final s = arenaSteps(vm, cardSelected: selected != null);
-                                    return Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 22 * k),
-                                      child: V21StepTracker(labels: s.labels, current: s.current, scale: k),
-                                    );
-                                  },
-                                ),
-                                if (vm.matchState!.isTutorial) ...[
+                            child: V21EmoteArea(
+                              controller: _emoji,
+                              scale: k,
+                              child: ListView(
+                                padding: EdgeInsets.fromLTRB(12 * k, 6 * k, 12 * k, 12 * k),
+                                children: [
+                                  _TimerRow(vm: vm, scale: k),
+                                  SizedBox(height: 6 * k),
+                                  Builder(
+                                    builder: (context) {
+                                      final s = arenaSteps(vm, cardSelected: selected != null);
+                                      return Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 22 * k),
+                                        child: V21StepTracker(labels: s.labels, current: s.current, scale: k),
+                                      );
+                                    },
+                                  ),
+                                  if (vm.matchState!.isTutorial) ...[
+                                    SizedBox(height: 8 * k),
+                                    V21TutorialHint(state: vm.matchState!),
+                                  ],
+                                  SizedBox(height: 10 * k),
+                                  _VsRow(vm: vm, selected: selected, scale: k),
                                   SizedBox(height: 8 * k),
-                                  V21TutorialHint(state: vm.matchState!),
-                                ],
-                                SizedBox(height: 10 * k),
-                                _VsRow(vm: vm, selected: selected, scale: k),
-                                SizedBox(height: 8 * k),
-                                Semantics(
-                                  liveRegion: true,
-                                  child: Text(
-                                    arenaStatus(vm, selected),
-                                    textAlign: TextAlign.center,
-                                    style: V21Type.label(
-                                      12.5 * k,
-                                      weight: FontWeight.w700,
-                                      color: const Color(0xFFE6DBFF),
-                                      height: 1.35,
+                                  Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      arenaStatus(vm, selected),
+                                      textAlign: TextAlign.center,
+                                      style: V21Type.label(
+                                        12.5 * k,
+                                        weight: FontWeight.w700,
+                                        color: const Color(0xFFE6DBFF),
+                                        height: 1.35,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                SizedBox(height: 10 * k),
-                                if (vm.isPositionPhase)
-                                  _PositionPicker(
-                                    vm: vm,
-                                    picked: _pickedPosition,
-                                    scale: k,
-                                    onPick: (p) => setState(() => _pickedPosition = p),
-                                  )
-                                else
-                                  _Hand(vm: vm, selected: selected, scale: k, onSelect: _select),
-                                if (vm.tacticsEnabled && !vm.isPositionPhase) ...[
-                                  SizedBox(height: 12 * k),
-                                  _Tactics(vm: vm, scale: k),
+                                  SizedBox(height: 10 * k),
+                                  if (vm.isPositionPhase)
+                                    _PositionPicker(
+                                      vm: vm,
+                                      picked: _pickedPosition,
+                                      scale: k,
+                                      onPick: (p) => setState(() => _pickedPosition = p),
+                                    )
+                                  else
+                                    _Hand(vm: vm, selected: selected, scale: k, onSelect: _select),
+                                  if (vm.tacticsEnabled && !vm.isPositionPhase) ...[
+                                    SizedBox(height: 12 * k),
+                                    _Tactics(vm: vm, scale: k),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                           _ActionBar(
@@ -433,12 +461,23 @@ class _Scoreboard extends StatelessWidget {
     final me = vm.myUsername ?? context.watch<SessionManager?>()?.user?.username ?? 'Sen'.tr;
     final opp = d.opponent?.username ?? 'Rakip'.tr;
     final round = d.isTutorial && d.earlyFinishCards != null
-        ? 'TUR {roundNumber} · HEDEF {earlyFinishCards}'.trArgs({'roundNumber': d.roundNumber, 'earlyFinishCards': d.earlyFinishCards})
+        ? 'TUR {roundNumber} · HEDEF {earlyFinishCards}'.trArgs({
+            'roundNumber': d.roundNumber,
+            'earlyFinishCards': d.earlyFinishCards,
+          })
         : 'TUR {roundNumber}/{squadSize}'.trArgs({'roundNumber': d.roundNumber, 'squadSize': GameRules.squadSize});
-    final mode = d.mode == 'friendly' ? 'ARKADAŞ MAÇI · ÖDÜL YOK'.tr : (d.isTutorial ? 'ÖĞRETİCİ · ÖDÜLSÜZ'.tr : (d.isTraining ? 'ANTRENMAN · ÖDÜLSÜZ'.tr : 'DERECELİ'.tr));
+    final mode = d.mode == 'friendly'
+        ? 'ARKADAŞ MAÇI · ÖDÜL YOK'.tr
+        : (d.isTutorial ? 'ÖĞRETİCİ · ÖDÜLSÜZ'.tr : (d.isTraining ? 'ANTRENMAN · ÖDÜLSÜZ'.tr : 'DERECELİ'.tr));
     return Semantics(
       container: true,
-      label: 'Skor: sen {myScore}, {opp} {opponentScore}. {round}. {mode}'.trArgs({'myScore': d.myScore, 'opp': opp, 'opponentScore': d.opponentScore, 'round': round, 'mode': mode}),
+      label: 'Skor: sen {myScore}, {opp} {opponentScore}. {round}. {mode}'.trArgs({
+        'myScore': d.myScore,
+        'opp': opp,
+        'opponentScore': d.opponentScore,
+        'round': round,
+        'mode': mode,
+      }),
       excludeSemantics: true,
       child: Column(
         children: [
@@ -471,7 +510,13 @@ class _Scoreboard extends StatelessWidget {
               ),
               SizedBox(width: 6 * k),
               Expanded(
-                child: _Side(name: 'RAKİP'.tr, sub: opp, seed: 'oyuncu-${d.opponent?.id ?? opp}', mine: false, scale: k),
+                child: _Side(
+                  name: 'RAKİP'.tr,
+                  sub: opp,
+                  seed: 'oyuncu-${d.opponent?.id ?? opp}',
+                  mine: false,
+                  scale: k,
+                ),
               ),
             ],
           ),
@@ -958,7 +1003,11 @@ class _Tactics extends StatelessWidget {
       Icons.keyboard_double_arrow_up_rounded,
       const [Color(0xFFFF6B83), Color(0xFFC21E45)],
     ),
-    MatchTactic.counterAttack => ('KONTRA'.tr, Icons.fast_forward_rounded, const [Color(0xFFFFD84D), Color(0xFFE89A1A)]),
+    MatchTactic.counterAttack => (
+      'KONTRA'.tr,
+      Icons.fast_forward_rounded,
+      const [Color(0xFFFFD84D), Color(0xFFE89A1A)],
+    ),
     MatchTactic.defensiveWall => ('DUVAR'.tr, Icons.grid_view_rounded, const [Color(0xFF6FE4FF), Color(0xFF1F7EEB)]),
     MatchTactic.none => ('', Icons.block, const [Colors.grey, Colors.grey]),
   };
@@ -1163,7 +1212,10 @@ class _ActionBar extends StatelessWidget {
         scale: k,
         semanticsLabel: selected == null
             ? 'Oyna: önce kart seç'.tr
-            : 'Oyna: {fullName}{p}, tek hamle'.trArgs({'fullName': selected!.fullName, 'p': tactic.isNone ? '' : ' ve {label}'.trArgs({'label': tactic.label})}),
+            : 'Oyna: {fullName}{p}, tek hamle'.trArgs({
+                'fullName': selected!.fullName,
+                'p': tactic.isNone ? '' : ' ve {label}'.trArgs({'label': tactic.label}),
+              }),
         status: vm.isSubmittingMove
             ? V21ButtonStatus.loading
             : (selected == null ? V21ButtonStatus.disabled : V21ButtonStatus.normal),

@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_models/shared_models.dart';
 
@@ -5,7 +6,9 @@ import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/monetization/cosmetics/cosmetic_shop.dart';
+import '../../../core/router/app_routes.dart';
 import '../../components/v21_cosmetics.dart';
+import '../../components/v21_emotes.dart';
 import '../../ui_v21.dart';
 
 /// 062 — KOZMETİK MAĞAZA bölümü (mağazanın KOZMETİK sekmesi).
@@ -45,7 +48,8 @@ class V21CosmeticShopSection extends StatelessWidget {
             style: V21Type.label(12 * k, weight: FontWeight.w600, color: V21Colors.textMuted),
           ),
           SizedBox(height: 12 * k),
-          if (c.offers.isEmpty)
+          // Uygulamada çizimi olmayan ürün listelenmez (satılamaz)
+          if (!c.offers.any((o) => cosmeticDrawable(o.slot, o.itemSlug)))
             Padding(
               padding: EdgeInsets.all(24 * k),
               child: Text(
@@ -64,7 +68,7 @@ class V21CosmeticShopSection extends StatelessWidget {
                   spacing: gap,
                   runSpacing: gap,
                   children: [
-                    for (final o in c.offers)
+                    for (final o in c.offers.where((o) => cosmeticDrawable(o.slot, o.itemSlug)))
                       SizedBox(
                         width: w,
                         child: _OfferCard(o: o, c: c, scale: k),
@@ -163,6 +167,7 @@ String cosmeticSlotLabel(String slot) => switch (slot) {
   'goal' => 'Gol kutlaması'.tr,
   'intro' => 'Maç girişi'.tr,
   'reveal' => 'Açılış efekti'.tr,
+  'emote' => 'Emoji'.tr,
   _ => 'Kozmetik'.tr,
 };
 /// Teklifin küçük görseli (çerçeve: örnek avatar; zafer: yıldız)
@@ -234,6 +239,8 @@ class CosmeticOfferArt extends StatelessWidget {
 
   Widget? _slotPreview() {
     switch (slot) {
+      case 'emote':
+        return V21EmoteImage(slug: slug, size: size, animate: animate);
       case 'card_skin':
         return V21PlayerCard(
           name: 'ÖRNEK'.tr,
@@ -391,6 +398,17 @@ class _OfferButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final durum = busy ? V21ButtonStatus.loading : V21ButtonStatus.normal;
+    // Emoji giyilmez: destesi emoji koleksiyonunda düzenlenir
+    if (o.owned && o.slot == 'emote') {
+      return V21GameButton(
+        key: Key('deste-ac-${o.id}'),
+        label: 'DESTE'.tr,
+        tone: V21ButtonTone.blue,
+        size: V21ButtonSize.small,
+        scale: scale,
+        onPressed: () => context.push(AppRoutes.emotes),
+      );
+    }
     if (o.equipped) {
       return V21GameButton(
         label: 'GİYİLİ'.tr,
@@ -443,7 +461,8 @@ Future<void> showCosmeticPreview(BuildContext context, CosmeticOffer o, Cosmetic
       ),
     ),
     actions: [
-      if (o.owned && !o.equipped) V21DialogAction('GİY'.tr, tone: V21ButtonTone.blue, result: 'equip'),
+      if (o.owned && !o.equipped && o.slot != 'emote')
+        V21DialogAction('GİY'.tr, tone: V21ButtonTone.blue, result: 'equip'),
       if (!o.owned)
         V21DialogAction(
           yeter ? '{p} ELMAS'.trArgs({'p': o.priceGems}) : 'ELMAS YETMİYOR'.tr,
@@ -504,7 +523,7 @@ Future<void> confirmCosmeticPurchase(BuildContext context, CosmeticOffer o, Cosm
       title: 'TEBRİKLER!'.tr,
       message: '{name} artık senin.'.trArgs({'name': o.name}),
       actions: [
-        V21DialogAction('ŞİMDİ GİY'.tr, tone: V21ButtonTone.blue, result: true),
+        if (o.slot != 'emote') V21DialogAction('ŞİMDİ GİY'.tr, tone: V21ButtonTone.blue, result: true),
         V21DialogAction('TAMAM'.tr, tone: V21ButtonTone.purple, result: false),
       ],
     );

@@ -10,6 +10,8 @@ import '../../ui_v21.dart';
 import '../home/v21_home_nav.dart';
 import '../monetization/v21_purchase_widgets.dart';
 import 'v21_season_art.dart';
+import '../../../features/emotes/emote_assets.dart';
+import '../../components/v21_emotes.dart';
 import '../../../core/l10n/app_language.dart';
 
 /// V2.1 SEZON YOLU (referans `assets/v21/screens/season.png`).
@@ -728,6 +730,8 @@ class _RewardIcon extends StatelessWidget {
     if (reward.isItem && reward.slug != null && cosmeticFramePalette(reward.slug) != null) {
       return V21FrameReward(slug: reward.slug!, size: size * 1.12);
     }
+    // 070: emoji ödülü kendi önizlemesiyle
+    if (reward.isItem && emoteBundled(reward.slug)) return V21EmoteImage(slug: reward.slug!, size: size * 1.1);
     if (reward.isChest) return SizedBox.square(dimension: size * 1.08, child: const V21ChestArt());
     return V21CardStackIcon(size: size * 0.88);
   }

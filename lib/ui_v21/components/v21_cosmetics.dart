@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/feedback/game_feedback.dart';
+import '../../features/emotes/emote_assets.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 import '../../core/l10n/app_language.dart';
@@ -35,6 +36,7 @@ bool cosmeticDrawable(String slot, String slug) => switch (slot) {
   'intro' => cosmeticEffectOf(slug) == CosmeticEffect.intro,
   'reveal' => cosmeticEffectOf(slug) == CosmeticEffect.reveal,
   'character' => slug == 'captain_band',
+  'emote' => emoteBundled(slug),
   _ => false,
 };
 

@@ -58,6 +58,9 @@ class AppRoutes {
   /// Ekonomi V2 (FAZ 3): item envanteri
   static const String inventory = '/envanter';
 
+  /// 070: emoji koleksiyonu ve maç destesi
+  static const String emotes = '/emojiler';
+
   /// 056: arkadaş listesi, istekler, oyuncu arama
   static const String social = '/sosyal';
 

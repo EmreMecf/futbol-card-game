@@ -18,6 +18,7 @@ import '../../ui_v21/screens/deck/v21_deck_screen.dart';
 import '../../ui_v21/layouts/v21_tab_swipe.dart';
 import '../../ui_v21/ui_v21.dart';
 import '../auth/session_manager.dart';
+import '../../ui_v21/screens/inner/v21_emote_screen.dart';
 import 'app_routes.dart';
 import '../../core/l10n/app_language.dart';
 
@@ -123,6 +124,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.inventory,
         builder: (context, state) => const V21InventoryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.emotes,
+        builder: (context, state) => const V21EmoteScreen(),
       ),
       GoRoute(
         path: AppRoutes.season,
