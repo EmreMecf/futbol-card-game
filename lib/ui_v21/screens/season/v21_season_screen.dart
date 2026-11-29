@@ -464,6 +464,9 @@ class _RewardIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     if (reward.isCoins) return V21CoinIcon(size: size * 0.82);
     if (reward.isPaidGems) return V21GemIcon(size: size * 0.82);
+    if (reward.isStylePoints) {
+      return Icon(Icons.auto_awesome_rounded, size: size * 0.8, color: const Color(0xFFFFD84A));
+    }
     if (reward.isItem && reward.slug != null && cosmeticFramePalette(reward.slug) != null) {
       return CosmeticFrame(
         slug: reward.slug,

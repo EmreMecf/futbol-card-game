@@ -150,6 +150,7 @@ void main() {
     final sql = [
       'database/migrations/062_cosmetic_shop.sql',
       'database/migrations/063_power_free_season_pass.sql',
+      'database/migrations/067_season_rotation_experiments_analytics.sql',
     ].map((p) => File(p).readAsStringSync()).join('\n');
     final kozmetikler = RegExp(r"\('((?:frame|victory)_[a-z0-9_]+)', 'cosmetic'").allMatches(sql).map((m) => m[1]!);
     expect(kozmetikler, isNotEmpty);

@@ -37,6 +37,11 @@ List<Color>? cosmeticFramePalette(String? slug) => switch (slug) {
   // 063: premium sezon yolu çerçeveleri
   'frame_pass_ice' => const [Color(0xFFBDF4FF), Color(0xFF5FC8FF), Color(0xFFFFFFFF), Color(0xFF5FC8FF)],
   'frame_pass_gold' => const [Color(0xFFFFE07A), Color(0xFFFFB02E), Color(0xFFFFF6D6), Color(0xFFC77A12)],
+  // 067: sezona göre dönen pas çerçeveleri
+  'frame_pass_ember' => const [Color(0xFFFF6A2A), Color(0xFFFFC04D), Color(0xFFB3200E), Color(0xFFFFC04D)],
+  'frame_pass_royal' => const [Color(0xFF7B3FF2), Color(0xFFE7C6FF), Color(0xFF3B137A), Color(0xFFE7C6FF)],
+  'frame_pass_jade' => const [Color(0xFF29C99A), Color(0xFFD6FFF0), Color(0xFF0B6B4F), Color(0xFFD6FFF0)],
+  'frame_pass_storm' => const [Color(0xFF5C7CFF), Color(0xFFFFF06A), Color(0xFF1B2A6B), Color(0xFFFFF06A)],
   _ => null,
 };
 

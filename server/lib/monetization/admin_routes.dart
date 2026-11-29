@@ -65,6 +65,14 @@ Router monetizationAdminRoutes(Database db) {
     return cagir('select admin_monetization_metrics(@u::uuid, @d)', {'u': u, 'd': gun});
   });
 
+  // 067: elde tutma, ARPDAU/ARPPU, dönüşüm, reklam doluluk, segmentler.
+  // Veritabanında olmayan metrik (eCPM, reklam geliri) null döner.
+  router.get('/analytics', (Request r) {
+    final u = requireUserId(r);
+    final gun = int.tryParse(r.url.queryParameters['days'] ?? '') ?? 30;
+    return cagir('select admin_analytics(@u::uuid, @d)', {'u': u, 'd': gun});
+  });
+
   router.post('/config', (Request r) async {
     final u = requireUserId(r);
     final g = await readJsonBody(r);

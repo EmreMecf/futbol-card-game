@@ -128,6 +128,19 @@ Bağlam yenilenirse buradan devam edilir.
   aksi hâlde istenirse üretimde sunucu açılmaz.
 * Android tüketme sırası hatası 4b14372'de (ayrı commit) düzeltilmişti.
 
+### G5 + G6 — Sezon ve deney/analitik (migration 067)
+* Pas çerçeveleri sezona göre döner (3 set) ya da sezona özel tanımlanır;
+  yalnız yeni sezon tablosuna uygulanır. Sahip olunan kozmetik yerine 100
+  stil puanı (iade/geri alma dahil). Sezon sonu, geç alım, kapanmış sezonun
+  iadesi testli.
+* Deney parametresi `daily_rewarded_ad_limit` (0–3); etkin limit
+  min(deney, genel ayar, 3); geç gelen SSV de aynı limitle.
+* `admin_analytics`: D1/D7/D30, DAU, ARPDAU/ARPPU/dönüşüm (para birimi
+  başına, tahmini), istemci doluluk oranı, ücretli/ücretsiz ilerleme ve
+  galibiyet oranı. eCPM ve reklam geliri **null** (veri kaynağı yok).
+* Deney raporu: grup başı D1/D7, gelir, karar (`failed_retention_down`;
+  kohort < 100 ise `insufficient_data`). İstatistiksel anlamlılık testi yok.
+
 ## Sıradaki
 
 | Adım | Not |
@@ -135,7 +148,7 @@ Bağlam yenilenirse buradan devam edilir.
 | 2d | KVKK metni (avukat), UMP açılışta güncelleme, `PrivacyInfo.xcprivacy`, tam SKAdNetwork listesi |
 | 3b | Gerçek cihazda Google lisans testi / Apple sandbox (hesaplar BLOCKED); hukuk metni onayı (cayma hakkı cümlesi) |
 | 4b | Kart görünümü / arena / forma kozmetiklerinin çizimi oyunda bağlı değil (034'te tanımlı, ekranda yok); bağlanınca mağazaya eklenebilir. 043 lig çerçeveleri de çizilmiyor |
-| 5b | Her yeni sezon için yeni pas kozmetikleri (sürüm 3+): aynı çerçeve ikinci sezonda tekrar gelirse telafisi 0 olduğu için boş ödül olur |
+| 5b | 3 setten sonra çerçeveler tekrar eder (telafi stil puanı); yeni set için kozmetik + istemci paleti gerekir |
 | 6b | Görsel yönetim paneli (bugün API + SQL); ayrı yönetici girişi / iki adımlı doğrulama; deney grubuna göre sunucu kuralı (ör. reklam limiti) |
 | 7 | Tam regresyon, güvenlik incelemesi, yayın belgeleri |
 
