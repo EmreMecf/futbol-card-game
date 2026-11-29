@@ -146,20 +146,60 @@ void main() {
   });
 
   test('sunucunun sattığı her kozmetik istemcide çizilebiliyor (görünmeyen ürün satılmaz)', () {
-    // 062 mağaza + 063 premium sezon yolu (satılan ürünlerin içeriği)
+    // Mağaza, premium sezon yolu ve kupa yolu: sunucudaki her kozmetik satırı
     final sql = [
+      'database/migrations/043_trophy_road.sql',
       'database/migrations/062_cosmetic_shop.sql',
       'database/migrations/063_power_free_season_pass.sql',
       'database/migrations/067_season_rotation_experiments_analytics.sql',
+      'database/migrations/068_cosmetic_expansion.sql',
     ].map((p) => File(p).readAsStringSync()).join('\n');
-    final kozmetikler = RegExp(r"\('((?:frame|victory)_[a-z0-9_]+)', 'cosmetic'").allMatches(sql).map((m) => m[1]!);
-    expect(kozmetikler, isNotEmpty);
-    for (final slug in kozmetikler) {
-      final cizilir = slug.startsWith('frame_') ? cosmeticFramePalette(slug) != null : cosmeticVictoryDrawable(slug);
-      expect(cizilir, isTrue, reason: '$slug istemcide çizilmiyor');
+    // (slug, 'cosmetic', kategori, ad, açıklama, null, null, yuva, ...
+    final satirlar = RegExp(r"\('([a-z0-9_]+)',\s*'cosmetic'[\s\S]*?null,\s*null,\s*'([a-z_]+)'").allMatches(sql);
+    expect(satirlar.length, greaterThanOrEqualTo(22));
+    for (final m in satirlar) {
+      expect(cosmeticDrawable(m[2]!, m[1]!), isTrue, reason: '${m[1]} (${m[2]}) istemcide çizilmiyor');
     }
+    expect(cosmeticDrawable('goal', 'bilinmeyen'), isFalse);
   });
 
+  testWidgets('her yuvanın önizlemesi kendi bileşeniyle çizilir', (tester) async {
+    for (final (slot, slug) in const [
+      ('frame', 'frame_neon'),
+      ('victory', 'victory_star_rain'),
+      ('card_skin', 'card_skin_night'),
+      ('card_back', 'card_back_nebula'),
+      ('stadium', 'stadium_sunset'),
+      ('arena', 'arena_rainy_night'),
+      ('kit', 'kit_royal'),
+      ('goal', 'goal_flames'),
+      ('intro', 'intro_lightning'),
+      ('reveal', 'reveal_shockwave'),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 260,
+                height: 150,
+                child: CosmeticOfferArt(key: ValueKey(slug), slug: slug, slot: slot, size: 150, animate: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull, reason: slug);
+      if (const {'goal', 'intro', 'reveal'}.contains(slot)) {
+        expect(find.byKey(Key('efekt-$slug')), findsOneWidget, reason: slug);
+      }
+    }
+    // Efekt dokunuşu engellemez ve maç bilgisini kalıcı örtmez: biter
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: CosmeticEffectOverlay(slug: 'goal_flames'))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('efekt-goal_flames')), findsNothing);
+  });
   testWidgets('kozmetik bölümü: önizleme açılır, onayla satın alınır', (tester) async {
     await c.load();
     await tester.pumpWidget(

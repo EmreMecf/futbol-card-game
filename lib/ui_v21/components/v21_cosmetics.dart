@@ -6,6 +6,8 @@ import '../../core/feedback/game_feedback.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 import '../../core/l10n/app_language.dart';
+import 'v21_cosmetic_effects.dart';
+export 'v21_cosmetic_effects.dart';
 
 /// EKONOMİ V2 (FAZ 6) — kozmetiklerin ÇİZİMİ.
 ///
@@ -17,9 +19,23 @@ import '../../core/l10n/app_language.dart';
 // FORMA (profil karakteri): yalnız forma renkleri, yüz aynı
 // ---------------------------------------------------------------------
 /// (forma, şerit) ya da null
-(Color, Color)? cosmeticKitColors(String? slug) => switch (slug) {
-  'kit_season1' => (const Color(0xFF0E7A64), V21Colors.goldTop),
-  _ => null,
+(Color, Color)? cosmeticKitColors(String? slug) => cosmeticJerseyColors(slug);
+
+/// 068: bir yuvadaki kozmetik oyunda ÇİZİLEBİLİYOR mu. Mağaza yalnız
+/// bunlardan satar (test sunucu tohumuyla karşılaştırır).
+bool cosmeticDrawable(String slot, String slug) => switch (slot) {
+  'frame' => cosmeticFramePalette(slug) != null,
+  'victory' => cosmeticVictoryDrawable(slug),
+  'card_skin' => slug == 'card_skin_night',
+  'card_back' => cosmeticCardBackColors(slug) != null,
+  'stadium' => cosmeticStadiumColors(slug) != null,
+  'arena' => slug == 'arena_rainy_night',
+  'kit' => cosmeticJerseyColors(slug) != null,
+  'goal' => cosmeticEffectOf(slug) == CosmeticEffect.goal,
+  'intro' => cosmeticEffectOf(slug) == CosmeticEffect.intro,
+  'reveal' => cosmeticEffectOf(slug) == CosmeticEffect.reveal,
+  'character' => slug == 'captain_band',
+  _ => false,
 };
 
 // ---------------------------------------------------------------------
@@ -41,6 +57,10 @@ List<Color>? cosmeticFramePalette(String? slug) => switch (slug) {
   'frame_pass_ember' => const [Color(0xFFFF6A2A), Color(0xFFFFC04D), Color(0xFFB3200E), Color(0xFFFFC04D)],
   'frame_pass_royal' => const [Color(0xFF7B3FF2), Color(0xFFE7C6FF), Color(0xFF3B137A), Color(0xFFE7C6FF)],
   'frame_pass_jade' => const [Color(0xFF29C99A), Color(0xFFD6FFF0), Color(0xFF0B6B4F), Color(0xFFD6FFF0)],
+  // 043 kupa yolu lig çerçeveleri
+  'frame_league_usta' => const [Color(0xFF6FD3FF), Color(0xFF1E5FA8), Color(0xFFBFEBFF), Color(0xFF1E5FA8)],
+  'frame_league_master' => const [Color(0xFFC77BFF), Color(0xFF5A1E9E), Color(0xFFF0D6FF), Color(0xFF5A1E9E)],
+  'frame_league_master_class' => const [Color(0xFFFFD34D), Color(0xFFFF4D6D), Color(0xFFFFF4C2), Color(0xFFFF4D6D)],
   'frame_pass_storm' => const [Color(0xFF5C7CFF), Color(0xFFFFF06A), Color(0xFF1B2A6B), Color(0xFFFFF06A)],
   _ => null,
 };

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_models/shared_models.dart';
 
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
@@ -150,6 +151,20 @@ class _StyleBalance extends StatelessWidget {
   }
 }
 
+/// Yuva adı (mağaza ve önizleme)
+String cosmeticSlotLabel(String slot) => switch (slot) {
+  'frame' => 'Profil çerçevesi'.tr,
+  'victory' => 'Zafer animasyonu'.tr,
+  'card_skin' => 'Kart görünümü'.tr,
+  'card_back' => 'Kart arkası'.tr,
+  'stadium' => 'Stadyum teması'.tr,
+  'arena' => 'Arena görünümü'.tr,
+  'kit' => 'Forma'.tr,
+  'goal' => 'Gol kutlaması'.tr,
+  'intro' => 'Maç girişi'.tr,
+  'reveal' => 'Açılış efekti'.tr,
+  _ => 'Kozmetik'.tr,
+};
 /// Teklifin küçük görseli (çerçeve: örnek avatar; zafer: yıldız)
 class CosmeticOfferArt extends StatelessWidget {
   final String slug;
@@ -177,6 +192,9 @@ class CosmeticOfferArt extends StatelessWidget {
         ),
       );
     }
+    // 068: her tür, oyunda kullanıldığı bileşenle önizlenir
+    final yuvaOnizleme = _slotPreview();
+    if (yuvaOnizleme != null) return Center(child: yuvaOnizleme);
     // Zafer animasyonu
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.12),
@@ -212,6 +230,78 @@ class CosmeticOfferArt extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget? _slotPreview() {
+    switch (slot) {
+      case 'card_skin':
+        return V21PlayerCard(
+          name: 'ÖRNEK'.tr,
+          position: CardPosition.forward,
+          tier: CardTier.gold,
+          power: 84,
+          width: size * V21PlayerCard.baseWidth / V21PlayerCard.baseHeight * 0.9,
+          skin: slug,
+        );
+      case 'card_back':
+        return V21CardBack(
+          width: size * V21PlayerCard.baseWidth / V21PlayerCard.baseHeight * 0.95,
+          skin: slug,
+          semanticsLabel: '',
+        );
+      case 'stadium':
+      case 'arena':
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.12),
+          child: SizedBox(
+            width: size * 1.4,
+            height: size,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                V21StadiumSky(scale: size / 170, theme: slot == 'stadium' ? slug : null),
+                if (slot == 'arena') const RainyNightOverlay(),
+              ],
+            ),
+          ),
+        );
+      case 'kit':
+        final renk = cosmeticKitColors(slug);
+        return V21PlayerAvatar(
+          seed: 'forma-onizleme',
+          semanticsLabel: '',
+          size: size * 0.82,
+          ringColor: renk?.$2 ?? V21Colors.ink,
+          background: renk?.$1,
+        );
+      case 'goal':
+      case 'intro':
+      case 'reveal':
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.12),
+          child: Container(
+            width: size * 1.4,
+            height: size,
+            color: const Color(0xFF170A3D),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (animate)
+                  CosmeticEffectOverlay(slug: slug, loop: true)
+                else
+                  Icon(
+                    slot == 'goal'
+                        ? Icons.local_fire_department_rounded
+                        : (slot == 'intro' ? Icons.bolt_rounded : Icons.blur_circular_rounded),
+                    size: size * 0.55,
+                    color: V21Colors.goldTop,
+                  ),
+              ],
+            ),
+          ),
+        );
+    }
+    return null;
   }
 }
 
@@ -266,7 +356,7 @@ class _OfferCard extends StatelessWidget {
                 style: V21Type.title(16 * k, shadows: V21Type.inkShadow(k * 0.6)),
               ),
               Text(
-                o.slot == 'frame' ? 'Profil çerçevesi'.tr : 'Zafer animasyonu'.tr,
+                cosmeticSlotLabel(o.slot),
                 style: V21Type.label(11 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
               ),
               SizedBox(height: 8 * k),

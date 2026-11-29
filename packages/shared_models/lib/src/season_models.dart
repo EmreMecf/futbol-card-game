@@ -49,7 +49,8 @@ class SeasonReward {
   bool get isStylePoints => type == 'style_points';
   bool get isCosmetic =>
       isItem &&
-      const {'profile_frame', 'kit', 'card_skin', 'arena_skin', 'victory_anim', 'character_cosmetic', 'season_badge'}
+      const {'profile_frame', 'kit', 'card_skin', 'arena_skin', 'victory_anim', 'character_cosmetic', 'season_badge',
+          'card_back', 'stadium_theme', 'goal_anim', 'match_intro', 'reveal_effect'}
           .contains(category);
 }
 

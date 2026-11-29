@@ -1183,6 +1183,18 @@ const Map<String, String> kEnStrings = {
   'Bu sezonun premium yolu · {price}': 'This season\'s premium track · {price}',
   // 065 — stil puanı, maç sonu reklam, gizlilik
   '{n} stil puanı': '{n} style points',
+  // 068 — yeni kozmetik türleri
+  'GOL!': 'GOAL!',
+  'ÖRNEK': 'SAMPLE',
+  'Kart görünümü': 'Card skin',
+  'Kart arkası': 'Card back',
+  'Stadyum teması': 'Stadium theme',
+  'Arena görünümü': 'Arena look',
+  'Forma': 'Kit',
+  'Gol kutlaması': 'Goal celebration',
+  'Maç girişi': 'Match intro',
+  'Açılış efekti': 'Reveal effect',
+  'Kozmetik': 'Cosmetic',
   'Maç başladı; reklam açılmadı, hakkın düşmedi.': 'A match started; the ad was not shown and your daily right was not used.',
   'Uygulama arka plandaydı; reklam açılmadı, hakkın düşmedi.':
       'The app was in the background; the ad was not shown and your daily right was not used.',

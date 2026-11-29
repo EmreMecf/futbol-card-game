@@ -183,8 +183,9 @@ class _IdentityCard extends StatelessWidget {
       semanticsLabel: 'Avatar'.tr,
       name: u?.username,
       size: 108 * k,
-      ringColor: const Color(0xFFFFC832),
-      background: const Color(0xFFFF9F5A),
+      // 068: giyilen forma renkleri (yoksa eski görünüm)
+      ringColor: cosmeticKitColors(EquippedCosmetics.current?.kit)?.$2 ?? const Color(0xFFFFC832),
+      background: cosmeticKitColors(EquippedCosmetics.current?.kit)?.$1 ?? const Color(0xFFFF9F5A),
     );
     return Container(
       padding: EdgeInsets.fromLTRB(14 * k, 16 * k, 14 * k, 16 * k),

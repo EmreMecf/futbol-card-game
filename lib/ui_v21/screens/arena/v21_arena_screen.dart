@@ -1,3 +1,6 @@
+import '../../../features/items/cosmetics/equipped_cosmetics.dart';
+import '../../components/v21_cosmetics.dart';
+import '../../../features/match/domain/clash_event.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -272,6 +275,14 @@ class _BodyState extends State<_Body> {
           tutorial: vm.matchState!.isTutorial ? V21TutorialHint(state: vm.matchState!) : null,
           overlays: [
             if (_showOffline && vm.currentClash == null) _Reconnecting(onRetry: () => _retryConnection(vm)),
+            // 068: giyilen maç girişi (yalnız ilk turda, bir kez)
+            if (vm.matchState!.roundNumber == 1 && vm.currentClash == null)
+              Positioned.fill(
+                child: CosmeticEffectOverlay(
+                  key: ValueKey('giris-${vm.matchId}'),
+                  slug: EquippedCosmetics.current?.intro,
+                ),
+              ),
             _ClashLayer(vm: vm),
           ],
         ),
@@ -302,9 +313,12 @@ class _BodyState extends State<_Body> {
                   colors: [Colors.white, Colors.white, Colors.transparent],
                   stops: [0, 0.6, 1],
                 ).createShader(r),
-                child: const V21StadiumSky(),
+                child: V21StadiumSky(theme: EquippedCosmetics.current?.stadium),
               ),
             ),
+            // 068: kendi ekranındaki arena görünümü; içeriğin ARKASINDA
+            if (EquippedCosmetics.current?.arena == 'arena_rainy_night')
+              const Positioned.fill(child: IgnorePointer(child: RainyNightOverlay())),
             LayoutBuilder(
               builder: (context, box) {
                 final sc = V21Scale.forSize(box.biggest);
@@ -388,6 +402,14 @@ class _BodyState extends State<_Body> {
               },
             ),
             if (_showOffline && vm.currentClash == null) _Reconnecting(onRetry: () => _retryConnection(vm)),
+            // 068: giyilen maç girişi (yalnız ilk turda, bir kez)
+            if (vm.matchState!.roundNumber == 1 && vm.currentClash == null)
+              Positioned.fill(
+                child: CosmeticEffectOverlay(
+                  key: ValueKey('giris-${vm.matchId}'),
+                  slug: EquippedCosmetics.current?.intro,
+                ),
+              ),
             _ClashLayer(vm: vm),
           ],
         ),
@@ -561,10 +583,11 @@ class _VsRow extends StatelessWidget {
     Widget myCard;
     String myCaption;
     if (mine != null && !mine.isPass) {
-      myCard = _MoveCard(move: mine, width: w, locked: locked);
+      myCard = _MoveCard(move: mine, width: w, locked: locked, skin: EquippedCosmetics.current?.cardSkin);
       myCaption = locked ? 'SEÇİMİN KİLİTLENDİ'.tr : 'SENİN KARTIN'.tr;
     } else if (selected != null) {
       myCard = V21PlayerCard(
+        skin: EquippedCosmetics.current?.cardSkin,
         name: selected!.fullName,
         artKey: selected!.slug,
         position: selected!.position,
@@ -635,11 +658,13 @@ class _MoveCard extends StatelessWidget {
   final MatchMove move;
   final double width;
   final bool locked;
-  const _MoveCard({required this.move, required this.width, required this.locked});
+  final String? skin;
+  const _MoveCard({required this.move, required this.width, required this.locked, this.skin});
 
   @override
   Widget build(BuildContext context) {
     final card = V21PlayerCard(
+      skin: skin,
       name: move.fullName ?? '',
       artKey: move.slug,
       position: move.position ?? CardPosition.midfielder,
@@ -899,6 +924,7 @@ class _Hand extends StatelessWidget {
                 child: Opacity(
                   opacity: ok ? 1 : 0.4,
                   child: V21PlayerCard(
+                    skin: EquippedCosmetics.current?.cardSkin,
                     name: c.fullName,
                     artKey: c.slug,
                     position: c.position,
@@ -1265,7 +1291,15 @@ class _ClashLayer extends StatelessWidget {
     final e = vm.currentClash;
     if (e == null) return const SizedBox.shrink();
     return Positioned.fill(
-      child: V21ClashScene(key: ValueKey('catisma-${e.roundNumber}'), event: e, onFinished: vm.finishCurrentClash),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          V21ClashScene(key: ValueKey('catisma-${e.roundNumber}'), event: e, onFinished: vm.finishCurrentClash),
+          // 068: turu kazanınca giyilen gol kutlaması (dokunuşu engellemez)
+          if (e.outcome == ClashOutcome.win)
+            CosmeticEffectOverlay(key: ValueKey('gol-${e.roundNumber}'), slug: EquippedCosmetics.current?.goal),
+        ],
+      ),
     );
   }
 }

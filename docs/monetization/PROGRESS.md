@@ -141,13 +141,32 @@ Bağlam yenilenirse buradan devam edilir.
 * Deney raporu: grup başı D1/D7, gelir, karar (`failed_retention_down`;
   kohort < 100 ise `insufficient_data`). İstatistiksel anlamlılık testi yok.
 
+### G4 — Kozmetik genişletmesi (migration 068)
+| Tür | Ekranda | Mağazada |
+|---|---|---|
+| Profil / lig çerçevesi | profil, açık profil (043 lig çerçeveleri artık çiziliyor) | profil çerçevesi evet; lig çerçevesi kupa yolu ödülü |
+| Kart arkası | paket açılışı | evet |
+| Stadyum teması | ana sayfa ve maç göğü (yalnız telefon düzeni) | evet |
+| Arena görünümü (yağmur) | maç ekranı | hayır (sezon ödülü; tekrarı altına döndüğü için satılmaz) |
+| Kart görünümü (zemin) | maç ekranında kendi kartların | hayır (aynı neden) — **kart çerçevesi satışı yok** |
+| Forma | profil avatar renkleri | evet |
+| Gol kutlaması | turu kazanınca | evet |
+| Maç girişi | ilk turda bir kez | evet |
+| Açılış efekti | paket açılışı | evet |
+| Zafer animasyonu | maç sonu | evet (062) |
+
+Her teklif, oyunda kullanılan bileşenle önizlenir. Kozmetikler yalnız kendi
+ekranında görünür (rakip görmez). Güç ve altın değişmez (068 SQL testi).
+Efektler dokunuşu engellemez, kısa sürer, animasyon kapalıyken çizilmez;
+gerçek cihazda performans **ölçülmedi**.
+
 ## Sıradaki
 
 | Adım | Not |
 |---|---|
 | 2d | KVKK metni (avukat), UMP açılışta güncelleme, `PrivacyInfo.xcprivacy`, tam SKAdNetwork listesi |
 | 3b | Gerçek cihazda Google lisans testi / Apple sandbox (hesaplar BLOCKED); hukuk metni onayı (cayma hakkı cümlesi) |
-| 4b | Kart görünümü / arena / forma kozmetiklerinin çizimi oyunda bağlı değil (034'te tanımlı, ekranda yok); bağlanınca mağazaya eklenebilir. 043 lig çerçeveleri de çizilmiyor |
+| 4b | Satılabilir kart çerçevesi / kart görünümü, koleksiyon ve kadro ekranlarında kart görünümü, web düzeninde stadyum teması, cihazda performans ölçümü |
 | 5b | 3 setten sonra çerçeveler tekrar eder (telafi stil puanı); yeni set için kozmetik + istemci paleti gerekir |
 | 6b | Görsel yönetim paneli (bugün API + SQL); ayrı yönetici girişi / iki adımlı doğrulama; deney grubuna göre sunucu kuralı (ör. reklam limiti) |
 | 7 | Tam regresyon, güvenlik incelemesi, yayın belgeleri |
