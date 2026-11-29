@@ -80,6 +80,19 @@ class FakeShopApi extends CosmeticShopApi {
   }
 }
 
+class _EmojiShopApi extends FakeShopApi {
+  @override
+  Future<Map<String, dynamic>> shop() async => {
+    'enabled': true,
+    'gems': 0,
+    'paid_gems': 0,
+    'offers': [
+      for (final (slug, name, owned) in [('captain_cry', 'Kaptan: Gözyaşı', true), ('captain_x', 'Kaptan: Gelecek', false)])
+        {'id': 'offer_$slug', 'item_slug': slug, 'name': name, 'slot': 'emote', 'price_gems': 80, 'owned': owned},
+    ],
+  };
+}
+
 void main() {
   late FakeShopApi api;
   late CosmeticShopController c;
@@ -200,6 +213,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('efekt-goal_flames')), findsNothing);
   });
+  testWidgets('emoji teklifi destesine yönlendirir; çizimi olmayan ürün listelenmez', (tester) async {
+    final emoji = CosmeticShopController(_EmojiShopApi());
+    await emoji.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Scaffold(
+          body: SingleChildScrollView(child: V21CosmeticShopSection(controller: emoji)),
+        ),
+      ),
+    );
+    expect(find.text('Gözyaşı'), findsOneWidget);
+    expect(find.text('Emoji'), findsOneWidget);
+    expect(find.text('DESTE'), findsOneWidget);
+    expect(find.text('GİY'), findsNothing);
+    expect(find.text('Gelecek'), findsNothing, reason: 'uygulamada görseli yok');
+  });
+
   testWidgets('kozmetik bölümü: önizleme açılır, onayla satın alınır', (tester) async {
     await c.load();
     await tester.pumpWidget(

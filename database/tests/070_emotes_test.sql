@@ -170,6 +170,21 @@ BEGIN
     RAISE EXCEPTION '070: baslamamis kampanya listelenmemeli';
   END IF;
 
+  -- ---------- SEZON ODULU OLARAK EMOJI ----------
+  insert into economy_config_versions (kind, version, payload, note)
+  values ('feature_flags', 996, '{"economy_v2_enabled": true}', 'dbtest 070');
+  perform set_config('dbtest.sezon', (_current_season()).id::text, true);
+  update season_tiers set reward = '{"type": "item", "slug": "captain_victory", "qty": 1, "name": "Kaptan: Kupa", "category": "emote"}'
+  where season_id = current_setting('dbtest.sezon')::uuid and track = 'free' and tier = 1;
+  perform dev_season_add_xp(b, 5000);
+  IF _emote_owned(b, 'captain_victory') THEN RAISE EXCEPTION '070: odul alinmadan sahip olunmamali'; END IF;
+  perform claim_season_reward(b, 1, 'free');
+  perform claim_season_reward(b, 1, 'free');
+  IF NOT _emote_owned(b, 'captain_victory') OR _item_qty(b, 'captain_victory') <> 1 THEN
+    RAISE EXCEPTION '070: sezon odulu emoji bir kez verilmeli';
+  END IF;
+  perform set_emote_deck(b, array['captain_victory']);
+
   -- ---------- CERCEVE TOPLU SORGU ----------
   perform grant_item(b, 'frame_neon', 1, 'dbtest', 'x', 'dbtest-070-frame');
   perform equip_cosmetic(b, 'frame_neon');
