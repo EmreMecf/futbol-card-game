@@ -53,6 +53,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Confirm toolchain
         run: |
+          # Imzali isle ayni Xcode: kurulu en yeni Xcode 26
+          XC="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
       - uses: subosito/flutter-action@v2
@@ -133,7 +136,15 @@ jobs:
       - name: Confirm Xcode 26 toolchain
         shell: bash
         run: |
+          # Makinenin VARSAYILAN Xcode'u imaj guncellemesiyle degisebilir
+          # (ornegin Xcode 27 / beta). Kurulu en yeni Xcode 26 acikca secilir.
+          XC="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [[ -z "$XC" ]]; then
+            echo "::error::Makinede Xcode 26 yok. Kurulu olanlar:"; ls -d /Applications/Xcode*.app; exit 1
+          fi
+          sudo xcode-select -s "$XC/Contents/Developer"
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
           xcodebuild -version | grep -Eq '^Xcode 26(\.|$)'
       - uses: subosito/flutter-action@v2
         with:
