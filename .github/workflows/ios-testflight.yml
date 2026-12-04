@@ -100,9 +100,7 @@ jobs:
       APPSTORE_ISSUER_ID: ${{ vars.APPSTORE_ISSUER_ID }}
       APPSTORE_API_KEY_ID: ${{ vars.APPSTORE_API_KEY_ID }}
       # Gizli degerler bilerek IS duzeyinde DEGIL, yalniz onlari kullanan
-      # adimlarda verilir: (1) en az gorunurluk, (2) is duzeyinde buyuk
-      # degerler (16 KB profil) varken `xcodebuild -version` 134 ile
-      # coktu (calisma 47305184481; ayni adim gizli degersiz iste gecti).
+      # adimlarda verilir (en az gorunurluk).
     steps:
       - uses: actions/checkout@v4
       - name: Fail closed when credentials are absent
@@ -147,9 +145,15 @@ jobs:
             echo "::error::Makinede Xcode 26 yok. Kurulu olanlar:"; ls -d /Applications/Xcode*.app; exit 1
           fi
           sudo xcode-select -s "$XC/Contents/Developer"
-          xcodebuild -version
+          # Cikti once degiskene alinir: `xcodebuild -version | grep -q` ile
+          # grep erken kapaninca xcodebuild "Broken pipe" ile coker (134);
+          # zamanlamaya bagli oldugu icin bazen gecip bazen durur.
+          SURUM="$(xcodebuild -version)"
+          printf '%s\n' "$SURUM"
           xcrun --sdk iphoneos --show-sdk-version
-          xcodebuild -version | grep -Eq '^Xcode 26(\.|$)'
+          if ! grep -Eq '^Xcode 26(\.|$)' <<<"$SURUM"; then
+            echo "::error::Xcode 26 secilemedi"; exit 1
+          fi
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -200,8 +204,9 @@ jobs:
             echo "::error::Provisioning profile doesn't match Team ID, Bundle ID, or profile name"
             exit 1
           fi
-          if ! security find-identity -v -p codesigning "$KEYCHAIN_PATH" |
-               grep -Eq '"(Apple|iPhone) Distribution: '; then
+          # Cikti once alinir (boruya `grep -q` erken kapanma yarisi olmasin)
+          KIMLIKLER="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH")"
+          if ! grep -Eq '"(Apple|iPhone) Distribution: ' <<<"$KIMLIKLER"; then
             echo "::error::The .p12 holds no valid Apple Distribution identity (certificate + private key, not expired)"
             exit 1
           fi
@@ -327,7 +332,10 @@ jobs:
           if [[ "$APPLE_SIGN_IN_IOS" == "true" ]]; then
             yetki com.apple.developer.applesignin >/dev/null || hata "Sign in with Apple entitlement missing"
           fi
-          if find "$APP" \( -iname '*.p8' -o -iname '*.p12' -o -iname '*.pem' -o -iname 'key.properties' \) | grep -q .; then
+          # Boru yerine degisken: `find | grep -q .` erken kapaninca pipefail
+          # kosulu yanlis "yok" sonucuna cevirebilirdi
+          ANAHTAR_DOSYALARI="$(find "$APP" \( -iname '*.p8' -o -iname '*.p12' -o -iname '*.pem' -o -iname 'key.properties' \))"
+          if [[ -n "$ANAHTAR_DOSYALARI" ]]; then
             hata "Key material inside the app bundle"
           fi
           echo "IPA verified: $EXPECTED_IOS_BUNDLE_ID $SURUM ($BUILD_NUMBER), $SDK, min iOS $MINOS"
