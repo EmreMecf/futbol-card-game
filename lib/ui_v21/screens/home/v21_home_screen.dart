@@ -247,6 +247,8 @@ class _Header extends StatelessWidget {
     return V21GameHeader(
       scale: k,
       username: user?.username ?? '',
+      // Giyilen profil çerçevesi seviye dairesinin çevresinde
+      userId: user?.id,
       level: hasSeason ? season.tier : null,
       levelProgress: hasSeason ? season.tierProgress.clamp(0.0, 1.0) : null,
       levelMeaning: 'Sezon kademesi'.tr,

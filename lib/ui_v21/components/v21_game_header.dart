@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_metrics.dart';
 import '../foundation/v21_typography.dart';
+import 'v21_framed.dart';
 import 'v21_progress_bar.dart';
 import 'v21_tap.dart';
 import '../../core/l10n/app_language.dart';
@@ -27,6 +28,10 @@ class V21GameHeader extends StatelessWidget {
   final VoidCallback? onProfileTap;
   final double scale;
 
+  /// Oyuncu kimliği verilirse seviye dairesinin çevresine GİYDİĞİ profil
+  /// çerçevesi çizilir (çerçeve yoksa daire aynen kalır)
+  final String? userId;
+
   const V21GameHeader({
     super.key,
     required this.username,
@@ -36,6 +41,7 @@ class V21GameHeader extends StatelessWidget {
     this.trailing = const [],
     this.onProfileTap,
     this.scale = 1,
+    this.userId,
   });
 
   @override
@@ -51,7 +57,11 @@ class V21GameHeader extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            V21LevelBadge(level: level, scale: k),
+            V21Framed(
+              userId: userId,
+              size: V21Metrics.levelBadge * k,
+              child: V21LevelBadge(level: level, scale: k),
+            ),
             SizedBox(width: 10 * k),
             Flexible(
               child: Column(

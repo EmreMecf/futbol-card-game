@@ -6,6 +6,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/items/presentation/viewmodel/items_view_model.dart';
 import '../../components/v21_emotes.dart';
+import '../monetization/v21_cosmetic_shop.dart' show CosmeticOfferArt;
 import '../../ui_v21.dart';
 import '../../../core/l10n/app_language.dart';
 
@@ -193,6 +194,8 @@ class _ItemTile extends StatelessWidget {
                 children: [
                   if (def.category == 'emote')
                     V21EmoteImage(slug: def.slug, size: 112 * k)
+                  else if (_kozmetikOnizleme(def, 112 * k) case final onizleme?)
+                    onizleme
                   else
                     V21ItemArt(
                       category: def.category,
@@ -270,7 +273,8 @@ class _ItemTile extends StatelessWidget {
       title: V21Format.upper(def.name),
       icon: def.category == 'emote'
           ? V21EmoteImage(slug: def.slug, size: 96, animate: true)
-          : V21ItemArt(
+          : _kozmetikOnizleme(def, 120, animate: true) ??
+                V21ItemArt(
               category: def.category,
               slug: def.slug,
               tier: v21ItemTier(def.slug),
@@ -287,3 +291,27 @@ class _ItemTile extends StatelessWidget {
     if (run == true && action != null) await action.$2();
   }
 }
+
+/// Kozmetiğin OYUNDAKİ görünümüyle önizlemesi (mağazadaki bileşen):
+/// çerçeve avatarın çevresinde, kart arkası / kart görünümü gerçek kartta,
+/// stadyum / arena gökyüzünde, forma avatarda, efektler sahnede.
+/// Önizlemesi olmayan yuvalarda (rozet, karakter) null: genel çizim kalır.
+Widget? _kozmetikOnizleme(ItemDefinition def, double boyut, {bool animate = false}) {
+  final yuva = def.cosmeticSlot;
+  if (!def.isCosmetic || yuva == null || !_onizlemeliYuvalar.contains(yuva)) return null;
+  // Geniş (yatay) önizlemeler 1.4 kat enlidir: kutuya sığsın diye küçük;
+  // çerçeve, forma ve kartlar kutuyu doldurur
+  final oran = _genisYuvalar.contains(yuva) ? 0.7 : 0.9;
+  return SizedBox.square(
+    dimension: boyut,
+    child: ClipRect(
+      child: CosmeticOfferArt(slug: def.slug, slot: yuva, size: boyut * oran, animate: animate),
+    ),
+  );
+}
+
+const _genisYuvalar = {'stadium', 'arena', 'goal', 'intro', 'reveal', 'victory'};
+
+const _onizlemeliYuvalar = {
+  'frame', 'card_skin', 'card_back', 'stadium', 'arena', 'kit', 'goal', 'intro', 'reveal', 'victory',
+};

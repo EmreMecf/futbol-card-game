@@ -18,6 +18,7 @@ import 'package:futbol_card/features/progress/presentation/viewmodel/progress_vi
 import 'package:futbol_card/features/sbc/presentation/viewmodel/sbc_list_view_model.dart';
 import 'package:futbol_card/features/settings/presentation/viewmodel/settings_view_model.dart';
 import 'package:futbol_card/ui_v21/screens/inner/v21_inner_screens.dart';
+import 'package:futbol_card/ui_v21/components/v21_cosmetics.dart' show CosmeticFrame;
 import 'package:futbol_card/ui_v21/ui_v21.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
@@ -248,6 +249,19 @@ void main() {
       expect(find.text('GİYİLİ'), findsOneWidget);
       await openDialog(t, find.bySemanticsLabel(RegExp(r'^Sandık anahtarı, 3 adet')));
       expect(find.textContaining('Yuvadaki bir sandığın kilidini'), findsOneWidget);
+      await unmount(t);
+    });
+
+    testWidgets('kozmetik karosu genel simge yerine oyundaki görünümü gösterir', (t) async {
+      await pump(t, const V21InventoryScreen(), const Size(390, 844));
+      await t.scrollUntilVisible(find.text('GİYİLİ'), 200, scrollable: find.byType(Scrollable).first);
+      expect(t.takeException(), isNull);
+      // Çerçeve avatarın çevresinde (CosmeticFrame), forma avatarda
+      expect(find.byType(CosmeticFrame), findsWidgets);
+      expect(find.byType(V21PlayerAvatar), findsWidgets);
+      // Önizlemesi olan kozmetiklerde kategori simgesi (V21ItemArt) yok
+      final art = t.widgetList<V21ItemArt>(find.byType(V21ItemArt));
+      expect(art.where((a) => a.slug == 'frame_season1' || a.slug == 'kit_season1'), isEmpty);
       await unmount(t);
     });
 
