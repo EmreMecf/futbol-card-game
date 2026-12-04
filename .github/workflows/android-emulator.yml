@@ -1,0 +1,94 @@
+# Android açılış testi: staging APK'sı gerçek emülatörlerde açılıyor mu?
+# Telefonda "siyah ekran, sonra kapanma" görüldü; cihaz olmadan nedeni
+# bulmak için APK farklı Android sürümlerinde açılır, çökme satırları
+# herkese açık hata notlarına (annotation) yazılır.
+name: Android - Emulator acilis testi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-emulator.yml'
+      - 'scripts/android-acilis-testi.sh'
+      - 'android/**'
+
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  apk:
+    name: Staging APK derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: .env olustur
+        run: cp .env.example .env
+      - name: Ortak modellerin kodunu uret
+        working-directory: packages/shared_models
+        run: |
+          dart pub get
+          dart run build_runner build --delete-conflicting-outputs
+      # CI'daki "Staging release APK" ile birebir ayni ayarlar
+      - name: Staging release APK
+        run: >-
+          flutter build apk --release
+          --dart-define=API_BASE_URL=https://futbol-card-staging-api-lzq3.onrender.com
+          --dart-define=GOOGLE_WEB_CLIENT_ID=438252320232-herv722ro3g44n91rsjs65j76fhhankb.apps.googleusercontent.com
+          --dart-define=GOOGLE_IOS_CLIENT_ID=438252320232-f8a1sodjhq4lddij8kgnnslpu4a24hvb.apps.googleusercontent.com
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 3
+
+  acilis:
+    name: Acilis API ${{ matrix.api }}
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Android 8, 11, 14, 15
+        api: [26, 30, 34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-apk
+          path: apk
+      - name: KVM (donanim hizlandirma)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulatorde ac
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: ${{ matrix.api >= 34 && 'google_apis' || 'default' }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: CIKTI=acilis-ciktisi bash scripts/android-acilis-testi.sh apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acilis-gunlugu-api-${{ matrix.api }}
+          path: acilis-ciktisi/
+          retention-days: 7
