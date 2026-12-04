@@ -43,6 +43,31 @@
 | Eksi bakiye | Toplam yetmezse ret; ücretsiz ve ücretli defter satırları ayrı | SQL test |
 | Girdi | Teklif kimliği ve anahtar biçim denetimi (`^[a-z0-9_]{3,60}$`), parametreli sorgu | uçtan uca (404) |
 
+## Satın alma sertleştirme (066)
+
+| Tehdit | Önlem | Kanıt |
+|---|---|---|
+| Ödül verilip mağaza onayı kaybolur (3 günde otomatik iade) | Onay işi ödülle aynı işlemde kuyrukta; artan beklemeyle yeniden deneme; 3 gün sonra "dead" + olay | 066 SQL testi, `purchase_hardening_test.dart` |
+| Kaçan iade bildirimi | 6 saatlik mutabakat (Voided Purchases, Apple işlem sorgusu) | sunucu testi |
+| Kısmi iadede fazla/eksik geri alma | Yalnız fark, toplam adet/oran üzerinden; tekrar etkisiz | SQL testi |
+| Onay 400 hatasının yutulması | Mağaza "onaylı/tüketilmiş" demedikçe başarı sayılmaz | sunucu testi |
+| Test sağlayıcının üretimde açılması | Yalnız açık `local`/`staging`; üretimde istenirse sunucu açılmaz | `purchase_hardening_test.dart` |
+| Ücretli elmasın güce dönmesi | `paid_gems` okuyan/harcayan fonksiyon listesi testle sabit; yeni bir fonksiyon eklenirse test kırılır | 066 SQL testi |
+
+**Bilinçli sınırlar**
+
+* Onay kuyruğunda Google satın alma jetonu, iş açıkken **düz metin** durur
+  (onay için gerekli; hizmet hesabı anahtarı olmadan tek başına işe yaramaz);
+  iş bitince silinir.
+* Apple bildirimindeki `signedPayload` imzası (x5c zinciri) **doğrulanmıyor**.
+  Karar yalnız Apple API'sinin kimlik doğrulamalı cevabıyla verilir; sahte
+  bildirim yalnız fazladan sorguya yol açar (hız sınırı var). İmza doğrulama
+  eklenmesi önerilir.
+* `signedTransactionInfo` imzası da doğrulanmıyor (TLS + API kimliği).
+* CONSUMPTION_REQUEST cevaplanmıyor: oyuncu rızası altyapısı yok.
+* Sandbox satın almaları üretimde de elmas verir (App Review gerektirir);
+  `environment` kaydedilir, metriklerde ayrı sayılır.
+
 ## Faz 6 — Yönetim
 
 | Tehdit | Önlem | Kanıt |
@@ -54,8 +79,19 @@
 | Kaba kuvvet / otomasyon | Yönetim uçlarında dakikada 60 istek | `server.dart` |
 | Kişisel verinin süresiz tutulması | Olaylar 180, ham SSV 90, doğrulama olayı 400 gün; mali kayıt silinmez | `purge_monetization_events` |
 
+## Yönetim paneli (069)
+
+Ayrıntı: ADMIN_PANEL.md. Testler: `admin_auth_test.dart` (TOTP vektörleri,
+AES-GCM kurcalama, tek tip hata, çerez bayrakları, CSRF, yeniden doğrulama,
+gerçek para onayı, CSP, innerHTML yok), 069 SQL testi (TOTP tekrarı, kilit,
+oturum ömrü, son owner, enjeksiyon).
+
+Kalan riskler: tek faktör sıfırlama yalnız sunucu komutu; hız sınırı bellekte;
+`ADMIN_SECRET_KEY` sızarsa veritabanı erişimiyle birlikte TOTP anahtarları
+çözülebilir.
+
 ## Açık kalanlar
 
-* Yönetici işlemleri oyuncu oturumuyla yapılıyor; ayrı yönetici girişi ve iki adımlı doğrulama yok. Rol yalnız güvenilir hesaplara verilmeli.
+* (069 ile kapandı) Ayrı yönetici girişi ve iki adımlı doğrulama eklendi.
 * Gerçek mağaza doğrulaması kodda hazır, hesap ve anahtarlar **BLOCKED**; gerçek cihazda sandbox testi yapılmadı.
 * Saklama süreleri (180/90/400 gün) varsayımdır; KVKK aydınlatma metniyle birlikte hukukçu onaylamalı.

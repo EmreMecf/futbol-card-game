@@ -184,7 +184,11 @@ class WebFriends extends StatelessWidget {
                 children: [
                   seed == null
                       ? const SizedBox(width: 84, height: 84, child: Icon(Icons.person_search_rounded, size: 60, color: Color(0xFFD9CCF7)))
-                      : V21PlayerAvatar(seed: seed, size: 84, semanticsLabel: name),
+                      : V21Framed(
+                          userId: seed.startsWith('oyuncu-') ? seed.substring(7) : null,
+                          size: 84,
+                          child: V21PlayerAvatar(seed: seed, size: 84, semanticsLabel: name),
+                        ),
                   const SizedBox(width: 18),
                   Expanded(
                     child: Column(

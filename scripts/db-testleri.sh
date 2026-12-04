@@ -21,6 +21,8 @@ set -euo pipefail
 PSQL="${PSQL:-psql}"
 export PGHOST="${PGHOST:-127.0.0.1}"
 export PGUSER="${PGUSER:-futbol}"
+# Takilan bir test is zaman asimina kadar beklemesin: tek komut en cok 2 dk
+export PGOPTIONS="${PGOPTIONS:--c statement_timeout=120000}"
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
 ONEK="futbol_test_$$"
 
@@ -38,7 +40,8 @@ oyuncular() {
   sql "$1" "insert into users (email, password_hash, username) values
             ('t1@test.local','x','dbtest_1'),('t2@test.local','x','dbtest_2')
             on conflict do nothing;" >/dev/null
-  sql "$1" "select grant_starter_pack(id) from users where username like 'dbtest_%';" >/dev/null
+  # Sabit tohum: baslangic paketleri her calistirmada ayni (tekrar uretilebilir)
+  sql "$1" "select setseed(0.2026); select grant_starter_pack(id) from users where username like 'dbtest_%' order by username;" >/dev/null
 }
 
 echo "== 1) Sifirdan kurulum (${#MIGRATIONLAR[@]} migration, her biri tek islemde)"

@@ -136,9 +136,14 @@ void main() {
       expect(find.text('SEZON YOLU'), findsOneWidget);
       expect(find.text('KADEME 7 / 50'), findsOneWidget);
       expect(find.text('22g 14s'), findsOneWidget, reason: 'endsAt - serverTime');
-      expect(find.text('660 XP sonra kademe 8'), findsOneWidget);
+      expect(find.text('660 XP SONRA KADEME 8'), findsOneWidget);
       expect(find.text('TÜMÜNÜ AL (3)'), findsOneWidget, reason: 'kademe 5-7 alınabilir');
-      expect(find.text('1 maç oyna'), findsOneWidget);
+      expect(find.text('1 MAÇ OYNA'), findsOneWidget);
+      expect(find.text('ÜCRETSİZ'), findsOneWidget);
+      expect(find.text('PREMIUM'), findsOneWidget);
+      expect(find.text('AL'), findsNWidgets(2), reason: 'görünen alınabilir kademeler: ücretsiz 6 ve 7');
+      expect(find.text("PREMIUM'U AÇ"), findsNothing, reason: 'sunucu satmıyorsa düğme yok');
+      expect(find.bySemanticsLabel(RegExp(r'^Premium kademe 6: .*kilitli')), findsOneWidget);
       expect(find.text('ALINDI'), findsWidgets, reason: 'tamamlanan görev');
       expect(find.text('+200 XP'), findsOneWidget);
       final nav = t.widget<V21BottomNavigation>(find.byType(V21BottomNavigation));
@@ -167,6 +172,26 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(season.alinan, contains('free:6'));
+      await unmount(t);
+    });
+
+    testWidgets('AL düğmesi o kademenin ücretsiz ödülünü alır', (t) async {
+      await pump(t, const V21SeasonScreen(), const Size(390, 844));
+      await t.tap(find.byKey(const Key('al-free-6')));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(season.alinan, ['free:6']);
+      expect(find.text('KADEME 6'), findsNothing, reason: 'pencere açılmadan alınır');
+      await unmount(t);
+    });
+
+    testWidgets('görev sekmeleri dönemi değiştirir', (t) async {
+      await pump(t, const V21SeasonScreen(), const Size(390, 844));
+      expect(find.text('25 MAÇ OYNA'), findsNothing);
+      await t.tap(find.byKey(const Key('gorev-sekme-weekly')));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('25 MAÇ OYNA'), findsOneWidget);
+      expect(find.text('1 MAÇ OYNA'), findsNothing);
       await unmount(t);
     });
 

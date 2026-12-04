@@ -102,16 +102,88 @@ Bağlam yenilenirse buradan devam edilir.
 * Sunucu: `server/lib/monetization/admin_routes.dart`
   (`/api/admin/monetization/*`, dakikada 60 istek).
 
+## Sertleştirme turu (Kasım 2026)
+
+### G1 — Reklam (migration 065)
+* Ödül altından **stil puanına** (`users.style_points`, `style_ledger`);
+  yalnız `price_style` tanımlı kozmetikte harcanır (`buy_cosmetic_with_style`).
+* Maç sonu isteğe bağlı teklif arayüzü (`V21PostMatchAdOffer`; bayrak kapalı).
+* Maç koruması iki tarafta: sunucu oturum açarken ve "shown" anında; istemci
+  `ActiveMatchGuard` + ön plan denetimi. Sunucudan izin gelmeden reklam açılmaz.
+* Yaşam döngüsü: yükleme ve gösterim zaman aşımı, geç gelen reklamın yok
+  edilmesi, ekran kapanınca rezervasyonun bırakılması.
+* Ayarlar > Gizlilik: kişiselleştirilmiş reklam rızası (varsayılan kapalı),
+  UMP gizlilik seçenekleri düğmesi. Ayrıntı: PRIVACY_AND_CONSENT.md.
+* iOS: SKAdNetwork (Google), ATT istenmiyor.
+
+### G2 — Satın alma sertleştirme (migration 066)
+* Adet (coklu/kısmi), onay kuyruğu (`purchase_store_jobs`, ödülle aynı
+  işlemde), `PurchaseWorker` (dakikada onay yeniden deneme, 6 saatte
+  mutabakat), kısmi iade, iadenin geri alınması, bekleyen iptali.
+* RTDN: satın alma (sunucuda ödül), iptal, tam/adet bazlı iade, paket adı
+  denetimi. Apple: REFUND, REVOKE, REFUND_REVERSED, ONE_TIME_CHARGE,
+  CONSUMPTION_REQUEST (kayıt), oransal iade, yeni API adresleri, tür denetimi.
+* Onayda 400 artık körlemesine başarı sayılmıyor.
+* Test sağlayıcı yalnız `DEPLOY_STAGE=local|staging` açıkça yazılırsa;
+  aksi hâlde istenirse üretimde sunucu açılmaz.
+* Android tüketme sırası hatası 4b14372'de (ayrı commit) düzeltilmişti.
+
+### G5 + G6 — Sezon ve deney/analitik (migration 067)
+* Pas çerçeveleri sezona göre döner (3 set) ya da sezona özel tanımlanır;
+  yalnız yeni sezon tablosuna uygulanır. Sahip olunan kozmetik yerine 100
+  stil puanı (iade/geri alma dahil). Sezon sonu, geç alım, kapanmış sezonun
+  iadesi testli.
+* Deney parametresi `daily_rewarded_ad_limit` (0–3); etkin limit
+  min(deney, genel ayar, 3); geç gelen SSV de aynı limitle.
+* `admin_analytics`: D1/D7/D30, DAU, ARPDAU/ARPPU/dönüşüm (para birimi
+  başına, tahmini), istemci doluluk oranı, ücretli/ücretsiz ilerleme ve
+  galibiyet oranı. eCPM ve reklam geliri **null** (veri kaynağı yok).
+* Deney raporu: grup başı D1/D7, gelir, karar (`failed_retention_down`;
+  kohort < 100 ise `insufficient_data`). İstatistiksel anlamlılık testi yok.
+
+### G4 — Kozmetik genişletmesi (migration 068)
+| Tür | Ekranda | Mağazada |
+|---|---|---|
+| Profil / lig çerçevesi | profil, açık profil (043 lig çerçeveleri artık çiziliyor) | profil çerçevesi evet; lig çerçevesi kupa yolu ödülü |
+| Kart arkası | paket açılışı | evet |
+| Stadyum teması | ana sayfa ve maç göğü (yalnız telefon düzeni) | evet |
+| Arena görünümü (yağmur) | maç ekranı | hayır (sezon ödülü; tekrarı altına döndüğü için satılmaz) |
+| Kart görünümü (zemin) | maç ekranında kendi kartların | hayır (aynı neden) — **kart çerçevesi satışı yok** |
+| Forma | profil avatar renkleri | evet |
+| Gol kutlaması | turu kazanınca | evet |
+| Maç girişi | ilk turda bir kez | evet |
+| Açılış efekti | paket açılışı | evet |
+| Zafer animasyonu | maç sonu | evet (062) |
+
+Her teklif, oyunda kullanılan bileşenle önizlenir. Kozmetikler yalnız kendi
+ekranında görünür (rakip görmez). Güç ve altın değişmez (068 SQL testi).
+Efektler dokunuşu engellemez, kısa sürer, animasyon kapalıyken çizilmez;
+gerçek cihazda performans **ölçülmedi**.
+
+### G3 — Yönetim paneli (migration 069)
+* `/admin`: 16 sayfa, filtre/sayfalama, grafik, CSV, koyu tema, mobil.
+* Ayrı yönetici girişi (parola + TOTP), çerez oturumu, CSRF, kilit, kritik
+  işlemde yeniden doğrulama, gerçek para için onay ifadesi; hesap yalnız
+  `bin/admin_setup.dart` ile. `/api/admin/monetization` artık oyuncu jetonu
+  kabul etmez. Ayrıntı: ADMIN_PANEL.md.
+
+### G7–G9 — CI, regresyon, yayın hazırlığı
+* CI'daki kalıcı kırık: tarayıcı testi İngilizce açılıyordu (düzeltildi,
+  **push sonrası doğrulanacak**). Android lint yalnız webview eklentisinde
+  kapalı (**CI'da doğrulanacak**).
+* Eşzamanlılık betiği CI'ya eklendi. Rehber:
+  STAGING_AND_RELEASE_SETUP.md. Teslim matrisi: ACCEPTANCE_MATRIX.md.
+* **Yayın engeli:** hesap silme yok.
+
 ## Sıradaki
 
 | Adım | Not |
 |---|---|
-| 2d | Ayarlar > "Gizlilik seçenekleri" düğmesi (UMP `privacyOptionsRequired`), KVKK rıza ekranı (metin insan onayı), iOS ATT kararı |
-| 2e | Maç sonu teklifi arayüzü (`post_match`, sunucu hazır, arayüz yok; bayrak kapalı) |
+| 2d | KVKK metni (avukat), UMP açılışta güncelleme, `PrivacyInfo.xcprivacy`, tam SKAdNetwork listesi |
 | 3b | Gerçek cihazda Google lisans testi / Apple sandbox (hesaplar BLOCKED); hukuk metni onayı (cayma hakkı cümlesi) |
-| 4b | Kart görünümü / arena / forma kozmetiklerinin çizimi oyunda bağlı değil (034'te tanımlı, ekranda yok); bağlanınca mağazaya eklenebilir. 043 lig çerçeveleri de çizilmiyor |
-| 5b | Her yeni sezon için yeni pas kozmetikleri (sürüm 3+): aynı çerçeve ikinci sezonda tekrar gelirse telafisi 0 olduğu için boş ödül olur |
-| 6b | Görsel yönetim paneli (bugün API + SQL); ayrı yönetici girişi / iki adımlı doğrulama; deney grubuna göre sunucu kuralı (ör. reklam limiti) |
+| 4b | Satılabilir kart çerçevesi / kart görünümü, koleksiyon ve kadro ekranlarında kart görünümü, web düzeninde stadyum teması, cihazda performans ölçümü |
+| 5b | 3 setten sonra çerçeveler tekrar eder (telafi stil puanı); yeni set için kozmetik + istemci paleti gerekir |
+| 6b | Panelden ürün/teklif oluşturma, mağaza gelir raporu entegrasyonu, panel tarayıcı testi |
 | 7 | Tam regresyon, güvenlik incelemesi, yayın belgeleri |
 
 ## BLOCKED (insan / hesap)

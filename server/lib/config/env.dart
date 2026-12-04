@@ -90,10 +90,15 @@ class Env {
   /// değer ayırır. Tanımsızsa "production" sayılır (fail-closed).
   static String get deployStage => str('DEPLOY_STAGE', isProduction ? 'production' : 'local');
 
-  /// Test sağlayıcıları (SSV benzetimi, ileride sandbox satın alma).
-  /// ÜRETİMDE HİÇBİR KOŞULDA AÇILMAZ: DEPLOY_STAGE=production iken false.
-  static bool get monetizationTestProviders =>
-      deployStage != 'production' && str('MONETIZATION_TEST_PROVIDERS', 'false') == 'true';
+  /// Test sağlayıcıları (SSV benzetimi, test satın alma).
+  /// ÜRETİMDE HİÇBİR KOŞULDA AÇILMAZ: yalnız DEPLOY_STAGE AÇIKÇA "local" ya
+  /// da "staging" yazılmışsa. Tanımsız, yanlış yazılmış ya da "production"
+  /// aşamada false (ENVIRONMENT unutulsa da).
+  static bool get monetizationTestProviders => testProvidersAllowed(
+      str('DEPLOY_STAGE', ''), str('MONETIZATION_TEST_PROVIDERS', 'false'));
+
+  static bool testProvidersAllowed(String stage, String flag) =>
+      const {'local', 'staging'}.contains(stage) && flag == 'true';
 
   // ---- SATIN ALMA (061). Değerler GİZLİ: depoya değil Render ortamına ----
   static String get googlePlayPackageName => str('GOOGLE_PLAY_PACKAGE_NAME', 'com.futbolcard.futbol_card');
@@ -106,6 +111,10 @@ class Env {
   static String get appleIapIssuerId => str('APPLE_IAP_ISSUER_ID', '');
   /// .p8 içeriği; ortamda "\n" ile tek satır verilebilir
   static String get appleIapPrivateKey => str('APPLE_IAP_PRIVATE_KEY', '').replaceAll(r'\n', '\n');
+
+  /// Yönetim paneli anahtarı (base64, 32 bayt): TOTP anahtarlarını şifreler.
+  /// Boşsa panel kapalıdır. GİZLİ: depoya girmez.
+  static String get adminSecretKey => str('ADMIN_SECRET_KEY', '');
 
   /// AdMob SSV açık anahtar adresi (varsayılan Google'ın resmi adresi)
   static String get admobSsvKeysUrl =>
@@ -147,6 +156,12 @@ class Env {
       sorunlar.add('DB_PASSWORD ayarlanmamis.');
     } else if (sifre == devDbPassword) {
       sorunlar.add('DB_PASSWORD gelistirme varsayilani; depoda herkese acik.');
+    }
+
+    // Test sağlayıcısı üretim aşamasında istenmişse sunucu AÇILMAZ
+    final asama = oku('DEPLOY_STAGE') ?? 'production';
+    if (oku('MONETIZATION_TEST_PROVIDERS') == 'true' && !testProvidersAllowed(asama, 'true')) {
+      sorunlar.add('MONETIZATION_TEST_PROVIDERS yalniz DEPLOY_STAGE=local|staging ile acilabilir.');
     }
 
     return sorunlar;

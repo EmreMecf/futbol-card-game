@@ -4,7 +4,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../auth/auth_middleware.dart';
-import '../db/database.dart';
+import 'purchase_events.dart' show SqlCall;
 import '../utils/api_response.dart';
 import '../utils/row_mappers.dart';
 import '../utils/rule_errors.dart';
@@ -30,7 +30,9 @@ String _kontrol(String v, String kod) {
   return v;
 }
 
-/// 064 — MONETİZASYON YÖNETİMİ (oturum + veritabanında rol gerekli).
+/// 064/069 — MONETİZASYON YÖNETİMİ (ayrı yönetici oturumu + veritabanında rol).
+/// Değiştiren istekler son 5 dakikada yeniden doğrulama ister (acil kapatma
+/// hariç); gerçek para açan istekler ayrıca onay ifadesi ister.
 ///
 /// Roller (`admin_users`, yalnız veritabanından verilir):
 ///   viewer: okuma · operator: ayar, teklif, acil kapatma, deney ·
@@ -42,17 +44,18 @@ String _kontrol(String v, String kod) {
 ///   POST `/api/admin/monetization/kill-switch`       `{reason}`
 ///   POST `/api/admin/monetization/products/<id>`     `{status, reason}`
 ///   POST `/api/admin/monetization/offers/<id>`       `{patch, reason}`
+///   GET/POST `/api/admin/monetization/emotes`         emoji ayarları `{patch, reason}`
 ///   POST `/api/admin/monetization/experiments`       `{key, description, variants, reason}`
 ///   POST `/api/admin/monetization/experiments/<key>` `{status, reason}`
 ///   GET  `/api/admin/monetization/experiments/<key>`  rapor
 ///
 /// Her değişiklik değiştirilemez denetim kaydına (gerekçeyle) yazılır.
 /// Rol denetimi SQL'de: sunucu yalnız taşır.
-Router monetizationAdminRoutes(Database db) {
+Router monetizationAdminRoutes(SqlCall sql) {
   final router = Router();
 
-  Future<Response> cagir(String sql, Map<String, Object?> params) =>
-      _yetkili(() async => jsonOk(RowMappers.asMap(await db.scalar(sql, params: params))));
+  Future<Response> cagir(String metin, Map<String, dynamic> params) =>
+      _yetkili(() async => jsonOk(RowMappers.asMap(await sql(metin, params: params))));
 
   router.get('/overview', (Request r) {
     final u = requireUserId(r);
@@ -65,10 +68,21 @@ Router monetizationAdminRoutes(Database db) {
     return cagir('select admin_monetization_metrics(@u::uuid, @d)', {'u': u, 'd': gun});
   });
 
+  // 067: elde tutma, ARPDAU/ARPPU, dönüşüm, reklam doluluk, segmentler.
+  // Veritabanında olmayan metrik (eCPM, reklam geliri) null döner.
+  router.get('/analytics', (Request r) {
+    final u = requireUserId(r);
+    final gun = int.tryParse(r.url.queryParameters['days'] ?? '') ?? 30;
+    return cagir('select admin_analytics(@u::uuid, @d)', {'u': u, 'd': gun});
+  });
+
   router.post('/config', (Request r) async {
     final u = requireUserId(r);
     final g = await readJsonBody(r);
-    if (g['patch'] is! Map) throw const ApiException('patch nesne olmali.', status: 400, code: 'invalid_config');
+    final yama = g['patch'];
+    if (yama is! Map) throw const ApiException('patch nesne olmali.', status: 400, code: 'invalid_config');
+    // Gerçek para açmak: owner (SQL denetler) VE açık onay ifadesi
+    if (opensRealMoney(yama)) _paraOnayi(g);
     return cagir('select admin_set_monetization_config(@u::uuid, @p::jsonb, @g)', {
       'u': u,
       'p': jsonEncode(g['patch']),
@@ -85,6 +99,7 @@ Router monetizationAdminRoutes(Database db) {
   router.post('/products/<id>', (Request r, String id) async {
     final u = requireUserId(r);
     final g = await readJsonBody(r);
+    if (g['status'] == 'active') _paraOnayi(g);
     return cagir('select admin_set_product_status(@u::uuid, @i, @s, @g)', {
       'u': u,
       'i': _kontrol(id, 'product_not_found'),
@@ -100,6 +115,86 @@ Router monetizationAdminRoutes(Database db) {
     return cagir('select admin_update_cosmetic_offer(@u::uuid, @i, @p::jsonb, @g)', {
       'u': u,
       'i': _kontrol(id, 'offer_not_found'),
+      'p': jsonEncode(g['patch']),
+      'g': _gerekce(g),
+    });
+  });
+
+  // 074: kozmetik kataloğu, ürün/teklif oluşturma, sezon ödülü atama.
+  // Bütün denetimler SQL'de (paketli görsel, sürüm, başlamamış sezon).
+  router.get('/catalog', (Request r) {
+    final u = requireUserId(r);
+    return cagir('select admin_cosmetic_catalog(@u::uuid)', {'u': u});
+  });
+
+  router.post('/catalog', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return cagir('select admin_create_cosmetic(@u::uuid, @s, @n, @d, @r, @g)', {
+      'u': u,
+      's': _kontrol((g['slug'] ?? '').toString(), 'asset_missing'),
+      'n': (g['name'] ?? '').toString(),
+      'd': (g['description'] ?? '').toString(),
+      'r': (g['rarity'] ?? '').toString(),
+      'g': _gerekce(g),
+    });
+  });
+
+  router.post('/catalog/<slug>', (Request r, String slug) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    if (g['patch'] is! Map) throw const ApiException('patch nesne olmali.', status: 400, code: 'invalid_item');
+    return cagir('select admin_update_cosmetic(@u::uuid, @s, @p::jsonb, @g)', {
+      'u': u,
+      's': _kontrol(slug, 'item_not_found'),
+      'p': jsonEncode(g['patch']),
+      'g': _gerekce(g),
+    });
+  });
+
+  router.post('/offer-create', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    final fiyat = g['price_gems'];
+    if (fiyat is! int) throw const ApiException('price_gems sayi olmali.', status: 400, code: 'invalid_offer');
+    return cagir('select admin_create_cosmetic_offer(@u::uuid, @o, @s, @f, @g)', {
+      'u': u,
+      'o': (g['offer'] ?? '').toString(),
+      's': (g['slug'] ?? '').toString(),
+      'f': fiyat,
+      'g': _gerekce(g),
+    });
+  });
+
+  router.post('/season-rewards', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    final sezon = g['season_number'], kademe = g['tier'];
+    if (sezon is! int || kademe is! int) {
+      throw const ApiException('Sezon ve kademe sayi olmali.', status: 400, code: 'invalid_item');
+    }
+    final slug = (g['slug'] ?? '').toString();
+    return cagir('select admin_set_season_reward(@u::uuid, @s, @t, nullif(@i, \'\'), @g)', {
+      'u': u,
+      's': sezon,
+      't': kademe,
+      'i': slug,
+      'g': _gerekce(g),
+    });
+  });
+
+  // 070: maç içi emoji ayarları (açık/kapalı, deste, bekleme, sınır, süre)
+  router.get('/emotes', (Request r) {
+    final u = requireUserId(r);
+    return cagir('select admin_emote_settings(@u::uuid)', {'u': u});
+  });
+
+  router.post('/emotes', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    if (g['patch'] is! Map) throw const ApiException('patch nesne olmali.', status: 400, code: 'invalid_config');
+    return cagir('select admin_set_emote_settings(@u::uuid, @p::jsonb, @g)', {
+      'u': u,
       'p': jsonEncode(g['patch']),
       'g': _gerekce(g),
     });
@@ -136,5 +231,62 @@ Router monetizationAdminRoutes(Database db) {
     return cagir('select admin_experiment_report(@u::uuid, @k)', {'u': u, 'k': _kontrol(key, 'experiment_not_found')});
   });
 
+  // 069: sayfalı, filtreli listeler (yetki SQL'de: yönetici listesi owner)
+  router.get('/list/<resource>', (Request r, String resource) {
+    final u = requireUserId(r);
+    final q = r.url.queryParameters;
+    return cagir('select admin_list(@u::uuid, @k, @f::jsonb, @p, @s)', {
+      'u': u,
+      'k': _kontrol(resource, 'invalid_resource'),
+      'f': jsonEncode({
+        for (final a in const ['q', 'status'])
+          if ((q[a] ?? '').isNotEmpty) a: q[a]!.length > 100 ? q[a]!.substring(0, 100) : q[a],
+        if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(q['from'] ?? '')) 'from': q['from'],
+      }),
+      'p': (int.tryParse(q['page'] ?? '') ?? 1).clamp(1, 100000),
+      's': (int.tryParse(q['size'] ?? '') ?? 25).clamp(1, 500),
+    });
+  });
+
+  router.post('/roles', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return _yetkili(() async {
+      return jsonOk(RowMappers.asMap(await sql('select admin_set_role(@u::uuid, @l, @r, @g)', params: {
+        'u': u,
+        'l': (g['login'] ?? '').toString(),
+        'r': g['role']?.toString(),
+        'g': _gerekce(g),
+      })));
+    });
+  });
+
+  router.post('/unlock', (Request r) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return _yetkili(() async {
+      await sql('select admin_unlock(@u::uuid, @l, @g)',
+          params: {'u': u, 'l': (g['login'] ?? '').toString(), 'g': _gerekce(g)});
+      return jsonOk({'ok': true});
+    });
+  });
+
   return router;
+}
+
+/// Gerçek para açan işlemlerde kullanıcının yazdığı açık onay
+const realMoneyPhrase = 'GERCEK PARA AC';
+
+bool opensRealMoney(Map<dynamic, dynamic> patch) => const [
+      'iap_enabled',
+      'gem_packs_enabled',
+      'starter_pack_enabled',
+      'premium_season_pass_enabled'
+    ].any((k) => patch[k] == true);
+
+void _paraOnayi(Map<String, dynamic> g) {
+  if (g['confirm'] != realMoneyPhrase) {
+    throw const ApiException('Gercek parayi acmak icin onay ifadesi gerekli: $realMoneyPhrase',
+        status: 400, code: 'money_confirmation_required');
+  }
 }

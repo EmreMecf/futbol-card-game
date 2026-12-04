@@ -36,6 +36,7 @@ class FakeShopApi extends CosmeticShopApi {
     'enabled': enabled,
     'gems': gems,
     'paid_gems': paidGems,
+    'style_points': style,
     'offers': [
       for (final (id, slug, name, slot, price, featured) in _teklifler)
         {
@@ -45,6 +46,7 @@ class FakeShopApi extends CosmeticShopApi {
           'description': 'açıklama',
           'slot': slot,
           'price_gems': price,
+          'price_style': id == 'offer_frame_neon' ? 100 : null,
           'featured': featured,
           'owned': owned.contains(slug),
           'equipped': false,
@@ -52,21 +54,43 @@ class FakeShopApi extends CosmeticShopApi {
     ],
   };
 
+  final currencies = <String>[];
+  int style = 0;
+
   @override
-  Future<Map<String, dynamic>> buy(String offerId, String requestKey) async {
+  Future<Map<String, dynamic>> buy(String offerId, String requestKey, {String currency = 'gems'}) async {
     keys.add(requestKey);
+    currencies.add(currency);
     final e = nextError;
     if (e != null) {
       nextError = null;
       throw e;
     }
     final t = _teklifler.firstWhere((x) => x.$1 == offerId);
+    if (currency == 'style') {
+      style -= 100;
+      owned.add(t.$2);
+      return {'item_slug': t.$2, 'style_points': style};
+    }
     final free = gems < t.$5 ? gems : t.$5;
     gems -= free;
     paidGems -= t.$5 - free;
     owned.add(t.$2);
     return {'item_slug': t.$2, 'gems': gems, 'paid_gems': paidGems};
   }
+}
+
+class _EmojiShopApi extends FakeShopApi {
+  @override
+  Future<Map<String, dynamic>> shop() async => {
+    'enabled': true,
+    'gems': 0,
+    'paid_gems': 0,
+    'offers': [
+      for (final (slug, name, owned) in [('captain_cry', 'Kaptan: Gözyaşı', true), ('captain_x', 'Kaptan: Gelecek', false)])
+        {'id': 'offer_$slug', 'item_slug': slug, 'name': name, 'slot': 'emote', 'price_gems': 80, 'owned': owned},
+    ],
+  };
 }
 
 void main() {
@@ -122,18 +146,90 @@ void main() {
     expect(api.keys[0], isNot(api.keys[1]));
   });
 
+  test('stil puanıyla alım: yalnız stil fiyatı olan teklif, elmas değişmez', () async {
+    api.style = 120;
+    await c.load();
+    expect(c.canAffordStyle(c.offers.first), isTrue);
+    expect(c.canAffordStyle(c.offers.last), isFalse);
+    expect(await c.buy(c.offers.last, withStyle: true), isFalse);
+    expect(await c.buy(c.offers.first, withStyle: true), isTrue);
+    expect(api.currencies, ['style']);
+    expect(c.stylePoints, 20);
+    expect(c.totalGems, 150);
+  });
+
   test('sunucunun sattığı her kozmetik istemcide çizilebiliyor (görünmeyen ürün satılmaz)', () {
-    // 062 mağaza + 063 premium sezon yolu (satılan ürünlerin içeriği)
+    // Mağaza, premium sezon yolu ve kupa yolu: sunucudaki her kozmetik satırı
     final sql = [
+      'database/migrations/043_trophy_road.sql',
       'database/migrations/062_cosmetic_shop.sql',
       'database/migrations/063_power_free_season_pass.sql',
+      'database/migrations/067_season_rotation_experiments_analytics.sql',
+      'database/migrations/068_cosmetic_expansion.sql',
+      'database/migrations/071_ice_card_back.sql',
     ].map((p) => File(p).readAsStringSync()).join('\n');
-    final kozmetikler = RegExp(r"\('((?:frame|victory)_[a-z0-9_]+)', 'cosmetic'").allMatches(sql).map((m) => m[1]!);
-    expect(kozmetikler, isNotEmpty);
-    for (final slug in kozmetikler) {
-      final cizilir = slug.startsWith('frame_') ? cosmeticFramePalette(slug) != null : cosmeticVictoryDrawable(slug);
-      expect(cizilir, isTrue, reason: '$slug istemcide çizilmiyor');
+    // (slug, 'cosmetic', kategori, ad, açıklama, null, null, yuva, ...
+    final satirlar = RegExp(r"\('([a-z0-9_]+)',\s*'cosmetic'[\s\S]*?null,\s*null,\s*'([a-z_]+)'").allMatches(sql);
+    expect(satirlar.length, greaterThanOrEqualTo(22));
+    for (final m in satirlar) {
+      expect(cosmeticDrawable(m[2]!, m[1]!), isTrue, reason: '${m[1]} (${m[2]}) istemcide çizilmiyor');
     }
+    expect(cosmeticDrawable('goal', 'bilinmeyen'), isFalse);
+  });
+
+  testWidgets('her yuvanın önizlemesi kendi bileşeniyle çizilir', (tester) async {
+    for (final (slot, slug) in const [
+      ('frame', 'frame_neon'),
+      ('victory', 'victory_star_rain'),
+      ('card_skin', 'card_skin_night'),
+      ('card_back', 'card_back_nebula'),
+      ('stadium', 'stadium_sunset'),
+      ('arena', 'arena_rainy_night'),
+      ('kit', 'kit_royal'),
+      ('goal', 'goal_flames'),
+      ('intro', 'intro_lightning'),
+      ('reveal', 'reveal_shockwave'),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 260,
+                height: 150,
+                child: CosmeticOfferArt(key: ValueKey(slug), slug: slug, slot: slot, size: 150, animate: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull, reason: slug);
+      if (const {'goal', 'intro', 'reveal'}.contains(slot)) {
+        expect(find.byKey(Key('efekt-$slug')), findsOneWidget, reason: slug);
+      }
+    }
+    // Efekt dokunuşu engellemez ve maç bilgisini kalıcı örtmez: biter
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: CosmeticEffectOverlay(slug: 'goal_flames'))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('efekt-goal_flames')), findsNothing);
+  });
+  testWidgets('emoji teklifi destesine yönlendirir; çizimi olmayan ürün listelenmez', (tester) async {
+    final emoji = CosmeticShopController(_EmojiShopApi());
+    await emoji.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Scaffold(
+          body: SingleChildScrollView(child: V21CosmeticShopSection(controller: emoji)),
+        ),
+      ),
+    );
+    expect(find.text('Gözyaşı'), findsOneWidget);
+    expect(find.text('Emoji'), findsOneWidget);
+    expect(find.text('DESTE'), findsOneWidget);
+    expect(find.text('GİY'), findsNothing);
+    expect(find.text('Gelecek'), findsNothing, reason: 'uygulamada görseli yok');
   });
 
   testWidgets('kozmetik bölümü: önizleme açılır, onayla satın alınır', (tester) async {

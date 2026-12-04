@@ -118,7 +118,7 @@ void main() {
     setUp(() => host = {});
 
     test('üretimde yoksa sandbox: ortam, fiyat mikro birim', () async {
-      host['api.storekit-sandbox.itunes.apple.com'] = (200, jsonEncode({'signedTransactionInfo': jws(islem())}));
+      host['api.storekit-sandbox.apple.com'] = (200, jsonEncode({'signedTransactionInfo': jws(islem())}));
       final r = await v().verify(claim());
       expect(r.environment, 'sandbox');
       expect(r.storeTransactionId, '2000001');
@@ -128,7 +128,7 @@ void main() {
 
     test('yanlış uygulama / ürün / hesap / geri alınmış reddedilir', () async {
       Future<String> kod(Map<String, dynamic> ek) async {
-        host['api.storekit.itunes.apple.com'] = (200, jsonEncode({'signedTransactionInfo': jws(islem(ek))}));
+        host['api.storekit.apple.com'] = (200, jsonEncode({'signedTransactionInfo': jws(islem(ek))}));
         try {
           await v().verify(claim());
           return 'ok';
@@ -153,10 +153,10 @@ void main() {
     });
 
     test('iade durumu Apple\'dan yeniden sorgulanır', () async {
-      host['api.storekit.itunes.apple.com'] =
+      host['api.storekit.apple.com'] =
           (200, jsonEncode({'signedTransactionInfo': jws(islem({'revocationDate': 1, 'revocationReason': 1}))}));
       expect(await v().refundStatus('2000001'), 'refunded');
-      host['api.storekit.itunes.apple.com'] = (200, jsonEncode({'signedTransactionInfo': jws(islem())}));
+      host['api.storekit.apple.com'] = (200, jsonEncode({'signedTransactionInfo': jws(islem())}));
       expect(await v().refundStatus('2000001'), isNull);
     });
 

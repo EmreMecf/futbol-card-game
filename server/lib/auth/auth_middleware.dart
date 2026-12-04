@@ -2,6 +2,7 @@ import 'package:shelf/shelf.dart';
 
 import '../utils/api_response.dart';
 import 'jwt_service.dart';
+import 'revoked_accounts.dart';
 
 /// Istek baglaminda kullanici kimliginin saklandigi anahtar
 const String kUserIdKey = 'userId';
@@ -20,7 +21,7 @@ String requireUserId(Request request) {
 }
 
 /// Korumali uc noktalar icin: gecerli bir access token zorunlu kilar.
-Middleware requireAuth(JwtService jwt) {
+Middleware requireAuth(JwtService jwt, {RevokedAccounts? revoked}) {
   return (Handler innerHandler) {
     return (Request request) async {
       final header = request.headers['authorization'];
@@ -36,7 +37,8 @@ Middleware requireAuth(JwtService jwt) {
       final token = header.substring(7).trim();
       final userId = jwt.verifyAccessToken(token);
 
-      if (userId == null) {
+      // 072: silinen hesabın elde kalan jetonu geçmez
+      if (userId == null || (revoked?.isRevoked(userId) ?? false)) {
         return jsonError(
           'Oturumunuzun suresi doldu. Lutfen tekrar giris yapin.',
           status: 401,

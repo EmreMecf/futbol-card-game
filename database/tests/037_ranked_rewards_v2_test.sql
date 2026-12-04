@@ -187,11 +187,22 @@ begin
 
   -- ================== 4) MMR / ALTIN / ISTATISTIK surum 2 ile AYNI; koruma artmaz ==================
   -- (degerler son denemeden HEMEN once mac_oncesi'nde: kisa maclar karismaz)
-  loop
-    v_mac := pg_temp.tam_mac(a, b);
+  v_mac := pg_temp.tam_mac(a, b);
+  select * into m from matches where id = v_mac;
+  if m.is_draw then
+    -- Oynatici hep ayni karti sectigi icin bazi destelerde HER mac ayni
+    -- sekilde berabere biter: "beraberlik cikmayana kadar dene" sonsuz
+    -- dongudur (GitHub Actions 46296911407, 15 dk zaman asimi). 5. turda
+    -- teslim: ayni bitis yolu (_finish_match), 4+ turlu, kazanani belli.
+    delete from mac_oncesi;
+    insert into mac_oncesi select id, coins, mmr, protection_slots, wins from users where id in (a, b);
+    v_mac := pg_temp.mac(a, b);
+    perform pg_temp.oyna(v_mac, 5);
     select * into m from matches where id = v_mac;
-    exit when not m.is_draw;
-  end loop;
+  end if;
+  perform pg_temp.beklenen('surum 3: kazanani belli mac', m.is_draw, false);
+  perform pg_temp.beklenen('surum 3: mac en az 4 tur',
+    (select count(*) >= 4 from match_rounds where match_id = v_mac), true);
   kazanan := m.winner_id; kaybeden := m.loser_id;
   perform pg_temp.beklenen('surum 3: kazanan +25 MMR', (select mmr from users where id = kazanan),
     (select mmr from mac_oncesi where user_id = kazanan) + 25);

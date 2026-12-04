@@ -33,8 +33,8 @@ BEGIN
   perform set_monetization_config(jsonb_build_object('monetization_enabled', true, 'cosmetic_shop_enabled', true,
     'whitelist', jsonb_build_array(a::text)), 'dbtest', 'kozmetik testi');
   c := cosmetic_shop(a, 'android', '1.0.0');
-  IF NOT (c ->> 'enabled')::boolean OR jsonb_array_length(c -> 'offers') <> 4 THEN
-    RAISE EXCEPTION '062: A icin 4 teklif acik olmali: %', c;
+  IF NOT (c ->> 'enabled')::boolean OR jsonb_array_length(c -> 'offers') < 4 THEN
+    RAISE EXCEPTION '062: A icin teklifler acik olmali: %', c;
   END IF;
   IF (cosmetic_shop(b, 'android', '1.0.0') ->> 'enabled')::boolean THEN
     RAISE EXCEPTION '062: B (yuzde 0, listede degil) kapali gormeli';

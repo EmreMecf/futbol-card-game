@@ -12,6 +12,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:futbol_card/core/l10n/app_language.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:futbol_card/core/router/app_routes.dart';
@@ -19,6 +20,7 @@ import 'package:futbol_card/main.dart' as app;
 import 'package:futbol_card/ui_v21/ui_v21.dart';
 import 'package:futbol_card/ui_v21/web/web_kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -114,6 +116,10 @@ void main() {
     final kullanici = 'e2e_$no';
     final eposta = 'e2e_$no@test.local';
     const sifre = 'UcTanUca-2026!';
+
+    // Senaryo Türkçe metinleri arar. İlk açılışta dil CİHAZDAN gelir (CI'daki
+    // Chrome İngilizce: "LOG IN" açılıyordu); dili açıkça Türkçe seçiyoruz.
+    await (await SharedPreferences.getInstance()).setString(AppLanguageController.prefsKey, 'tr');
 
     unawaited(app.main());
     await bekle(t, find.text('GİRİŞ YAP'), 'giriş ekranı açıldı');

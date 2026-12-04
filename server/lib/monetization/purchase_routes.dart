@@ -1,3 +1,4 @@
+import 'apple_jws.dart';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -10,6 +11,7 @@ import '../db/database.dart';
 import '../utils/api_response.dart';
 import '../utils/row_mappers.dart';
 import '../utils/rule_errors.dart';
+import 'purchase_events.dart';
 import 'purchase_verifier.dart';
 
 /// Platforma göre bağlı doğrulayıcılar. Anahtarı olmayan platform yoktur
@@ -80,20 +82,7 @@ Router purchaseRoutes(Database db, PurchaseVerifiers verifiers) {
       });
       throw ApiException('Satin alma dogrulanamadi.', status: e.retryable ? 503 : 409, code: e.code);
     }
-    final sonuc = RowMappers.asMap(await db.scalar(
-      'select purchase_grant_verified(@u::uuid, @p, @urun, @tx, @h, @env, @st, @fiyat, @kur)',
-      params: {
-        'u': userId,
-        'p': platform,
-        'urun': dogru.storeProductId,
-        'tx': dogru.storeTransactionId,
-        'h': platform == 'ios' ? null : _hash(claim.tokenOrTxForHash),
-        'env': dogru.environment,
-        'st': dogru.state,
-        'fiyat': dogru.priceMicros,
-        'kur': dogru.currency,
-      },
-    ));
+    final sonuc = await grantPurchase(db.scalar, claim, dogru);
     // İstemci elmas paketini ancak bu cevaptan sonra tüketir (Android):
     // ürün türünü sunucu söyler, istemcinin önbelleğine kalmaz.
     sonuc['consumable'] = await db.scalar(
@@ -106,7 +95,9 @@ Router purchaseRoutes(Database db, PurchaseVerifiers verifiers) {
         await v.acknowledge(claim, dogru);
         await db.scalar('select purchase_mark_acknowledged(@id::uuid)', params: {'id': sonuc['purchase_id']});
         sonuc['status'] = 'acknowledged';
-      } catch (_) {}
+      } catch (_) {
+        // İş kuyrukta duruyor; PurchaseWorker yeniden dener
+      }
     }
     return sonuc;
   }
@@ -149,16 +140,20 @@ Router purchaseRoutes(Database db, PurchaseVerifiers verifiers) {
 ///
 ///   POST `/api/webhooks/google-play`  Pub/Sub itme (RTDN). Google'ın imzalı
 ///        OIDC jetonu (hedef kitle + gönderen hizmet hesabı) doğrulanır.
-///   POST `/api/webhooks/apple`  App Store Server Notifications V2. Gövdeye
-///        güvenilmez: işlem kimliği alınır ve durum Apple API'sinden
-///        yeniden sorgulanır; yalnız Apple "geri alındı" derse iade işlenir.
+///   POST `/api/webhooks/apple`  App Store Server Notifications V2. İmza ve
+///        sertifika zinciri doğrulanmayan bildirim reddedilir (401). İçerikten
+///        yalnız işlem kimliği alınır ve durum Apple API'sinden yeniden
+///        sorgulanır; iade, iadenin geri alınması ve satın alma yalnız
+///        Apple'ın cevabıyla işlenir (purchase_events.dart).
 Router purchaseWebhookRoutes(
   Database db,
   PurchaseVerifiers verifiers, {
   SocialTokenVerifier? pubsubTokenVerifier,
   String? pubsubServiceAccount,
+  AppleJwsVerifier? appleSignatures,
 }) {
   final router = Router();
+  final imza = appleSignatures ?? AppleJwsVerifier();
 
   router.post('/google-play', (Request request) async {
     final dogrulayici = pubsubTokenVerifier;
@@ -181,37 +176,37 @@ Router purchaseWebhookRoutes(
     } catch (_) {
       return Response(204); // bozuk mesaj: yeniden denemeye gerek yok
     }
-    final iade = veri['voidedPurchaseNotification'];
-    if (iade is Map && iade['orderId'] is String) {
-      // refundType 1: tam iade; ürün geri alınır
-      await db.scalar("select purchase_refund('android', @tx, 'refunded', @r)",
-          params: {'tx': iade['orderId'], 'r': 'rtdn voided (type ${iade['refundType']})'});
+    final google = verifiers['android'];
+    try {
+      await handleGoogleNotification(db.scalar, google is GooglePlayPurchaseVerifier ? google : null, veri);
+    } on PurchaseVerificationException catch (e) {
+      // Geçici hata: Pub/Sub yeniden göndersin
+      if (e.retryable) return Response(500);
     }
     return Response(204);
   });
 
   router.post('/apple', (Request request) async {
     final v = verifiers['ios'];
-    if (v == null) return Response(503, body: 'apple not configured');
+    if (v is! AppStorePurchaseVerifier) return Response(503, body: 'apple not configured');
     final govde = await readJsonBody(request);
-    final String? txId;
+    final AppleNotice? bildirim;
     try {
-      final bildirim = AppStorePurchaseVerifier.decodeJwsPayload(govde['signedPayload'] as String);
-      final tur = bildirim['notificationType'];
-      if (tur != 'REFUND' && tur != 'REVOKE') return Response(200);
-      final data = bildirim['data'] as Map<String, dynamic>;
-      txId = '${AppStorePurchaseVerifier.decodeJwsPayload(data['signedTransactionInfo'] as String)['transactionId']}';
-    } catch (_) {
-      return Response(200); // tanınmayan bildirim
+      final ham = govde['signedPayload'];
+      if (ham is! String) return Response(401);
+      bildirim = readAppleNotice(ham, imza, v.bundleId);
+    } on AppleJwsException catch (e) {
+      // ignore: avoid_print
+      print('[APPLE] Bildirim reddedildi: ${e.code}');
+      return Response(401);
     }
-    // Bildirim gövdesine güvenme: Apple API'sinden doğrula
-    final durum = await v.refundStatus(txId);
-    if (durum != null) {
-      await db.scalar("select purchase_refund('ios', @tx, @k, 'app store notification')",
-          params: {'tx': txId, 'k': durum});
+    if (bildirim == null) return Response(200); // doğru imzalı, işlemsiz
+    try {
+      await handleAppleNotification(db.scalar, v, bildirim.type, bildirim.transactionId);
+    } on PurchaseVerificationException catch (e) {
+      if (e.retryable) return Response(500); // Apple yeniden dener
     }
     return Response(200);
   });
-
   return router;
 }

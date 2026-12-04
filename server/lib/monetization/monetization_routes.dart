@@ -69,8 +69,10 @@ Router monetizationRoutes(Database db) {
       throw const ApiException('Gecersiz hedef.', status: 400, code: 'invalid_target');
     }
     final (p, v) = _istemci(request, govde);
+    // 065: reklam isteği kişiselleştirilmiş mi (KVKK tercihi; kayıt yoksa hayır)
     return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(
-          'select ad_session_create(@u::uuid, @y, @p, @v, @h)',
+          'select ad_session_create(@u::uuid, @y, @p, @v, @h) || jsonb_build_object('
+          "'personalized_ads', (privacy_preferences(@u::uuid) ->> 'personalized_ads')::boolean)",
           params: {'u': userId, 'y': yer, 'p': p, 'v': v, 'h': hedef?.toLowerCase()},
         ))));
   });
@@ -101,6 +103,33 @@ Router monetizationRoutes(Database db) {
             'u': userId,
             's': _id(id, 'ad_session_not_found'),
             'c': _id(govde['chest_id']?.toString() ?? '', 'chest_not_found'),
+          },
+        ))));
+  });
+
+  // ---- 065: gizlilik tercihleri (KVKK açık rıza; geçmiş değiştirilemez) ----
+  router.get('/privacy', (Request request) async {
+    final userId = requireUserId(request);
+    return jsonOk(
+        RowMappers.asMap(await db.scalar('select privacy_preferences(@u::uuid)', params: {'u': userId})));
+  });
+
+  router.post('/privacy', (Request request) async {
+    final userId = requireUserId(request);
+    final govde = await readJsonBody(request);
+    final verildi = govde['granted'];
+    if (verildi is! bool) {
+      throw const ApiException('Tercih gecersiz.', status: 400, code: 'invalid_purpose');
+    }
+    final (p, _) = _istemci(request, govde);
+    return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(
+          "select set_privacy_preference(@u::uuid, @a, @g, @s, 'settings', @p)",
+          params: {
+            'u': userId,
+            'a': govde['purpose']?.toString() ?? '',
+            'g': verildi,
+            's': (govde['policy_version']?.toString() ?? '').trim(),
+            'p': p,
           },
         ))));
   });

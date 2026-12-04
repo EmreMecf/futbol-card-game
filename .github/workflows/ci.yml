@@ -183,6 +183,11 @@ jobs:
           SINIR=057 bash scripts/gecmis-veri-kontrolu.sh
           SINIR=058 bash scripts/gecmis-veri-kontrolu.sh
           SINIR=059 bash scripts/gecmis-veri-kontrolu.sh
+          SINIR=060 bash scripts/gecmis-veri-kontrolu.sh
+          SINIR=065 bash scripts/gecmis-veri-kontrolu.sh
+      # 060-069: es zamanli reklam odulu, satin alma, iade ve kozmetik alimi
+      - name: Monetizasyon es zamanlilik testi
+        run: bash scripts/monetizasyon-yaris-testi.sh
       # 039: ayni maci ayni anda ilerleten oturumlar turu iki kez cozmemeli
       - name: Es zamanli duello yaris testi
         run: bash scripts/esz-zamanli-yaris-testi.sh
@@ -416,6 +421,17 @@ jobs:
       - name: Release APK derlenebilirlik (PR ve diger dallar)
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         run: flutter build apk --release --dart-define=API_BASE_URL=https://ci.example.invalid
+
+      # Debug APK ve AAB de uretilebilmeli. AAB debug anahtariyla imzalanir:
+      # Play'e yuklenemez, yalniz uretilebildigi dogrulanir.
+      - name: Debug APK ve release AAB derlenebilirlik
+        env:
+          # Yalniz burada: anahtarsiz AAB aksi halde derlemeyi durdurur
+          ALLOW_DEBUG_SIGNED_BUNDLE: "true"
+        run: |
+          flutter build apk --debug --dart-define=API_BASE_URL=https://ci.example.invalid
+          flutter build appbundle --release --dart-define=API_BASE_URL=https://ci.example.invalid
+          ls -l build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/bundle/release/app-release.aab
 
       - name: Staging APK dosyasini indirilebilir artifact olarak sakla
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

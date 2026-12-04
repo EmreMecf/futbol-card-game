@@ -5,6 +5,30 @@
 /// ÜRETİLMİŞ DOSYA DEĞİL: elle düzenlenir. Anahtar Türkçe metnin kendisidir;
 /// `test/l10n_test.dart` koddaki her `.tr` anahtarının burada olduğunu denetler.
 const Map<String, String> kEnServerStrings = {
+  // 071: buz kart arkası
+  'Kart arkası: Buz Kristali': 'Card back: Ice Crystal',
+  'Paket açılışında buz kristalli kart sırtı.': 'Ice crystal card back in pack openings.',
+  // 070: emojiler
+  'Kaptan: Süper': 'Captain: Thumbs Up',
+  'Efsane Kaptan başparmak kaldırır.': 'The Legend Captain gives a thumbs up.',
+  'Kaptan: Alkış': 'Captain: Applause',
+  'Efsane Kaptan alkışlar.': 'The Legend Captain applauds.',
+  'Kaptan: Kahkaha': 'Captain: Laugh',
+  'Efsane Kaptan güler.': 'The Legend Captain laughs.',
+  'Kaptan: Şaşkın': 'Captain: Shocked',
+  'Efsane Kaptan şaşırır.': 'The Legend Captain is shocked.',
+  'Kaptan: Gözyaşı': 'Captain: Tears',
+  'Efsane Kaptan ağlar.': 'The Legend Captain cries.',
+  'Kaptan: Öfke': 'Captain: Rage',
+  'Efsane Kaptan köpürür.': 'The Legend Captain fumes.',
+  'Kaptan: Kupa': 'Captain: Trophy',
+  'Efsane Kaptan kupayı kaldırır.': 'The Legend Captain lifts the trophy.',
+  'Alkışlayan Top': 'Clapping Ball',
+  'Neşeli futbol topu alkışlar.': 'A cheerful football applauds.',
+  'Sürpriz Kutu': 'Surprise Box',
+  'Hediye kutusundan kalp çıkar.': 'A heart pops out of the gift box.',
+  'Dans Eden Kupa': 'Dancing Trophy',
+  'Altın kupa sevinçle zıplar.': 'A golden trophy jumps for joy.',
   '+3 sandık hakkı. Günde en fazla 2 kez kullanılır.': '+3 chest passes. Can be used at most 2 times a day.',
   '+3 ödül enerjisi. Günde en fazla 2 kez kullanılır.': '+3 reward energy. Can be used at most 2 times a day.',
   '1 maç oyna': 'Play 1 match',

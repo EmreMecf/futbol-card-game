@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../features/emotes/emote_api.dart';
 import '../../../features/items/cosmetics/equipped_cosmetics.dart';
 import '../../../features/items/domain/items_repository.dart';
 import '../../../features/profile/domain/achievements.dart';
@@ -131,6 +132,18 @@ class _Body extends StatelessWidget {
               ),
             ],
           ),
+          // 070: emoji koleksiyonu ve maç destesi
+          if (getIt.isRegistered<EmoteApi>()) ...[
+            SizedBox(height: 8 * k),
+            V21GameButton(
+              key: const Key('emojiler-dugmesi'),
+              label: 'EMOJİLER'.tr,
+              tone: V21ButtonTone.purple,
+              size: V21ButtonSize.small,
+              scale: k * 1.1,
+              onPressed: () => context.push(AppRoutes.emotes),
+            ),
+          ],
           // 056: arkadaşlar (liste, istekler, oyuncu arama)
           if (getIt.isRegistered<SocialApi>()) ...[
             SizedBox(height: 8 * k),
@@ -183,8 +196,9 @@ class _IdentityCard extends StatelessWidget {
       semanticsLabel: 'Avatar'.tr,
       name: u?.username,
       size: 108 * k,
-      ringColor: const Color(0xFFFFC832),
-      background: const Color(0xFFFF9F5A),
+      // 068: giyilen forma renkleri (yoksa eski görünüm)
+      ringColor: cosmeticKitColors(EquippedCosmetics.current?.kit)?.$2 ?? const Color(0xFFFFC832),
+      background: cosmeticKitColors(EquippedCosmetics.current?.kit)?.$1 ?? const Color(0xFFFF9F5A),
     );
     return Container(
       padding: EdgeInsets.fromLTRB(14 * k, 16 * k, 14 * k, 16 * k),

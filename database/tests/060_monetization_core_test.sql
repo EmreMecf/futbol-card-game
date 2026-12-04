@@ -75,6 +75,10 @@ BEGIN
 
   -- ---------- GÜNLÜK ÖDÜL: OTURUM + SSV ----------
   v_coins := (select coins from users where id = a);
+  -- 065: gunluk odul stil puani; altin degismez
+  IF economy_config('monetization') -> 'placements' -> 'daily_reward' -> 'reward' ->> 'type' <> 'style_points' THEN
+    RAISE EXCEPTION '065: gunluk odul stil puani olmali';
+  END IF;
   s1 := (ad_session_create(a, 'daily_reward', 'android', '1.0.0') ->> 'session_id')::uuid;
   IF (ad_session_create(a, 'daily_reward', 'android', '1.0.0') ->> 'session_id')::uuid <> s1 THEN
     RAISE EXCEPTION '060: cift dokunma ayni rezervasyonu dondurmeli';
@@ -89,16 +93,17 @@ BEGIN
     RAISE EXCEPTION '060: farkli kullanici reddedilmeli: %', r;
   END IF;
   r := ad_ssv_grant('tx-1', s1::text, a::text, 1, 'unit', 1);
-  IF r ->> 'outcome' <> 'granted' OR (select coins from users where id = a) <> v_coins + 40 THEN
+  IF r ->> 'outcome' <> 'granted' OR (select style_points from users where id = a) <> 10
+     OR (select coins from users where id = a) <> v_coins THEN
     RAISE EXCEPTION '060: SSV odulu verilmeli: %', r;
   END IF;
   r := ad_ssv_grant('tx-1', s1::text, a::text, 1, 'unit', 1);
-  IF r ->> 'outcome' <> 'duplicate' OR (select coins from users where id = a) <> v_coins + 40 THEN
+  IF r ->> 'outcome' <> 'duplicate' OR (select style_points from users where id = a) <> 10 THEN
     RAISE EXCEPTION '060: ayni islem ikinci odul vermemeli';
   END IF;
   r := ad_ssv_grant('tx-2', s1::text, a::text, 1, 'unit', 1);
   IF r ->> 'reason' <> 'session_already_rewarded' THEN RAISE EXCEPTION '060: ayni oturum ikinci kez odullenmemeli'; END IF;
-  IF (select count(*) from economy_ledger where idempotency_key = 'ad_reward:' || s1) <> 1 THEN
+  IF (select count(*) from style_ledger where idempotency_key = 'ad_reward:' || s1) <> 1 THEN
     RAISE EXCEPTION '060: deftere tek satir';
   END IF;
 

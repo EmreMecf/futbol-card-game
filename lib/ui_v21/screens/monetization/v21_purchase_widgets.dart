@@ -4,6 +4,8 @@ import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/monetization/purchase/purchase_controller.dart';
 import '../../ui_v21.dart';
+import '../season/v21_season_art.dart';
+import '../../../features/items/cosmetics/item_art.dart';
 import 'v21_cosmetic_shop.dart';
 
 /// 061 — Mağazada ELMAS PAKETLERİ.
@@ -153,47 +155,109 @@ class _V21SeasonPremiumOfferState extends State<V21SeasonPremiumOffer> {
         if (!c.enabled || p == null) return const SizedBox.shrink();
         final k = widget.scale;
         final mesaj = c.message;
+        final mesgul = c.busyProduct == p.id;
+        // Tasarım: iki yanında kıvılcım çizgili altın düğme. Fiyat mağazadan,
+        // düğmenin altında; satın alma açık onay penceresiyle.
         return Padding(
-          padding: EdgeInsets.only(top: 12 * k),
-          child: Container(
-            key: const Key('premium-sezon-yolu'),
-            padding: EdgeInsets.all(12 * k),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16 * k),
-              border: Border.all(color: V21Colors.ink, width: 3 * k),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFFB02E), Color(0xFFE5394B), Color(0xFF6A1F8A)],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('PREMIUM YOL'.tr, style: V21Type.title(22 * k, shadows: V21Type.inkShadow(k))),
-                SizedBox(height: 4 * k),
-                Text(
-                  'Elmas ve sezona özel çerçeveler; ulaştığın kademeler hemen açılır. Güç vermez.'.tr,
-                  style: V21Type.label(12 * k, weight: FontWeight.w700, color: const Color(0xFFFFF1E0), height: 1.35),
-                ),
-                SizedBox(height: 10 * k),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _BuyButton(p: p, c: c, scale: k),
-                ),
-                if (mesaj != null && mesaj.isNotEmpty) ...[
-                  SizedBox(height: 6 * k),
-                  Text(
-                    mesaj,
-                    style: V21Type.label(
-                      12 * k,
-                      weight: FontWeight.w800,
-                      color: c.state == PurchaseFlowState.failed ? const Color(0xFFFFD0D6) : Colors.white,
+          key: const Key('premium-sezon-yolu'),
+          padding: EdgeInsets.only(top: 3 * k),
+          child: Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      V21SparkLines(size: 30 * k),
+                      SizedBox(width: 5 * k),
+                      Semantics(
+                        button: true,
+                        label: 'Premium yolu aç, {price}'.trArgs({'price': p.price!.price}),
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          key: Key('satin-al-${p.id}'),
+                          onTap: p.purchasable && !mesgul ? () => confirmStorePurchase(context, p, c) : null,
+                          child: Container(
+                            width: 196 * k,
+                            height: 40 * k,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(18 * k),
+                              border: Border.all(color: const Color(0xFF4A2400), width: 2.5 * k),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0xFFFFEA5E), Color(0xFFFFB80F), Color(0xFFF59300)],
+                              ),
+                              boxShadow: [
+                                BoxShadow(color: const Color(0xFF9A5200), offset: Offset(0, 3.5 * k)),
+                                BoxShadow(color: const Color(0x66FFC832), blurRadius: 14 * k),
+                              ],
+                            ),
+                            child: mesgul
+                                ? SizedBox.square(
+                                    dimension: 18 * k,
+                                    child: const CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                  )
+                                : Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 10 * k),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          V21CrownIcon(size: 28 * k),
+                                          SizedBox(width: 7 * k),
+                                          Text(
+                                            'PREMIUM\'U AÇ'.tr,
+                                            style: V21Type.title(21 * k, shadows: V21Type.inkShadow(k * 1.1)),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 5 * k),
+                      V21SparkLines(size: 30 * k, mirrored: true),
+                    ],
+                  ),
+                  Positioned(
+                    bottom: -10 * k,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 9 * k),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1B0D50),
+                          borderRadius: BorderRadius.circular(10 * k),
+                          border: Border.all(color: const Color(0xFF4A2400), width: 1.5 * k),
+                        ),
+                        child: Text(
+                          p.price!.price,
+                          style: V21Type.label(10 * k, weight: FontWeight.w800, color: Colors.white),
+                        ),
+                      ),
                     ),
                   ),
                 ],
+              ),
+              SizedBox(height: 8 * k),
+              if (mesaj != null && mesaj.isNotEmpty) ...[
+                SizedBox(height: 4 * k),
+                Text(
+                  mesaj,
+                  textAlign: TextAlign.center,
+                  style: V21Type.label(
+                    12 * k,
+                    weight: FontWeight.w800,
+                    color: c.state == PurchaseFlowState.failed ? const Color(0xFFFFD0D6) : Colors.white,
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
         );
       },
@@ -310,7 +374,12 @@ class _PackCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          V21GemIcon(size: 40 * k),
+          Image.asset(
+            itemArtAsset('gems')!,
+            width: 44 * k,
+            height: 44 * k,
+            errorBuilder: (_, _, _) => V21GemIcon(size: 40 * k),
+          ),
           SizedBox(height: 4 * k),
           FittedBox(
             fit: BoxFit.scaleDown,

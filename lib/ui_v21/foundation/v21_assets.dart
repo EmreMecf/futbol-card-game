@@ -1,3 +1,5 @@
+import '../../features/items/cosmetics/item_art.dart';
+
 /// V2.1 görsel varlıkları.
 ///
 /// Hepsi `design/reference/` altındaki HTML prototipinin gömülü 390×844
@@ -34,7 +36,7 @@ abstract final class V21Assets {
   static const String navArenaStadium = '$_root/icons/nav_arena_stadium.png';
 
   /// Bütün paketlenen V2.1 görselleri (önbelleğe alma ve testler için)
-  static const List<String> all = [
+  static final List<String> all = [
     homeHero,
     victoryMascot,
     loginHeroes,
@@ -42,5 +44,7 @@ abstract final class V21Assets {
     chestGold,
     chestGoldLarge,
     navArenaStadium,
+    // Eşya, çerçeve ve kart arkası görselleri
+    for (final ad in kItemArt) itemArtAsset(ad)!,
   ];
 }

@@ -1,6 +1,10 @@
 import 'package:get_it/get_it.dart';
+import '../../features/account/account_deletion.dart';
+import '../../features/emotes/emote_api.dart';
+import '../../features/items/cosmetics/player_frames.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../../features/monetization/active_match_guard.dart';
 import '../../features/monetization/cosmetics/cosmetic_shop.dart';
 import '../../features/monetization/purchase/purchase_controller.dart';
 import '../../features/monetization/purchase/store_client.dart';
@@ -252,6 +256,12 @@ Future<void> configureDependencies() async {
     )
     // 056: arkadaşlık, açık profil, elmas, rakip kadrosu
     ..registerLazySingleton<SocialApi>(() => SocialApi(getIt<ApiClient>()))
+    // 072: hesap silme
+    ..registerLazySingleton<AccountApi>(() => AccountApi(getIt<ApiClient>()))
+    // 070: başka oyuncuların profil çerçeveleri (toplu ve önbellekli)
+    ..registerLazySingleton<PlayerFrames>(() => PlayerFrames((ids) => getIt<SocialApi>().frames(ids)))
+    // 070: emoji koleksiyonu ve maç içi emoji
+    ..registerLazySingleton<EmoteApi>(() => EmoteApi(getIt<ApiClient>()))
     // 060: ödüllü reklam (sunucu ayarı kapalıyken hiçbir şey gösterilmez)
     ..registerLazySingleton<MonetizationApi>(() => MonetizationApi(getIt<ApiClient>()))
     // 061: satın alma (sunucu bayrağı + mağaza fiyatı yoksa görünmez)
@@ -269,7 +279,13 @@ Future<void> configureDependencies() async {
       () => PurchaseController(getIt<PurchaseApi>(), StoreClient.create(), session: getIt<SessionManager>()),
     )
     ..registerFactory<RewardedAdController>(
-      () => RewardedAdController(getIt<MonetizationApi>(), RewardedAdProvider.create(), session: getIt<SessionManager>()),
+      () => RewardedAdController(
+        getIt<MonetizationApi>(),
+        RewardedAdProvider.create(),
+        session: getIt<SessionManager>(),
+        // İstemci tarafı PvP koruması: maç ekranı açıkken reklam yok
+        matchActive: () => ActiveMatchGuard.active,
+      ),
     )
     // 058: arkadaşı dostluk maçına çağırma (ekranın üstündeki davet kutucuğu)
     ..registerLazySingleton<FriendChallengeController>(

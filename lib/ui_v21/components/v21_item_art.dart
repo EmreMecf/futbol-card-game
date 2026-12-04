@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/items/cosmetics/item_art.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 
@@ -46,6 +47,16 @@ class V21TierPalette {
     _ => gold,
   };
 }
+
+/// Bir eşyanın paketlenmiş görseli: önce ürüne özel, sonra kategori.
+/// null: görsel teslim edilmedi, vektör çizim kullanılır.
+String? v21ItemAsset({String? category, String? slug}) =>
+    itemArtAsset(slug) ??
+    itemArtAsset(switch (category) {
+      'chest_key' || 'energy_drink' || 'joker' || 'mastery_book' || 'level_discount' => category,
+      'stadium_theme' || 'arena_skin' => 'stadium',
+      _ => null,
+    });
 
 /// Eşya slug'ındaki nadirlik ("joker_bronze" → "bronze"), yoksa null
 String? v21ItemTier(String slug) {
@@ -299,9 +310,13 @@ class V21ItemArt extends StatelessWidget {
   final IconData fallbackIcon;
   final Color fallbackColor;
 
+  /// Ürüne özel görsel (kart arkası, çerçeve, forma) için slug
+  final String? slug;
+
   const V21ItemArt({
     super.key,
     required this.category,
+    this.slug,
     this.tier,
     required this.size,
     this.fallbackIcon = Icons.inventory_2_rounded,
@@ -328,6 +343,22 @@ class V21ItemArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = _palette;
+    // Teslim edilen görsel varsa nadirlik rozetinin üstünde o çizilir;
+    // yoksa (ya da okunamazsa) vektör çizim
+    final gorsel = v21ItemAsset(category: category, slug: slug);
+    final Widget cizim = _drawn
+        ? CustomPaint(painter: _EmblemPainter(category, pal))
+        : Center(
+            child: Stack(
+              children: [
+                Transform.translate(
+                  offset: Offset(0, size * 0.025),
+                  child: Icon(fallbackIcon, size: size * 0.52, color: V21Colors.ink),
+                ),
+                Icon(fallbackIcon, size: size * 0.52, color: Colors.white),
+              ],
+            ),
+          );
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
@@ -335,18 +366,16 @@ class V21ItemArt extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             CustomPaint(painter: _BadgePainter(pal)),
-            if (_drawn)
-              CustomPaint(painter: _EmblemPainter(category, pal))
+            if (gorsel == null)
+              cizim
             else
-              Center(
-                child: Stack(
-                  children: [
-                    Transform.translate(
-                      offset: Offset(0, size * 0.025),
-                      child: Icon(fallbackIcon, size: size * 0.52, color: V21Colors.ink),
-                    ),
-                    Icon(fallbackIcon, size: size * 0.52, color: Colors.white),
-                  ],
+              Padding(
+                padding: EdgeInsets.all(size * 0.08),
+                child: Image.asset(
+                  gorsel,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, _, _) => cizim,
                 ),
               ),
           ],

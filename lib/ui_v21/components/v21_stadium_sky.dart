@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'v21_cosmetic_effects.dart' show cosmeticStadiumColors;
+
 /// Ana sayfa üst bölgesinin gece göğü: mor bulutlar + iki köşede stadyum
 /// projektörü (referans home.png 0..170). Vektör çizilir; kahraman görseli
 /// 146. pikselden itibaren bunun üstüne yumuşak geçişle biner.
@@ -9,17 +11,20 @@ import 'package:flutter/widgets.dart';
 /// Boyut 390×170 tasarım tuvalindedir; [scale] ile ölçeklenir.
 class V21StadiumSky extends StatelessWidget {
   final double scale;
-  const V21StadiumSky({super.key, this.scale = 1});
+  /// 068: giyilen stadyum teması (null: varsayılan gece göğü)
+  final String? theme;
+  const V21StadiumSky({super.key, this.scale = 1, this.theme});
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: RepaintBoundary(child: CustomPaint(painter: _SkyPainter(scale))),
+    child: RepaintBoundary(child: CustomPaint(painter: _SkyPainter(scale, cosmeticStadiumColors(theme)))),
   );
 }
 
 class _SkyPainter extends CustomPainter {
   final double k;
-  const _SkyPainter(this.k);
+  final List<Color>? colors;
+  const _SkyPainter(this.k, [this.colors]);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -29,10 +34,10 @@ class _SkyPainter extends CustomPainter {
     canvas.drawRect(
       Offset.zero & size,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF100B4F), Color(0xFF120D64), Color(0xFF1C1690), Color(0xFF1B2AA6)],
+          colors: colors ?? const [Color(0xFF100B4F), Color(0xFF120D64), Color(0xFF1C1690), Color(0xFF1B2AA6)],
           stops: [0, 0.38, 0.66, 1],
         ).createShader(Offset.zero & size),
     );

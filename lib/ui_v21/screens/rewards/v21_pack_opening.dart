@@ -1,3 +1,5 @@
+import '../../../features/items/cosmetics/equipped_cosmetics.dart';
+import '../../components/v21_cosmetics.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -179,7 +181,7 @@ class _SealState extends State<_Seal> with SingleTickerProviderStateMixin {
                                     ),
                                     Transform.rotate(
                                       angle: 0.07,
-                                      child: V21CardBack(width: 200 * k, semanticsLabel: ''),
+                                      child: V21CardBack(width: 200 * k, semanticsLabel: '', skin: EquippedCosmetics.current?.cardBack),
                                     ),
                                     Positioned(
                                       right: 0,
@@ -231,7 +233,7 @@ class _MiniBacks extends StatelessWidget {
           for (var i = 0; i < n; i++)
             Transform.rotate(
               angle: (i - (n - 1) / 2) * 0.06,
-              child: V21CardBack(width: w, semanticsLabel: ''),
+              child: V21CardBack(width: w, semanticsLabel: '', skin: EquippedCosmetics.current?.cardBack),
             ),
         ],
       ),
@@ -299,6 +301,13 @@ class _RevealState extends State<_Reveal> {
                 ),
               ),
               const Positioned.fill(child: V21Sparkles(color: Color(0xFFFFF4D6))),
+              // 068: kart açılış efekti (her kartta bir kez)
+              Positioned.fill(
+                child: CosmeticEffectOverlay(
+                  key: ValueKey('acilis-${vm.revealedCount}'),
+                  slug: EquippedCosmetics.current?.reveal,
+                ),
+              ),
               SafeArea(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -318,7 +327,7 @@ class _RevealState extends State<_Reveal> {
                             radius: 16 * cardW / V21PlayerCard.baseWidth,
                             child: V21CardFlip(
                               showFront: _front,
-                              back: V21CardBack(width: cardW, semanticsLabel: 'Kart açılıyor'.tr),
+                              back: V21CardBack(width: cardW, semanticsLabel: 'Kart açılıyor'.tr, skin: EquippedCosmetics.current?.cardBack),
                               front: front,
                             ),
                           ),

@@ -1,0 +1,243 @@
+# =====================================================================
+# ANDROID - GOOGLE PLAY PAKETI (imzali AAB)
+# =====================================================================
+# Yalniz ELLE calisir. Paketi uretir, dogrular ve artifact olarak saklar.
+# Play Console'a YUKLEMEZ: indirip Console'dan sen yuklersin.
+#
+# GitHub > Settings > Environments > android-play
+#   Secrets  : ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_STORE_PASSWORD,
+#              ANDROID_UPLOAD_KEY_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS
+#   Variables: ANDROID_UPLOAD_CERT_SHA256 (Play Console > Uygulama imzalama >
+#              yukleme anahtari sertifikasi; ilk yuklemeden once bos olabilir),
+#              GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID
+# Eksik secret varsa is BASARISIZ olur; debug imzali paket uretilmez.
+# Ayrinti: docs/DERLEME_REHBERI.md
+# =====================================================================
+name: Android Play - AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "versionCode (Play'e daha once yuklenen en buyukten BUYUK olmali)"
+        required: true
+        type: string
+      api_url:
+        description: "API adresi (https)"
+        required: true
+        default: "https://futbol-card-staging-api-lzq3.onrender.com"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-play
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  APPLICATION_ID: com.futbolcard.futbol_card
+  MIN_TARGET_SDK: "36"
+  BUNDLETOOL_VERSION: "1.18.3"
+  BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+
+jobs:
+  aab:
+    name: Imzali AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: android-play
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Girdiler ve gizli degerler
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          API_URL: ${{ inputs.api_url }}
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          eksik=0
+          for v in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_STORE_PASSWORD \
+                   ANDROID_UPLOAD_KEY_PASSWORD ANDROID_UPLOAD_KEY_ALIAS; do
+            if [ -z "${!v}" ]; then echo "::error::Eksik secret: $v"; eksik=1; fi
+          done
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::build_number pozitif tam sayi olmali"; eksik=1; }
+          [[ "$API_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { echo "::error::api_url https://alan-adi biciminde olmali"; eksik=1; }
+          [[ "$API_URL" =~ ://(localhost|127\.|10\.) ]] && { echo "::error::Yerel adresle yayin derlenmez"; eksik=1; }
+          exit $eksik
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Android SDK Platform 37
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
+
+      - name: Android NDK (yeniden denemeli)
+        run: |
+          FR="${FLUTTER_ROOT:-$(dirname "$(dirname "$(which flutter)")")}"
+          NDK=$(grep -oE 'val ndkVersion: String = "[0-9.]+"' "$FR/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt" | grep -oE '[0-9]+(\.[0-9]+)+')
+          test -n "$NDK" || { echo "NDK surumu okunamadi"; exit 1; }
+          for i in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null; then
+              test -f "$ANDROID_HOME/ndk/$NDK/source.properties" && exit 0
+            fi
+            rm -rf "$ANDROID_HOME/ndk/$NDK"
+            sleep 15
+          done
+          exit 1
+
+      - name: Yukleme anahtari (gecici dosya)
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          EXPECTED_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+        run: |
+          umask 077
+          KS="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$KS"
+          export STORE_PASSWORD
+          keytool -exportcert -rfc -keystore "$KS" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" > "$RUNNER_TEMP/upload.pem" \
+            || { echo "::error::Anahtar deposu acilamadi (parola ya da alias yanlis)"; exit 1; }
+          keytool -printcert -file "$RUNNER_TEMP/upload.pem" > "$RUNNER_TEMP/upload.txt"
+          grep -q 'CN=Android Debug' "$RUNNER_TEMP/upload.txt" && { echo "::error::Debug anahtari yayinda kullanilamaz"; exit 1; }
+          SHA=$(grep -oE 'SHA256: [0-9A-F:]+' "$RUNNER_TEMP/upload.txt" | head -1 | cut -d' ' -f2)
+          test -n "$SHA" || { echo "::error::Sertifika ozeti okunamadi"; exit 1; }
+          echo "Yukleme sertifikasi SHA-256: $SHA"
+          if [ -n "$EXPECTED_SHA256" ]; then
+            BEKLENEN=$(printf '%s' "$EXPECTED_SHA256" | tr -d ' \r\n' | tr 'a-f' 'A-F')
+            [ "$SHA" = "$BEKLENEN" ] || { echo "::error::Anahtar, Play Console'daki yukleme sertifikasiyla ESLESMIYOR"; exit 1; }
+            echo "CERT_DURUMU=Play Console ozetiyle eslesti" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ANDROID_UPLOAD_CERT_SHA256 tanimli degil; Play Console eslesmesi dogrulanmadi"
+            echo "CERT_DURUMU=Play Console eslesmesi DOGRULANMADI" >> "$GITHUB_ENV"
+          fi
+          echo "CERT_SHA256=$SHA" >> "$GITHUB_ENV"
+          # java.util.Properties ters egik cizgiyi kacis sayar
+          kacir() { printf '%s' "${1//\\/\\\\}"; }
+          {
+            printf 'storePassword=%s\n' "$(kacir "$STORE_PASSWORD")"
+            printf 'keyPassword=%s\n' "$(kacir "$KEY_PASSWORD")"
+            printf 'keyAlias=%s\n' "$(kacir "$KEY_ALIAS")"
+            printf 'storeFile=%s\n' "$KS"
+          } > android/key.properties
+
+      - name: .env olustur
+        run: cp .env.example .env
+
+      - name: Ortak modellerin kodunu uret
+        working-directory: packages/shared_models
+        run: |
+          dart pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Imzali AAB
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          API_URL: ${{ inputs.api_url }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+        run: |
+          SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+          echo "SURUM=$SURUM" >> "$GITHUB_ENV"
+          TANIM=(--dart-define=API_BASE_URL="$API_URL" --dart-define=APP_VERSION="$SURUM")
+          [ -n "$GOOGLE_WEB_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID")
+          [ -n "$GOOGLE_IOS_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID")
+          [ -n "$GOOGLE_WEB_CLIENT_ID" ] || echo "::warning::GOOGLE_WEB_CLIENT_ID yok: Google ile giris dugmesi gorunmez"
+          flutter build appbundle --release --build-name="$SURUM" --build-number="$BUILD_NUMBER" "${TANIM[@]}"
+
+      - name: Paketi dogrula
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          test -f "$AAB"
+          hata() { echo "::error::$*"; exit 1; }
+
+          # 1) Imza: yukleme anahtari, debug degil
+          jarsigner -verify "$AAB" > jarsigner.txt || hata "Imza dogrulanamadi"
+          grep -q 'jar verified' jarsigner.txt || hata "Imza dogrulanamadi"
+          keytool -printcert -jarfile "$AAB" > imza.txt
+          grep -q 'CN=Android Debug' imza.txt && hata "Paket DEBUG anahtariyla imzali"
+          PAKET_SHA=$(grep -oE 'SHA256: [0-9A-F:]+' imza.txt | head -1 | cut -d' ' -f2)
+          [ "$PAKET_SHA" = "$CERT_SHA256" ] || hata "Paket imzasi yukleme anahtariyla ayni degil"
+
+          # 2) Manifest
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" \
+            "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+          bt() { java -jar "$RUNNER_TEMP/bundletool.jar" "$@"; }
+          deger() { bt dump manifest --bundle="$AAB" --xpath="$1"; }
+          PKG=$(deger /manifest/@package)
+          VC=$(deger /manifest/@android:versionCode)
+          VN=$(deger /manifest/@android:versionName)
+          TSDK=$(deger /manifest/uses-sdk/@android:targetSdkVersion)
+          MSDK=$(deger /manifest/uses-sdk/@android:minSdkVersion)
+          [ "$PKG" = "$APPLICATION_ID" ] || hata "Paket kimligi $PKG"
+          [ "$VC" = "$BUILD_NUMBER" ] || hata "versionCode $VC"
+          [ "$VN" = "$SURUM" ] || hata "versionName $VN"
+          [ "$TSDK" -ge "$MIN_TARGET_SDK" ] || hata "targetSdk $TSDK < $MIN_TARGET_SDK"
+          bt dump manifest --bundle="$AAB" > manifest.xml
+          grep -q 'android.permission.INTERNET' manifest.xml || hata "INTERNET izni yok"
+          grep -q 'android:debuggable="true"' manifest.xml && hata "Paket debuggable"
+
+          # 3) 16 KB sayfa boyutu: paket ayari ve 64 bit kutuphaneler
+          bt dump config --bundle="$AAB" > config.json
+          grep -q 'PAGE_ALIGNMENT_16K' config.json || hata "Paket 16 KB hizali degil"
+          rm -rf acik && mkdir acik && unzip -q "$AAB" -d acik
+          KUTUPHANE=0
+          while IFS= read -r so; do
+            KUTUPHANE=$((KUTUPHANE + 1))
+            for a in $(readelf -lW "$so" | awk '$1=="LOAD"{print $NF}'); do
+              [ $((a)) -ge 16384 ] || hata "16 KB altinda hizalama: ${so#acik/} ($a)"
+            done
+          done < <(find acik -path '*/lib/arm64-v8a/*.so' -o -path '*/lib/x86_64/*.so')
+          [ "$KUTUPHANE" -gt 0 ] || hata "64 bit yerel kutuphane bulunamadi"
+
+          # 4) Pakete gizli dosya girmemis olmali
+          GIZLI=$(find acik -iname '*.jks' -o -iname '*.keystore' -o -iname '*.p12' -o -iname '*.p8' -o -iname 'key.properties')
+          [ -z "$GIZLI" ] || hata "Pakette anahtar dosyasi var: $GIZLI"
+          if grep -rlazP -- '-----BEGIN [A-Z ]*PRIVATE KEY-----\r?\n[A-Za-z0-9+/]{40}' acik; then
+            hata "Pakette ozel anahtar icerigi var"
+          fi
+          if grep -rlaE '(JWT_SECRET|DB_PASSWORD)=.' acik; then
+            hata "Pakette sunucu sirri var"
+          fi
+
+          {
+            echo "paket=$PKG"
+            echo "versionName=$VN"
+            echo "versionCode=$VC"
+            echo "minSdk=$MSDK targetSdk=$TSDK"
+            echo "yukleme_sertifikasi_sha256=$PAKET_SHA"
+            echo "sertifika_durumu=$CERT_DURUMU"
+            echo "yerel_kutuphane_64bit=$KUTUPHANE (hepsi 16 KB hizali)"
+            echo "commit=$GITHUB_SHA"
+            echo "aab_sha256=$(sha256sum "$AAB" | cut -d' ' -f1)"
+          } | tee aab-raporu.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: futbol-card-arena-play-aab-${{ inputs.build_number }}
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            aab-raporu.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Gecici anahtari sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/upload.pem" android/key.properties

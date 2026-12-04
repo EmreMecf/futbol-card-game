@@ -1,3 +1,4 @@
+import 'v21_cosmetics.dart' show paintCardSkinBase;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_models/shared_models.dart';
 
@@ -68,6 +69,10 @@ class V21PlayerCard extends StatelessWidget {
   final bool favorite;
   final VoidCallback? onTap;
 
+  /// 068: kart görünümü kozmetiği (yalnız oyuncunun KENDİ kartları).
+  /// Nadirlik çerçevesi, güç ve yazılar değişmez.
+  final String? skin;
+
   static const double baseWidth = 165;
   static const double baseHeight = 235;
 
@@ -83,6 +88,7 @@ class V21PlayerCard extends StatelessWidget {
     this.locked = false,
     this.favorite = false,
     this.onTap,
+    this.skin,
   });
 
   /// Sunucu kart modelinden
@@ -111,12 +117,15 @@ class V21PlayerCard extends StatelessWidget {
     final r = V21Rarity.of(tier);
     final radius = BorderRadius.circular(16 * k);
 
-    final art = DecoratedBox(
+    final zemin = DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(center: const Alignment(0, -0.3), radius: 0.9, colors: r.art),
       ),
       child: _portrait(k),
     );
+    final art = skin == 'card_skin_night'
+        ? CustomPaint(painter: _SkinPainter(skin!, k), child: _portrait(k))
+        : zemin;
 
     final card = Container(
       width: width,
@@ -271,4 +280,17 @@ class V21PlayerCard extends StatelessWidget {
     padding: EdgeInsets.only(top: 4 * k, bottom: 40 * k),
     child: V21CharacterArt(characterKey: V21Characters.keyFor(name: name, slug: artKey), position: position.code),
   );
+}
+
+/// Kozmetik kart zemini (portre bunun üstüne gelir)
+class _SkinPainter extends CustomPainter {
+  final String slug;
+  final double k;
+  const _SkinPainter(this.slug, this.k);
+
+  @override
+  void paint(Canvas canvas, Size size) => paintCardSkinBase(canvas, size, k, slug);
+
+  @override
+  bool shouldRepaint(_SkinPainter old) => old.slug != slug || old.k != k;
 }

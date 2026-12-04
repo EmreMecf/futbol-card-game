@@ -20,6 +20,9 @@ class CosmeticOffer {
   final bool featured;
   final bool owned;
   final bool equipped;
+
+  /// Stil puanı fiyatı (yoksa yalnız elmasla satılır)
+  final int? priceStyle;
   const CosmeticOffer({
     required this.id,
     required this.itemSlug,
@@ -30,6 +33,7 @@ class CosmeticOffer {
     this.featured = false,
     this.owned = false,
     this.equipped = false,
+    this.priceStyle,
   });
 
   factory CosmeticOffer.fromJson(Map<String, dynamic> j) => CosmeticOffer(
@@ -42,6 +46,7 @@ class CosmeticOffer {
     featured: j['featured'] == true,
     owned: j['owned'] == true,
     equipped: j['equipped'] == true,
+    priceStyle: (j['price_style'] as num?)?.toInt(),
   );
 }
 
@@ -52,15 +57,23 @@ class CosmeticShopApi {
   Future<Map<String, dynamic>> shop() =>
       api.get('/shop/cosmetics', sorgu: {'platform': clientPlatform, 'app_version': kAppVersion});
 
-  Future<Map<String, dynamic>> buy(String offerId, String requestKey) => api.post(
+  /// [currency]: 'gems' | 'style' (reklamdan gelen stil puanı)
+  Future<Map<String, dynamic>> buy(String offerId, String requestKey, {String currency = 'gems'}) => api.post(
     '/shop/cosmetics/buy',
-    govde: {'offer_id': offerId, 'request_key': requestKey, 'platform': clientPlatform, 'app_version': kAppVersion},
+    govde: {
+      'offer_id': offerId,
+      'request_key': requestKey,
+      'currency': currency,
+      'platform': clientPlatform,
+      'app_version': kAppVersion,
+    },
   );
 }
 
 /// Sunucu hata kodu → mesaj
 String cosmeticShopError(String? code) => switch (code) {
   'not_enough_gems' => 'Yeterli elmasın yok.'.tr,
+  'not_enough_style_points' => 'Yeterli stil puanın yok.'.tr,
   'already_owned' => 'Bu kozmetiğe zaten sahipsin.'.tr,
   'offer_not_available' || 'offer_not_found' => 'Bu teklif şu an satışta değil.'.tr,
   'shop_disabled' => 'Kozmetik mağazası şu an kapalı.'.tr,
@@ -96,6 +109,10 @@ class CosmeticShopController extends ChangeNotifier {
 
   int _gems = 0;
   int _paidGems = 0;
+  int _stil = 0;
+
+  /// Reklamdan gelen, yalnız kozmetikte harcanan puan
+  int get stylePoints => _stil;
 
   /// Harcanabilir toplam (önce ücretsiz, sonra ücretli harcanır)
   int get totalGems => _gems + _paidGems;
@@ -128,6 +145,7 @@ class CosmeticShopController extends ChangeNotifier {
     }
     _gems = (j['gems'] as num?)?.toInt() ?? 0;
     _paidGems = (j['paid_gems'] as num?)?.toInt() ?? 0;
+    _stil = (j['style_points'] as num?)?.toInt() ?? 0;
     _teklifler = [
       for (final o in j['offers'] as List? ?? const []) CosmeticOffer.fromJson(Map<String, dynamic>.from(o as Map)),
     ];
@@ -137,24 +155,29 @@ class CosmeticShopController extends ChangeNotifier {
 
   bool canAfford(CosmeticOffer o) => totalGems >= o.priceGems;
 
-  /// Satın al; başarılıysa true
-  Future<bool> buy(CosmeticOffer o) async {
-    if (_islenen != null || o.owned) return false;
-    final anahtar = _anahtarlar.putIfAbsent(o.id, ApiClient.newIdempotencyKey);
+  bool canAffordStyle(CosmeticOffer o) => o.priceStyle != null && _stil >= o.priceStyle!;
+
+  /// Satın al; başarılıysa true. [withStyle]: elmas yerine stil puanı
+  Future<bool> buy(CosmeticOffer o, {bool withStyle = false}) async {
+    if (_islenen != null || o.owned || (withStyle && o.priceStyle == null)) return false;
+    final para = withStyle ? 'style' : 'gems';
+    // Para türü başına ayrı anahtar: biri diğerinin tekrarı sayılmasın
+    final isAnahtari = '${o.id}:$para';
+    final anahtar = _anahtarlar.putIfAbsent(isAnahtari, ApiClient.newIdempotencyKey);
     _islenen = o.id;
     _hata = null;
     _bildir();
-    final r = await Result.guard(() => _api.buy(o.id, anahtar));
+    final r = await Result.guard(() => _api.buy(o.id, anahtar, currency: para));
     _islenen = null;
     final hata = r.errorOrNull;
     if (hata != null) {
       // Ağ hatasında anahtar korunur: tekrar denemede çift harcama olmaz
-      if (hata.type != AppErrorType.network) _anahtarlar.remove(o.id);
+      if (hata.type != AppErrorType.network) _anahtarlar.remove(isAnahtari);
       _hata = cosmeticShopError(hata.technicalDetail);
       _bildir();
       return false;
     }
-    _anahtarlar.remove(o.id);
+    _anahtarlar.remove(isAnahtari);
     final j = r.dataOrNull ?? const {};
     final u = _session?.user;
     final gems = (j['gems'] as num?)?.toInt();

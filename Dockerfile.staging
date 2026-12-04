@@ -15,6 +15,10 @@ USER root
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-client ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=builder --chown=65532:65532 /work/futbol-card-server /app/futbol-card-server
 COPY --chown=65532:65532 database/migrations/ /app/migrations/
+# 074: yönetim panelindeki kozmetik önizlemeleri
+COPY --chown=65532:65532 assets/v21/emotes/ /app/assets/emotes/
+COPY --chown=65532:65532 assets/v21/items/ /app/assets/items/
+ENV ADMIN_ASSET_DIR=/app/assets
 COPY --chown=65532:65532 scripts/staging-db-bootstrap.sh /app/staging-db-bootstrap.sh
 COPY --chown=65532:65532 scripts/staging-enable-v3.sql /app/staging-enable-v3.sql
 USER 65532:65532

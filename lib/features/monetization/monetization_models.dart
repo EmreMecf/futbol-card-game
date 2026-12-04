@@ -33,7 +33,8 @@ enum AdPlacement {
 
 int _i(Object? v, [int d = 0]) => v is num ? v.toInt() : int.tryParse('$v') ?? d;
 
-/// Ödül: {"type": "coins", "amount": 40} | {"type": "chest_minutes", "amount": 10}
+/// Ödül: {"type": "style_points", "amount": 10} | {"type": "chest_minutes", "amount": 10}
+/// (065: altın ödülü kaldırıldı; stil puanı yalnız kozmetikte harcanır)
 class AdReward {
   final String type;
   final int amount;
@@ -47,10 +48,15 @@ class AdReward {
   bool get isCoins => type == 'coins';
   bool get isChestMinutes => type == 'chest_minutes';
 
-  /// "40 altın", "Sandık süresi −10 dk"
-  String get label => isCoins
-      ? '{n} altın'.trArgs({'n': amount})
-      : (isChestMinutes ? 'Sandık süresi −{n} dk'.trArgs({'n': amount}) : '$amount');
+  bool get isStylePoints => type == 'style_points';
+
+  /// "10 stil puanı", "Sandık süresi −10 dk"
+  String get label {
+    if (isStylePoints) return '{n} stil puanı'.trArgs({'n': amount});
+    if (isCoins) return '{n} altın'.trArgs({'n': amount});
+    if (isChestMinutes) return 'Sandık süresi −{n} dk'.trArgs({'n': amount});
+    return '$amount';
+  }
 }
 
 /// Bir yerleşimin şu anki uygunluğu (sunucu hesaplar)
@@ -142,13 +148,23 @@ class AdSession {
   final String ssvUserId;
   final String customData;
   final AdReward reward;
-  const AdSession({required this.sessionId, required this.ssvUserId, required this.customData, required this.reward});
+
+  /// Oyuncunun açık rızası yoksa false: kişiselleştirilmemiş reklam istenir
+  final bool personalizedAds;
+  const AdSession({
+    required this.sessionId,
+    required this.ssvUserId,
+    required this.customData,
+    required this.reward,
+    this.personalizedAds = false,
+  });
 
   factory AdSession.fromJson(Map<String, dynamic> j) => AdSession(
     sessionId: j['session_id'].toString(),
     ssvUserId: j['ssv_user_id'].toString(),
     customData: j['custom_data'].toString(),
     reward: AdReward.fromJson(j['reward']),
+    personalizedAds: j['personalized_ads'] == true,
   );
 }
 
@@ -157,12 +173,27 @@ class AdSessionState {
   final String status;
   final String? rejectReason;
   final int? coinsAfter;
-  const AdSessionState({required this.status, this.rejectReason, this.coinsAfter});
+  final int? stylePointsAfter;
+
+  /// "shown" olayının cevabı: false ise reklam AÇILMAZ (maç başlamış olabilir)
+  final bool canShow;
+  final String? blockReason;
+  const AdSessionState({
+    required this.status,
+    this.rejectReason,
+    this.coinsAfter,
+    this.stylePointsAfter,
+    this.canShow = true,
+    this.blockReason,
+  });
 
   factory AdSessionState.fromJson(Map<String, dynamic> j) => AdSessionState(
     status: j['status']?.toString() ?? 'reserved',
     rejectReason: j['reject_reason']?.toString(),
     coinsAfter: j['coins_after'] is num ? (j['coins_after'] as num).toInt() : null,
+    stylePointsAfter: j['style_points_after'] is num ? (j['style_points_after'] as num).toInt() : null,
+    canShow: j['can_show'] != false,
+    blockReason: j['reason']?.toString(),
   );
 
   bool get isFinal => const {'granted', 'credit', 'rejected', 'cancelled'}.contains(status);

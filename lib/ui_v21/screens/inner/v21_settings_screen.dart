@@ -5,11 +5,13 @@ import 'package:provider/provider.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../features/account/account_deletion.dart';
 import '../../../features/auth/presentation/viewmodel/auth_view_model.dart';
 import '../../../features/settings/presentation/viewmodel/settings_view_model.dart';
 import '../../ui_v21.dart';
 import '../../../features/auth/presentation/widgets/social_links_panel.dart';
 import '../../../core/l10n/app_language.dart';
+import '../monetization/v21_privacy_section.dart';
 
 /// V2.1 AYARLAR (referans `assets/v21/screens/settings.png`; alt menü yok).
 ///
@@ -100,6 +102,14 @@ class _Body extends StatelessWidget {
               onChanged: vm.setTurnWarning,
               scale: k,
             ),
+            _ToggleRow(
+              color: const Color(0xFFFFC832),
+              title: 'Maçta emojiler'.tr,
+              subtitle: 'Emoji gönder ve rakibin emojilerini gör'.tr,
+              value: vm.matchEmotes,
+              onChanged: vm.setMatchEmotes,
+              scale: k,
+            ),
           ],
         ),
         SizedBox(height: 14 * k),
@@ -155,6 +165,8 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
+        // 065: reklam ve gizlilik tercihleri (sunucu yoksa görünmez)
+        V21PrivacySection(scale: k),
         SizedBox(height: 20 * k),
         V21GameButton(
           label: 'ÇIKIŞ YAP'.tr,
@@ -163,6 +175,20 @@ class _Body extends StatelessWidget {
           scale: k,
           onPressed: () => _signOut(context),
         ),
+        // 072: hesap silme (mağaza zorunluluğu)
+        if (getIt.isRegistered<AccountApi>()) ...[
+          SizedBox(height: 10 * k),
+          Center(
+            child: TextButton(
+              key: const Key('hesap-silme-ac'),
+              onPressed: () => context.push(AppRoutes.deleteAccount),
+              child: Text(
+                'Hesabımı sil'.tr,
+                style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.danger),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

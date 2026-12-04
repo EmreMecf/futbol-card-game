@@ -28,6 +28,11 @@ class EquippedCosmetics extends ChangeNotifier {
   String? get victory => _giyilen['victory'];
   String? get character => _giyilen['character'];
   String? get badge => _giyilen['badge'];
+  String? get cardBack => _giyilen['card_back'];
+  String? get stadium => _giyilen['stadium'];
+  String? get goal => _giyilen['goal'];
+  String? get intro => _giyilen['intro'];
+  String? get reveal => _giyilen['reveal'];
 
   Future<void> refresh() async {
     final e = (await _repository.fetchInventory()).dataOrNull;

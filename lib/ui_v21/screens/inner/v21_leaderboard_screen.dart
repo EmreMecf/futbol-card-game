@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/leaderboard/presentation/viewmodel/leaderboard_view_model.dart';
+import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
 import 'v21_league_screen.dart' show leagueShield;
 import '../../../core/l10n/app_language.dart';
@@ -281,12 +282,16 @@ class _Podium extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                V21PlayerAvatar(
-                  seed: 'oyuncu-${e.userId}',
-                  semanticsLabel: e.username,
+                V21Framed(
+                  userId: e.userId,
                   size: (i == 0 ? 68 : 56) * k,
-                  ringColor: color,
-                  background: const Color(0xFF7FC0FF),
+                  child: V21PlayerAvatar(
+                    seed: 'oyuncu-${e.userId}',
+                    semanticsLabel: e.username,
+                    size: (i == 0 ? 68 : 56) * k,
+                    ringColor: color,
+                    background: const Color(0xFF7FC0FF),
+                  ),
                 ),
                 SizedBox(height: 4 * k),
                 FittedBox(
@@ -373,7 +378,12 @@ class _Row extends StatelessWidget {
                 style: V21Type.title(22 * k, color: me ? V21Colors.goldTop : Colors.white),
               ),
             ),
-            V21PlayerAvatar(seed: seed, semanticsLabel: name, size: 38 * k),
+            // Liderlik satırının tohumu "oyuncu-<kimlik>"
+            V21Framed(
+              userId: seed.startsWith('oyuncu-') ? seed.substring(7) : null,
+              size: 38 * k,
+              child: V21PlayerAvatar(seed: seed, semanticsLabel: name, size: 38 * k),
+            ),
             SizedBox(width: 10 * k),
             Expanded(
               child: Column(

@@ -4,7 +4,10 @@
          APK'si sunucuya hic baglanamiyordu. (FAZ 7'de bulundu) -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- allowBackup=false: oturum jetonlari (flutter_secure_storage) bulut
+         yedegiyle baska cihaza tasinmaz; geri yuklemede bozuk anahtar olmaz. -->
     <application
+        android:allowBackup="false"
         android:label="Futbol Card"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

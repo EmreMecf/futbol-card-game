@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart' show ChangeNotifier;
+import 'package:material_ui/material_ui.dart' show AppLifecycleState, ChangeNotifier, WidgetsBinding;
 
 import '../../core/auth/session_manager.dart';
 import '../../core/l10n/app_language.dart';
@@ -30,15 +30,39 @@ class RewardedAdController extends ChangeNotifier {
   final Duration pollEvery;
   final Duration pollFor;
 
+  /// Yükleme bu süreyi aşarsa "reklam yok" sayılır (sağlayıcı takılsa da)
+  final Duration loadTimeout;
+
+  /// Gösterim geri çağrısı hiç gelmezse denetleyici kilitli kalmasın
+  final Duration showTimeout;
+
+  /// İstemci tarafı aktif maç ve ön plan denetimi (sunucu ayrıca denetler)
+  final bool Function() _matchActive;
+  final bool Function() _foreground;
+
   RewardedAdController(
     this._api,
     this._provider, {
     SessionManager? session,
     this.pollEvery = const Duration(seconds: 2),
     this.pollFor = const Duration(seconds: 40),
+    this.loadTimeout = const Duration(seconds: 35),
+    this.showTimeout = const Duration(minutes: 5),
+    bool Function()? matchActive,
+    bool Function()? foreground,
   })
     // ignore: prefer_initializing_formals
-    : _session = session;
+    : _session = session,
+      _matchActive = matchActive ?? _macYok,
+      _foreground = foreground ?? _onPlanda;
+
+  static bool _macYok() => false;
+
+  /// Yaşam döngüsü bilinmiyorsa (test, ilk kare) ön planda sayılır
+  static bool _onPlanda() {
+    final s = WidgetsBinding.instance.lifecycleState;
+    return s == null || s == AppLifecycleState.resumed;
+  }
 
   AdLifecycleState _durum = AdLifecycleState.idle;
   AdLifecycleState get state => _durum;
@@ -68,6 +92,20 @@ class RewardedAdController extends ChangeNotifier {
 
   bool _kapandi = false;
 
+  int? _stilPuani;
+
+  /// Son doğrulamada sunucunun bildirdiği stil puanı bakiyesi
+  int? get stylePoints => _stilPuani;
+
+  /// Gösterilmeyecek reklamı bırak ve rezervasyonu iade et
+  Future<AdLifecycleState> _vazgec(String sessionId, String mesaj) async {
+    _provider.discard();
+    await Result.guard(() => _api.event(sessionId, 'closed'));
+    _git(AdLifecycleState.cancelled, mesaj);
+    await refreshStatus();
+    return _durum;
+  }
+
   void _git(AdLifecycleState s, [String? mesaj]) {
     if (_kapandi) return;
     _durum = s;
@@ -96,6 +134,11 @@ class RewardedAdController extends ChangeNotifier {
     _bekleyen = false;
     _git(AdLifecycleState.eligibilityChecking);
 
+    if (_matchActive()) {
+      _git(AdLifecycleState.failed, 'Maç sürerken reklam yok.'.tr);
+      return _durum;
+    }
+
     final rizaVar = await _provider.ensureConsent();
     if (!rizaVar) {
       _git(AdLifecycleState.failed, 'Reklam için gizlilik tercihin gerekli. Ayarlar > Gizlilik seçeneklerinden değiştirebilirsin.'.tr);
@@ -112,8 +155,18 @@ class RewardedAdController extends ChangeNotifier {
     }
 
     _git(AdLifecycleState.loading);
-    final yuklendi = await _provider.load(ssvUserId: s.ssvUserId, customData: s.customData);
+    final yuklendi = await _provider
+        .load(ssvUserId: s.ssvUserId, customData: s.customData, personalized: s.personalizedAds)
+        .timeout(loadTimeout, onTimeout: () => false)
+        .catchError((Object _) => false);
+    if (_kapandi) {
+      // Ekran kapandı: reklam açılmaz, rezervasyon bırakılır
+      _provider.discard();
+      await Result.guard(() => _api.event(s.sessionId, 'closed'));
+      return _durum;
+    }
     if (!yuklendi) {
+      _provider.discard();
       await Result.guard(() => _api.event(s.sessionId, 'failed'));
       _git(AdLifecycleState.failed, 'Şu an reklam yok, birazdan tekrar dene. Hakkın düşmedi.'.tr);
       await refreshStatus();
@@ -121,9 +174,30 @@ class RewardedAdController extends ChangeNotifier {
     }
 
     _git(AdLifecycleState.ready);
+    // Yükleme sürerken maç başladıysa ya da uygulama arka plana geçtiyse
+    // reklam AÇILMAZ; hak düşmez
+    if (_matchActive()) {
+      return _vazgec(s.sessionId, 'Maç başladı; reklam açılmadı, hakkın düşmedi.'.tr);
+    }
+    if (!_foreground()) {
+      return _vazgec(s.sessionId, 'Uygulama arka plandaydı; reklam açılmadı, hakkın düşmedi.'.tr);
+    }
+    // Sunucu gösterime izin vermeli (aktif maç). Cevap yoksa gösterilmez.
+    final izin = (await Result.guard(() => _api.event(s.sessionId, 'shown'))).dataOrNull;
+    if (izin == null || !izin.canShow) {
+      return _vazgec(
+        s.sessionId,
+        izin?.blockReason == 'in_match'
+            ? 'Maç başladı; reklam açılmadı, hakkın düşmedi.'.tr
+            : 'Reklam gösterilemedi. Hakkın düşmedi.'.tr,
+      );
+    }
+    if (_kapandi) return _vazgec(s.sessionId, '');
     _git(AdLifecycleState.showing);
-    await Result.guard(() => _api.event(s.sessionId, 'shown'));
-    final sonuc = await _provider.show();
+    final sonuc = await _provider
+        .show()
+        .timeout(showTimeout, onTimeout: () => AdShowResult.failed)
+        .catchError((Object _) => AdShowResult.failed);
 
     switch (sonuc) {
       case AdShowResult.closedWithoutReward:
@@ -152,6 +226,7 @@ class RewardedAdController extends ChangeNotifier {
       if (u != null && son.coinsAfter != null && son.coinsAfter != u.coins) {
         await _session!.updateUser(u.copyWith(coins: son.coinsAfter!));
       }
+      _stilPuani = son.stylePointsAfter ?? _stilPuani;
       _git(
         AdLifecycleState.rewardGranted,
         son.status == 'credit'

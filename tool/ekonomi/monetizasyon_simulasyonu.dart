@@ -20,7 +20,7 @@ const typeOdds = {
 };
 const secondsPerGem = 600; // 056: kalan her 10 dk 1 elmas
 const standardPack = 500; // altın, 5 kart
-const adCoins = 40; // 060 günlük ödül, günde en fazla 2
+const adCoins = 0; // 065: günlük reklam ödülü altın DEĞİL stil puanı (060'ta 40 altındı)
 const adChestSeconds = 600; // 060 sandık hızlandırma, günde en fazla 1
 
 // ---- VARSAYIMLAR ----

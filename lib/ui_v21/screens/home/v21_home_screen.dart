@@ -1,3 +1,4 @@
+import '../../../features/items/cosmetics/equipped_cosmetics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -223,7 +224,7 @@ class _HomeContent extends StatelessWidget {
           right: 0,
           top: 0,
           height: 172 * k,
-          child: V21StadiumSky(scale: k),
+          child: V21StadiumSky(scale: k, theme: EquippedCosmetics.current?.stadium),
         ),
         Positioned.fill(child: column),
       ],
