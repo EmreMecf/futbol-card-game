@@ -44,6 +44,13 @@ oyuncular() {
   sql "$1" "select setseed(0.2026); select grant_starter_pack(id) from users where username like 'dbtest_%' order by username;" >/dev/null
 }
 
+# Sunucu kapaliysa sessizce cikma: nedeni acikca yaz
+if ! "$PSQL" -d postgres -tAc 'select 1' >/dev/null 2>&1; then
+  echo "HATA: PostgreSQL'e baglanilamadi (${PGHOST}:${PGPORT:-5432}, kullanici ${PGUSER})."
+  echo "      Veritabani calisiyor mu? Yerelde: scripts/veritabani-baslat.ps1"
+  exit 2
+fi
+
 echo "== 1) Sifirdan kurulum (${#MIGRATIONLAR[@]} migration, her biri tek islemde)"
 A="${ONEK}_a"; yeni_db "$A"
 for m in "${MIGRATIONLAR[@]}"; do dosya "$A" "$m"; done

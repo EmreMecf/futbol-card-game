@@ -4,6 +4,8 @@ Durumlar: **VERIFIED** (uygulandı ve bu ortamda çalıştırılarak doğruland�
 **IMPLEMENTED** (kod var, burada çalıştırılamadı), **PARTIAL**, **BLOCKED**
 (hesap / ortam / insan onayı), **FAILED**.
 
+> **04.12.2026 yeniden doğrulama (`34038a6`):** Flutter analyze temiz, 1285 test geçti / 45 atlandı; sunucu analyze temiz, 115 test geçti; DB testleri 73 migration (075'e kadar), 48 kural testi geçti; GitHub CI'da 7 işin 7'si yeşil, iOS TestFlight iş akışı yeşil. CI ve yerel kanıtla güncellenen satırlar: Android release/AAB, iOS derleme, Actions, hesap silme, lint (FAILED/PARTIAL).
+
 Test adları: SQL = `database/tests/<dosya>`, S = `server/test/<dosya>`,
 F = `test/<dosya>`. Son çalıştırma sonuçları: TEST_REPORT.md.
 
@@ -29,8 +31,8 @@ cihazda denenmedi.
 | Hesap silme | VERIFIED (yerel) | SQL 072, S/F account_deletion, gerçek sunucu 15/15 | destek e-postası, hukuk metni, Apple jeton iptali; cihazda denenmedi |
 | Apple JWS + sertifika zinciri | PARTIAL | S apple_jws (sahte zincir, 11 saldırı örneği); kök parmak izi Apple listesinden | gerçek Apple bildirimiyle denenmedi; OCSP yok |
 | Test sağlayıcı üretim veritabanında çalışamaz | VERIFIED | SQL 073; sunucu damgasız veritabanında açılmadı, staging damgalıda açıldı | operatör üretimi `production` damgalamalı |
-| Android release lint | BLOCKED | CI: `4b14372` yeşil → `302cf94` sonrası kırmızı; `4b14372`'nin lint ayarına dönüldü | push edilip CI'da görülmeli; günlük için GitHub girişi gerekir |
-| Debug APK / release APK / AAB (Java 17+) | BLOCKED | bu bilgisayarda Java 17 ve SDK 37 yok; CI'ya debug APK + AAB adımı eklendi | indirme izni ya da push |
+| Android release lint | PARTIAL | Release derlemesi CI'da yeşil (`34038a6`); ama release lint hâlâ `checkReleaseBuilds = false` ile kapalı (webview eklentisinde lint çökmesi; hedefli çözüm `3552f07` CI'yı kırdı, geri alındı) | AGP / eklenti güncellenince yeniden denenmeli |
+| Debug APK / release APK / AAB (Java 17+) | VERIFIED (CI) | CI `34038a6` (çalıştırma 47285642357): "Staging release APK", "Debug APK ve release AAB derlenebilirlik" başarılı | yerelde Java 17 / SDK 37 yok; AAB debug anahtarıyla (yükleme anahtarı yok) |
 | Google / Apple sandbox | BLOCKED (hesap) | SANDBOX_AND_DEVICE_TESTS.md | — |
 | Gerçek para / reklam kapalı | VERIFIED | varsayılanlar değişmedi | — |
 
@@ -91,7 +93,7 @@ cihazda denenmedi.
 | Günlük altın ödülünün yeniden değerlendirilmesi | VERIFIED | ECONOMY_RISK_ANALYSIS §3, simülasyon | stil fiyatları ürün kararı |
 | UMP gizlilik seçenekleri düğmesi | IMPLEMENTED | F privacy (sahte sağlayıcı) | gerçek UMP formu cihazda denenmedi |
 | KVKK ve gizlilik tercihi altyapısı | PARTIAL | SQL 065 (rıza geçmişi) | metinler insan onayı; analitik rıza anahtarı bağlı değil |
-| iOS ATT doğrulaması | PARTIAL | PRIVACY_AND_CONSENT | ATT istenmiyor; PrivacyInfo.xcprivacy ve tam SKAdNetwork yok |
+| iOS ATT doğrulaması | PARTIAL | PRIVACY_AND_CONSENT; `5d91d82`: `PrivacyInfo.xcprivacy` + 50 SKAdNetwork kimliği | ATT istenmiyor (IDFA yok); cihazda doğrulanmadı |
 | Timeout, lifecycle, dispose, arka/ön plan | VERIFIED | F ad_hardening (10) | gerçek AdMob SDK ile değil, sahte sağlayıcıyla |
 | Yüklenirken maç başlarsa açılmaması | VERIFIED | SQL 065, F ad_hardening | — |
 | PvP koruması istemci + sunucu | VERIFIED | SQL 060/065, F ad_hardening | — |
@@ -176,9 +178,9 @@ cihazda denenmedi.
 |---|---|---|---|
 | Lint nedeni araştırması | PARTIAL | CI günlüğü: webview lintVital çökmesi | kök neden (lint/Kotlin sürümü) kanıtlanmadı |
 | Sürüm değerlendirmesi | PARTIAL | AGP 9.3.1, KGP 2.4.20, webview 4.14.1 | yükseltme denenmedi |
-| Genel lint yeniden açık, hedefli çözüm | IMPLEMENTED | android/build.gradle.kts | **CI'da doğrulanmadı** |
-| Java 17+ debug/APK/AAB | BLOCKED | yerelde yalnız Java 8, platform 37 yok | AAB hiç denenmedi |
-| Actions kontrolü ve düzeltme | IMPLEMENTED | kırık: tarayıcı testi İngilizce açılıyordu; düzeltildi | **push edilmeden doğrulanamaz**; geniş düzen adımı hiç çalışmadı |
+| Genel lint yeniden açık, hedefli çözüm | FAILED | hedefli çözüm (`3552f07`) CI'da release derlemesini kırdı; `checkReleaseBuilds = false` geri geldi | genel kapatma sürüyor |
+| Java 17+ debug/APK/AAB | VERIFIED (CI) | CI `34038a6` Android işi başarılı (Java 17, SDK 37) | yerelde denenmedi |
+| Actions kontrolü ve düzeltme | VERIFIED | CI `34038a6`: 7 işin 7'si başarılı (tarayıcı uçtan uca dahil) | — |
 | 45 atlanan test nedeni | VERIFIED | 9 sunucu testi + 36 depoda saklanmayan golden | Linux CI'da bütün goldenlar atlanır |
 | Gereksiz atlamalar | VERIFIED | 9 sunucu testi gerçek sunucuyla 9/9 geçti; 36 golden bilerek | sunucu testleri CI'ya eklenmedi |
 
@@ -192,8 +194,8 @@ cihazda denenmedi.
 | Eski kullanıcı verisi | VERIFIED | `gecmis-veri-kontrolu.sh` SINIR=060, 065 |
 | Aktif maçta migration | VERIFIED | db-testleri adım 4 |
 | Web release | VERIFIED | `flutter build web --release` başarılı |
-| Android release | BLOCKED | JDK 17 / SDK 37 yok |
-| iOS | BLOCKED | macOS yok |
+| Android release | VERIFIED (CI) | CI `34038a6` release APK + AAB |
+| iOS | VERIFIED (CI derleme) | "iOS Staging - TestFlight" iş akışı `e88464d`'de başarılı; cihazda denenmedi |
 | İki oyunculu PvP | VERIFIED | `full_match_test`, `realtime_test` (gerçek sunucu) |
 | Reklam/satın alma eşzamanlılık | VERIFIED | `monetizasyon-yaris-testi.sh` 14/14 |
 | İade ve çift ödül | VERIFIED | SQL 061/066, yarış |
@@ -250,4 +252,4 @@ Yukarıdaki görev tablolarında karşılığı olan maddeler tekrar edilmedi.
 | app-ads.txt, gizlilik, veri beyanı, yaş | PARTIAL | gereksinimler yazıldı; dosya/metin BLOCKED |
 | Hesap isteyen adımlar | BLOCKED | |
 | Üretime deploy yok | VERIFIED | push / deploy yapılmadı |
-| Hesap silme (mağaza zorunluluğu) | FAILED | kodda yok; yayın engeli |
+| Hesap silme (mağaza zorunluluğu) | VERIFIED (yerel) | `7e1b528`: SQL 072, uygulama içi + web sayfası; testler | destek e-postası ve hukuk metni insan onayı |
