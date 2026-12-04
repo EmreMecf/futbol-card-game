@@ -239,6 +239,13 @@ jobs:
               "DEVELOPMENT_TEAM = " + team + ";\n"
               + yetki +
               "\t\t\t\tCODE_SIGN_STYLE = Manual;\n"
+              # Projede iphoneos icin "iPhone Developer" yazili; elle imza +
+              # App Store profiliyle Xcode o zaman GELISTIRME sertifikasi
+              # arar ve durur (calisma 47315291152). Dagitim kimligi hedefte
+              # acikca verilir ("iPhone Distribution" hem iOS hem Apple
+              # Distribution sertifikasiyla eslesir).
+              "\t\t\t\tCODE_SIGN_IDENTITY = \"iPhone Distribution\";\n"
+              "\t\t\t\t\"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"iPhone Distribution\";\n"
               "\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \"" + profile + "\";\n"
               "\t\t\t\t" + old))
           xcode.write_text(src)
