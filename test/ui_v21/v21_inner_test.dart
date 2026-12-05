@@ -256,12 +256,18 @@ void main() {
       await pump(t, const V21InventoryScreen(), const Size(390, 844));
       await t.scrollUntilVisible(find.text('GİYİLİ'), 200, scrollable: find.byType(Scrollable).first);
       expect(t.takeException(), isNull);
-      // Çerçeve avatarın çevresinde (CosmeticFrame), forma avatarda
+      // Tasarımı çizilmemiş çerçeve: avatarın çevresinde (CosmeticFrame)
       expect(find.byType(CosmeticFrame), findsWidgets);
-      expect(find.byType(V21PlayerAvatar), findsWidgets);
-      // Önizlemesi olan kozmetiklerde kategori simgesi (V21ItemArt) yok
       final art = t.widgetList<V21ItemArt>(find.byType(V21ItemArt));
-      expect(art.where((a) => a.slug == 'frame_season1' || a.slug == 'kit_season1'), isEmpty);
+      expect(art.where((a) => a.slug == 'frame_season1'), isEmpty);
+      // Tasarımı olan forma: tasarımın kendisi (assets/v21/items)
+      expect(art.where((a) => a.slug == 'kit_season1'), hasLength(1));
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/v21/items/kit_season1.png',
+        ),
+        findsOneWidget,
+      );
       await unmount(t);
     });
 

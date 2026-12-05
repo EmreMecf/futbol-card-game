@@ -25,6 +25,13 @@ const _ayar = <String, (int, int)>{
   'sheet_cosmetics': (158, 22),
 };
 
+/// Yeşil baskın piksel (Sezon 1 forması). Koyu yeşil gövdenin en parlak
+/// kanalı 64..144: sayfa eşiği gövdeyi arka plan sayıp siliyordu; eşiği
+/// düşürmek de zemindeki mor parıltıyı (31,25,87) nesneye katıyordu.
+/// Bu görselde piksel, yeşili baskınsa ya da sayfa eşiğinden parlaksa
+/// (altın şeritler) nesnedir; lacivert dış çizgi kontur payıyla geri gelir.
+const _yesilBaskin = {'kit_season1'};
+
 /// Çıktının en uzun kenarı
 const _boyut = 360;
 
@@ -36,8 +43,9 @@ const _sayfalar = <(String, List<String?>, int)>[
     15,
   ),
   ('sheet_items', ['energy_drink', 'joker', 'mastery_book', 'chest_key', 'level_discount', 'gems'], 19),
-  // Yeşil forma ve taçlı profil simgesinin oyunda karşılığı olan ürün yok
-  ('sheet_cosmetics', ['card_back_gold', 'card_back_ice', 'kit_royal', null, 'stadium', null], 15),
+  // Yeşil-altın forma: Forma: Sezon 1 (renkleri birebir); taçlı profil
+  // simgesi: tek karakter kozmetiği olan Kaptan Bandı
+  ('sheet_cosmetics', ['card_back_gold', 'card_back_ice', 'kit_royal', 'kit_season1', 'stadium', 'captain_band'], 15),
 ];
 
 void main(List<String> args) {
@@ -49,16 +57,23 @@ void main(List<String> args) {
     final s = img.decodePng(dosya.readAsBytesSync())!;
     final w = s.width, h = s.height;
     final (esik, pay) = _ayar[sayfa]!;
-    final cekirdek = Uint8List(w * h);
-    for (final p in s) {
-      if (math.max(p.r, math.max(p.g, p.b)) > esik) cekirdek[p.y * w + p.x] = 1;
-    }
-    // Küçük aralıkları kapat, sonra parçaları etiketle
-    final kapali = _genislet(cekirdek, w, h, pay.toDouble());
-    final (etiket, parcalar) = _etiketle(kapali, w, h);
+    // Eşik başına bir kez: çekirdek maske, kapama, parça etiketleri
+    final onbellek = <bool, (Int32List, Map<int, _Parca>)>{};
+    (Int32List, Map<int, _Parca>) parcala(bool yesil) => onbellek.putIfAbsent(yesil, () {
+      final cekirdek = Uint8List(w * h);
+      for (final p in s) {
+        final parlak = math.max(p.r, math.max(p.g, p.b)) > esik;
+        final yesilBaskin = yesil && p.g > 50 && p.g > p.r + 10 && p.g > p.b + 10;
+        if (parlak || yesilBaskin) cekirdek[p.y * w + p.x] = 1;
+      }
+      // Küçük aralıkları kapat, sonra parçaları etiketle
+      final kapali = _genislet(cekirdek, w, h, pay.toDouble());
+      return _etiketle(kapali, w, h);
+    });
     for (var i = 0; i < 6; i++) {
       final ad = adlar[i];
       if (ad == null) continue;
+      final (etiket, parcalar) = parcala(_yesilBaskin.contains(ad));
       final sutun = i % 3, satir = i ~/ 3;
       final secilen = <int>{
         for (final e in parcalar.entries)

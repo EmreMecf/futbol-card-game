@@ -17,7 +17,9 @@ const kItemArt = <String>{
   'card_back_gold',
   'card_back_ice',
   'kit_royal',
+  'kit_season1',
   'stadium',
+  'captain_band',
 };
 
 /// Profil çerçevesi görseli: boyut ve avatarın oturacağı boş daire (piksel)

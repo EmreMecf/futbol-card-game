@@ -299,6 +299,13 @@ class _ItemTile extends StatelessWidget {
 Widget? _kozmetikOnizleme(ItemDefinition def, double boyut, {bool animate = false}) {
   final yuva = def.cosmeticSlot;
   if (!def.isCosmetic || yuva == null || !_onizlemeliYuvalar.contains(yuva)) return null;
+  // Çizilmiş tasarım (assets/v21/items) önceliklidir: forma, stadyum,
+  // arena, karakter gibi türlerde tasarımın kendisi gösterilir (null →
+  // V21ItemArt tasarımı çizer). Çerçeve ve kart arkasında tasarım zaten
+  // kullanıldığı yerde (avatar çevresi, kart) çizilir.
+  if (yuva != 'frame' && yuva != 'card_back' && v21ItemAsset(category: def.category, slug: def.slug) != null) {
+    return null;
+  }
   // Geniş (yatay) önizlemeler 1.4 kat enlidir: kutuya sığsın diye küçük;
   // çerçeve, forma ve kartlar kutuyu doldurur
   final oran = _genisYuvalar.contains(yuva) ? 0.7 : 0.9;

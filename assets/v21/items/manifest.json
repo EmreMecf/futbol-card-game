@@ -152,12 +152,28 @@
       "bytes": 118859
     },
     {
+      "name": "kit_season1",
+      "source": "art_source/items/sheet_cosmetics.png",
+      "asset": "assets/v21/items/kit_season1.png",
+      "width": 360,
+      "height": 329,
+      "bytes": 111099
+    },
+    {
       "name": "stadium",
       "source": "art_source/items/sheet_cosmetics.png",
       "asset": "assets/v21/items/stadium.png",
       "width": 360,
       "height": 311,
       "bytes": 181483
+    },
+    {
+      "name": "captain_band",
+      "source": "art_source/items/sheet_cosmetics.png",
+      "asset": "assets/v21/items/captain_band.png",
+      "width": 298,
+      "height": 360,
+      "bytes": 130301
     }
   ]
 }
