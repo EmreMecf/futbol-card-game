@@ -106,5 +106,44 @@ if [ "${STAGING_ADAPTIVE_MATCHMAKING:-false}" = "true" ]; then
   echo "[STAGING MATCHMAKING] Adaptive mode enabled (staging only)"
 fi
 
+# Explicit, one-time beta opt-in. Never re-enable after an operator kill switch.
+if [ "${STAGING_ENABLE_MONETIZATION_BETA:-false}" = "true" ]; then
+  if [ "${DEPLOY_STAGE:-}" != "staging" ] || [ "${MONETIZATION_TEST_PROVIDERS:-false}" != "false" ]; then
+    echo "[STAGING BETA] ABORT: requires staging and no test purchase provider" >&2
+    exit 1
+  fi
+  $PSQL <<'SQL'
+BEGIN;
+DO $beta$
+BEGIN
+  IF current_database() <> 'futbol_card_staging'
+     OR NOT EXISTS (SELECT 1 FROM app_environment WHERE stage IN ('unset','staging'))
+     OR EXISTS (SELECT 1 FROM purchase_transactions WHERE environment = 'production') THEN
+    RAISE EXCEPTION 'STAGING BETA: isolated staging required';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('staging:monetization:beta:v1'));
+  IF EXISTS (SELECT 1 FROM monetization_admin_audit WHERE actor = 'staging-beta-bootstrap-v1') THEN
+    RAISE NOTICE 'STAGING BETA: already configured; operator settings preserved';
+    RETURN;
+  END IF;
+  UPDATE app_environment SET stage = 'staging' WHERE stage = 'unset';
+  PERFORM set_monetization_config(
+    '{"monetization_enabled":true,"cosmetic_shop_enabled":true,
+      "rewarded_ads_enabled":true,"daily_reward_ads_enabled":true,
+      "chest_speedup_ads_enabled":true,"post_match_ads_enabled":true,
+      "first_session_ads_enabled":true,"ranked_match_ads_enabled":false,
+      "iap_enabled":false,"gem_packs_enabled":false,"starter_pack_enabled":false,
+      "premium_season_pass_enabled":false,"interstitial_ads_enabled":false,
+      "banner_ads_enabled":false,"native_ads_enabled":false,
+      "ad_server_verification_required":true,"purchase_server_verification_required":true,
+      "rollout_percent":100,"platforms":["android","ios"]}'::jsonb,
+    'staging-beta-bootstrap-v1','Isolated mobile beta: cosmetics and rewarded ads; no cash sales');
+  RAISE NOTICE 'STAGING BETA: cosmetics and rewarded ads enabled; real purchases disabled';
+END
+$beta$;
+COMMIT;
+SQL
+fi
+
 echo "[STAGING INIT] Schema ready: $count migrations verified. Starting Dart API."
 exec /app/futbol-card-server
