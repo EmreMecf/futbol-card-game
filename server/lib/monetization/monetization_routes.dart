@@ -141,9 +141,17 @@ Router monetizationRoutes(Database db) {
     router.post('/dev/ssv-simulate/<id>', (Request request, String id) async {
       final userId = requireUserId(request);
       final s = _id(id, 'ad_session_not_found');
+      if (await db.scalar('select test_providers_permitted()') != true ||
+          await db.scalar(
+            "select exists(select 1 from ad_sessions where id=@s::uuid and user_id=@u::uuid "
+            "and status in ('verifying','granted','credit') "
+            "and monetization_gate(user_id,'rewarded_ads_enabled',client_platform,client_app_version) is null)",
+            params: {'s': s, 'u': userId}) != true) {
+        throw const ApiException('Test reklamı uygun değil.', status: 403, code: 'ad_not_eligible');
+      }
       return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(
             'select ad_ssv_grant(@t, @s, @u, 1, @a, 0)',
-            params: {'t': 'sim-${DateTime.now().microsecondsSinceEpoch}-$s', 's': s, 'u': userId, 'a': 'simulated'},
+            params: {'t': 'sim-$s', 's': s, 'u': userId, 'a': 'simulated'},
           ))));
     });
   }
