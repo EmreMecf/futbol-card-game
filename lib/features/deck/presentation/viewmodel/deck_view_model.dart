@@ -313,24 +313,11 @@ class DeckViewModel extends BaseViewModel {
   // ------------------------------------------------------------------
   // OTOMATİK DOLDURMA
   // ------------------------------------------------------------------
-  /// Boş slotları en güçlü kartlarla doldurur (kimyaya bakmaz).
+  /// Dolu kadro dahil tüm dizilişi en güçlü uygun kartlarla yeniden kurar.
+  /// 4-4-2, benzersiz futbolcu ve kilitli kart kuralları korunur.
   void autoFillBest() {
-    // Eski kadrodaki tekrarlar: futbolcunun yalnız en güçlü kopyası kalır
-    final enIyi = <String, int>{};
-    for (final e in _slotlar.entries) {
-      final onceki = enIyi[e.value.cardId];
-      if (onceki == null || e.value.power > _slotlar[onceki]!.power) enIyi[e.value.cardId] = e.key;
-    }
-    _slotlar.removeWhere((s, k) => enIyi[k.cardId] != s);
-
-    for (var slot = 0; slot < GameRules.squadSize; slot++) {
-      if (_slotlar[slot] != null) continue;
-
-      final adaylar = availableForSlot(slot);
-      if (adaylar.isEmpty) continue;
-
-      _slotlar[slot] = adaylar.first;
-    }
+    if (_kaydediliyor) return;
+    _gucleDoldur();
 
     _degisiklikVar = true;
     _kayitMesaji = null;
