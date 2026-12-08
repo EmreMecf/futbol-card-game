@@ -21,6 +21,11 @@ class PlayerFrames extends ChangeNotifier {
   static PlayerFrames? get current => getIt.isRegistered<PlayerFrames>() ? getIt<PlayerFrames>() : null;
 
   final _cerceve = <String, String>{};
+  final _avatars = <String, String>{};
+  String? avatarOf(String userId) {
+    frameOf(userId);
+    return _avatars[userId];
+  }
   final _soruldu = <String, DateTime>{};
   final _bekleyen = <String>{};
   bool _planli = false;
@@ -51,7 +56,13 @@ class PlayerFrames extends ChangeNotifier {
       final j = (await Result.guard(() => _fetch(dilim))).dataOrNull;
       if (j == null) continue;
       final gelen = j['frames'] is Map ? j['frames'] as Map : const {};
+      final avatars = j['avatars'] is Map ? j['avatars'] as Map : const {};
       for (final id in dilim) {
+        final avatar = avatars[id]?.toString();
+        if (_avatars[id] != avatar) {
+          degisti = true;
+          avatar == null ? _avatars.remove(id) : _avatars[id] = avatar;
+        }
         final yeni = gelen[id]?.toString();
         if (_cerceve[id] == yeni) continue;
         degisti = true;
@@ -64,6 +75,7 @@ class PlayerFrames extends ChangeNotifier {
   /// Oturum kapanınca
   void clear() {
     _cerceve.clear();
+    _avatars.clear();
     _soruldu.clear();
     _bekleyen.clear();
     notifyListeners();
