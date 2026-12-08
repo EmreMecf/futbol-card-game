@@ -414,6 +414,7 @@ jobs:
         run: >-
           flutter build apk --release
           --dart-define=API_BASE_URL=https://futbol-card-staging-api-lzq3.onrender.com
+          --dart-define=STAGING_MONETIZATION_TEST=true
           --dart-define=GOOGLE_WEB_CLIENT_ID=438252320232-herv722ro3g44n91rsjs65j76fhhankb.apps.googleusercontent.com
           --dart-define=GOOGLE_IOS_CLIENT_ID=438252320232-f8a1sodjhq4lddij8kgnnslpu4a24hvb.apps.googleusercontent.com
 
