@@ -6,6 +6,11 @@ import '../animations/v21_motion.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 import 'v21_tap.dart';
+import '../../core/auth/session_manager.dart';
+import '../../core/di/injection.dart';
+import '../../features/items/cosmetics/avatar_art.dart';
+import '../../features/items/cosmetics/equipped_cosmetics.dart';
+import '../../features/items/cosmetics/player_frames.dart';
 import '../../core/l10n/app_language.dart';
 
 /// V2.1 OYUNCU AVATARI (referans Arena "SEN" / "RAKİP": çap 44, 3 px
@@ -55,7 +60,21 @@ class V21PlayerAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final id = seed.startsWith('oyuncu-') ? seed.substring(7) : null;
+    final own = id != null && getIt.isRegistered<SessionManager>() && getIt<SessionManager>().userId == id;
+    final source = id == null ? null : (own ? EquippedCosmetics.current : PlayerFrames.current);
+    if (source == null) return _portrait(null);
+    return ListenableBuilder(listenable: source, builder: (context, _) =>
+      _portrait(own ? EquippedCosmetics.current?.avatar : PlayerFrames.current?.avatarOf(id!)));
+  }
+
+  Widget _portrait(String? slug) {
     final ring = math.max(2.0, size * 0.07);
+    final asset = avatarAsset(slug);
+    final initials = Center(child: FittedBox(child: Padding(
+      padding: EdgeInsets.all(size * 0.14),
+      child: Text(_initial, style: V21Type.title(size * 0.6, shadows: V21Type.inkShadow(size / 44))),
+    )));
     return Semantics(
       label: level == null ? semanticsLabel : '{semanticsLabel}, seviye {level}'.trArgs({'semanticsLabel': semanticsLabel, 'level': level}),
       excludeSemantics: true,
@@ -73,14 +92,8 @@ class V21PlayerAvatar extends StatelessWidget {
               child: ClipOval(
                 child: ColoredBox(
                   color: background ?? _palette[seed.codeUnits.fold<int>(0, (a, b) => a + b) % _palette.length],
-                  child: Center(
-                    child: FittedBox(
-                      child: Padding(
-                        padding: EdgeInsets.all(size * 0.14),
-                        child: Text(_initial, style: V21Type.title(size * 0.6, shadows: V21Type.inkShadow(size / 44))),
-                      ),
-                    ),
-                  ),
+                  child: asset == null ? initials : Image.asset(asset, fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => initials),
                 ),
               ),
             ),
