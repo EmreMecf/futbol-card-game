@@ -15,15 +15,15 @@ import '../monetization/v21_privacy_section.dart';
 
 /// V2.1 AYARLAR (referans `assets/v21/screens/settings.png`; alt menü yok).
 ///
-///   SES:   Ses efektleri (YAKINDA) · Müzik (YAKINDA) · Titreşim
+///   SES:   Ses efektleri (YAKINDA) · Müzik · Titreşim
 ///   OYUN:  Kart parıltısı · Süre uyarısı
 ///   DİL:   Türkçe · English (hemen uygulanır, cihazda saklanır)
 ///   HESAP: avatar + kullanıcı adı, e-posta; değiştirme yakında
 ///   [ ÇIKIŞ YAP ]  (onaylı)
 ///
 /// VERİ: `SettingsViewModel` (uygulama genelinde TEK örnek, cihazda
-/// saklanır; `.value` ile verilir). Ses ve müzik oyunda henüz yok: anahtar
-/// çalışıyormuş gibi gösterilmez, pasif "YAKINDA".
+/// saklanır; `.value` ile verilir). Müzik tercihini GameAudio dinler;
+/// ses efektleri kendi dosyaları tamamlanana kadar pasif kalır.
 class V21SettingsScreen extends StatelessWidget {
   const V21SettingsScreen({super.key});
 
@@ -66,9 +66,8 @@ class _Body extends StatelessWidget {
             _ToggleRow(
               color: const Color(0xFFE3A9FA),
               title: 'Müzik'.tr,
-              soon: true,
-              value: false,
-              onChanged: null,
+              value: vm.music,
+              onChanged: vm.setMusic,
               scale: k,
             ),
             _ToggleRow(

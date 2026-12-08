@@ -152,6 +152,15 @@ void main() {
       expect(vm.filteredCards, isEmpty);
     });
 
+    test('arama sadece futbolcu adina bakar, kulup veya ulkeye degil', () {
+      vm.setSearch('Test FC');
+      expect(vm.filteredCards, isEmpty);
+      vm.setSearch('TUR');
+      expect(vm.filteredCards, isEmpty);
+      vm.setSearch('oyuncu 5');
+      expect(vm.filteredCards, hasLength(11));
+    });
+
     test('siralama secenekleri dogru calisir', () {
       vm.setSort(CollectionSort.powerDesc);
       var liste = vm.filteredCards;
