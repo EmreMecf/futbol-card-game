@@ -32,6 +32,11 @@ class MonetizationApi {
   Future<AdSessionState> event(String id, String event) async =>
       AdSessionState.fromJson(await api.post('/monetization/ads/sessions/$id/event', govde: {'event': event}));
 
+  Future<void> simulateTestReward(String id) async {
+    if (!kStagingMonetizationTest) return;
+    await api.post('/monetization/dev/ssv-simulate/$id');
+  }
+
   Future<AdSessionState> applyCredit(String id, String chestId) async =>
       AdSessionState.fromJson(await api.post('/monetization/ads/sessions/$id/apply', govde: {'chest_id': chestId}));
 }
