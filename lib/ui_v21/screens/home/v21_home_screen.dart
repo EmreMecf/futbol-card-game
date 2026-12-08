@@ -88,6 +88,7 @@ class _HomeBodyState extends State<_HomeBody> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _maybeRead<AuthViewModel>(context)?.refreshProfile();
+      EquippedCosmetics.current?.refresh();
     });
   }
 
