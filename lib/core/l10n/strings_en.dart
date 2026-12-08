@@ -107,6 +107,8 @@ const Map<String, String> kEnStrings = {
   'ATLAYABİLİR ({suggestedCount})': 'UPGRADABLE ({suggestedCount})',
   'AVATAR DEĞİŞTİR': 'CHANGE AVATAR',
   'AVATAR SEÇ': 'SELECT AVATAR',
+  'SEÇİLİ': 'SELECTED',
+  'SAHİPSİN': 'OWNED',
   '5 ücretsiz · 15 premium avatar': '5 free · 15 premium avatars',
   'Avatarlar yüklenemedi. TEKRAR DENE': 'Could not load avatars. TRY AGAIN',
   'Avatar': 'Avatar',
