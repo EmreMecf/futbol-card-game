@@ -282,13 +282,18 @@ void main() {
 
   group('Elmas', () {
     testWidgets('mağaza: elmasla altın alınır, bakiye ve oturum güncellenir', (t) async {
+      await session.updateUser(session.user!.copyWith(paidGems: 2900));
       await pump(t, const SingleChildScrollView(child: V21GemStoreSection()));
       expect(t.takeException(), isNull);
       expect(find.text('ELMASLA ALTIN'), findsOneWidget);
+      expect(find.text('2.940'), findsOneWidget);
+      expect(find.text('Oyun elması: 40 · Kozmetik elması: 2.900'), findsOneWidget);
       await t.tap(find.byKey(const Key('elmas-gold_small')));
       await settle(t);
       expect(api.calls.where((c) => c.startsWith('exchange:gold_small')), hasLength(1));
       expect(session.user!.gems, 30);
+      expect(session.user!.paidGems, 2900);
+      expect(find.text('2.930'), findsOneWidget);
       expect(session.user!.coins, 1250);
       expect(find.text('+250 altın hesabına eklendi.'), findsOneWidget);
       // 50 elmas yok: sunucuya gitmeden uyarı
