@@ -83,6 +83,24 @@ void main() {
       expect(vm.cardAt(0)!.userCardId, 'gk');
     });
 
+    test('otomatik diz dolu kadroyu daha guclu kartlarla yeniler', () async {
+      repo.envanter = zenginEnvanter();
+      final zayif = <InventoryCard>[
+        for (final p in CardPosition.values)
+          ...repo.envanter.where((k) => k.position == p).take(p.requiredCount),
+      ];
+      repo.slotlar = {for (var i = 0; i < zayif.length; i++) i: zayif[i]};
+      await vm.load();
+      expect(vm.isComplete, isTrue);
+      final oncekiGuc = vm.averagePower;
+      vm.autoFillBest();
+      expect(vm.isComplete, isTrue);
+      expect(vm.averagePower, greaterThan(oncekiGuc));
+      expect(vm.selectedCards.map((k) => k.cardId).toSet(), hasLength(11));
+      expect(vm.canSave, isTrue);
+      expect(await vm.save(), isTrue);
+    });
+
     test('slota YANLIS pozisyondan kart konamaz', () async {
       repo.envanter = zenginEnvanter();
       await vm.load();
