@@ -46,8 +46,28 @@ class _V21GemPacksSectionState extends State<V21GemPacksSection> {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        if (!c.enabled) return const SizedBox.shrink();
         final k = widget.scale;
+        if (!c.enabled) {
+          if (c.state == PurchaseFlowState.loading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Padding(
+            key: const Key('elmas-magaza-kapali'),
+            padding: EdgeInsets.symmetric(vertical: 16 * k),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('ELMAS PAKETLERİ'.tr, style: V21Type.title(24 * k)),
+                SizedBox(height: 8 * k),
+                Text(
+                  'Elmas satın alma şu anda kullanılamıyor. Daha sonra tekrar deneyebilirsin.'.tr,
+                  style: V21Type.label(13 * k, color: V21Colors.textMuted),
+                ),
+                TextButton(onPressed: c.load, child: Text('TEKRAR DENE'.tr)),
+              ],
+            ),
+          );
+        }
         final mesaj = c.message;
         // 062: başlangıç paketi ayrı afiş (tek seferlik; alındıysa gösterilmez)
         final baslangic = c.products.where((p) => p.category == 'STARTER_PACK' && !p.owned).toList();
