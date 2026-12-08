@@ -219,7 +219,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
       if (s.mode == 'tutorial' && s.tutorialStep == 3) ...[
         SizedBox(height: 10 * k),
         Text(
-          'Öğretici tamamlandı! Gümüş sandığın Sandıklar ekranında.'.tr,
+          'Eğitimi tamamladıysan Sandıklar ekranındaki Gümüş sandığını kontrol et.'.tr,
           textAlign: TextAlign.center,
           style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop),
         ),

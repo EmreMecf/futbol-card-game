@@ -122,7 +122,10 @@ class MatchmakingViewModel extends BaseViewModel {
   bool get canProtectMore => _korunanlar.length < maxProtection;
 
   /// Mac aranabilir mi?
+  bool _startingTutorial = false;
+
   bool get canSearch =>
+      !_startingTutorial &&
       _seciliDeste != null &&
       (_dogrulama?.isValid ?? false) &&
       _asama == MatchmakingStage.preparing;
@@ -130,7 +133,7 @@ class MatchmakingViewModel extends BaseViewModel {
   // ------------------------------------------------------------------
   // HAZIRLIK
   // ------------------------------------------------------------------
-  Future<void> initialize() async {
+  Future<void> initialize({bool startTutorialWhenAvailable = false}) async {
     // Once devam eden mac var mi diye bak; varsa dogrudan oraya git.
     final aktif = await _repository.activeMatchId();
     final macId = aktif.dataOrNull;
@@ -153,6 +156,9 @@ class MatchmakingViewModel extends BaseViewModel {
     final ogretici = _ogreticiSor;
     if (ogretici != null) _ogretici = await ogretici();
     await loadDecks();
+    if (startTutorialWhenAvailable && (_ogretici?.shouldOffer ?? false) && canSearch) {
+      await startTutorial();
+    }
   }
 
   Future<void> loadDecks() async {
@@ -295,12 +301,19 @@ class MatchmakingViewModel extends BaseViewModel {
     final deste = _seciliDeste;
     if (deste == null || !(_ogretici?.shouldOffer ?? false) || !canSearch) return;
 
-    final sonuc = await run(
-      () => _repository.startTutorial(deckId: deste.id),
-      showLoading: false,
-    );
-    if (sonuc != null && sonuc.shouldEnterMatch) {
-      _macBulundu(sonuc.matchId!);
+    _startingTutorial = true;
+    safeNotify();
+    try {
+      final sonuc = await run(
+        () => _repository.startTutorial(deckId: deste.id),
+        showLoading: false,
+      );
+      if (sonuc != null && sonuc.shouldEnterMatch) {
+        _macBulundu(sonuc.matchId!);
+      }
+    } finally {
+      _startingTutorial = false;
+      safeNotify();
     }
   }
 

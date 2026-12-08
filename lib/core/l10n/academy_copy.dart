@@ -1,0 +1,19 @@
+// Akademi senaryolarının dil anahtarları; arayüz çizilirken çevrilir.
+const academyCopy0 = 'MEVKİ VE KART GÜCÜ';
+const academyCopy1 = 'İlk mevkini sen seç: defans. 76 gücündeki kart, 74 gücündeki rakibi geçer. Doğru kartı seçip KARTI OYNA düğmesine bas.';
+const academyCopy2 = 'YÜKSEK PRES';
+const academyCopy3 = 'İlk turdan sonra 3 enerjin var. Bu alıştırmada rakibin Duvar seçeceğini biliyorsun. Pres duvarı kırar ve sana +9 güç verir. Normal maçta rakibin taktiği gizlidir.';
+const academyCopy4 = 'ENERJİ BİRİKTİR';
+const academyCopy5 = 'Pres için 3 enerji harcadın. Tur bitince +1 enerji geldi. Bu kez güçlü kartınla taktik kullanmadan kazan ve bir sonraki tur için enerji biriktir.';
+const academyCopy6 = 'KONTRA ATAK';
+const academyCopy7 = 'Rakip Pres uygulayacak. 2 enerjiye Kontra seç: Pres bonusu sıfırlanır, sen +13 güç alırsın. Rakip taktik kullanmazsa Kontra yalnızca +2 verir.';
+const academyCopy8 = 'KARTLARIN DEĞERİ';
+const academyCopy9 = 'Her tur en nadir kartı harcamak zorunda değilsin. Efsane dışında güç belirleyicidir. Daha güçlü kartı taktik harcamadan kullan.';
+const academyCopy10 = 'SAVUNMA DUVARI';
+const academyCopy11 = 'Rakip Kontra kullanacak. Duvar, Kontra bonusunu sıfırlar; turu rakip açtığı için sana +6 güç verir. Turu sen açarsan +2 verir. Pres duvarı kırar.';
+const academyCopy12 = 'EFSANE KART';
+const academyCopy13 = 'Efsane kartlar, Efsane olmayan kartları güç farkından bağımsız yener. İki Efsane karşılaşırsa toplam güç belirler. Bu özel kuralı şimdi dene.';
+const academyCopy14 = 'BERABERLİK';
+const academyCopy15 = 'Bu tur eşit güçte kartı taktik kullanmadan oyna. Beraberlikte kartlar masada kalır; sonraki turu kazanan biriken kartları alır.';
+const academyFinalTitle = 'SON HAMLE';
+const academyFinalInstruction = 'Beraberlikten iki kart masada kaldı. Şimdi kendi kararını ver: uygun kartı ve istersen enerjine uygun bir taktiği seç. Bu turu kazanırsan dört kartı toplarsın.';

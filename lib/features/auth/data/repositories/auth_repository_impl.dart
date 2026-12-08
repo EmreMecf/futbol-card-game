@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:shared_models/shared_models.dart';
 
 import '../../../../core/auth/session_manager.dart';
+import '../../../onboarding/academy_progress.dart';
 import '../../../../core/network/websocket_service.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -45,7 +46,9 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
         username: username.trim(),
       );
-      return _oturumuKur(AuthResponse.fromJson(json));
+      final response = AuthResponse.fromJson(json);
+      await AcademyProgress.enroll(response.user.id);
+      return _oturumuKur(response);
     });
   }
 

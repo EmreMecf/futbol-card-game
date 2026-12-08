@@ -9,6 +9,7 @@ import 'package:shared_models/shared_models.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../../../core/auth/session_manager.dart';
+import '../../../onboarding/academy_progress.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/error/app_exception.dart';
 import '../../../../core/network/websocket_service.dart';
@@ -126,6 +127,7 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
       if (json['needs_username'] == true) return false;
 
       final cevap = AuthResponse.fromJson(json);
+      if (username != null) await AcademyProgress.enroll(cevap.user.id);
       await _session.save(tokens: cevap.tokens, user: cevap.user);
       await _socket.reconnect();
       return true;

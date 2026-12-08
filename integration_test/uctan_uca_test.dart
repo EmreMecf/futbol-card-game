@@ -16,6 +16,9 @@ import 'package:futbol_card/core/l10n/app_language.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:futbol_card/core/router/app_routes.dart';
+import 'package:futbol_card/features/onboarding/academy_lesson.dart';
+import 'package:futbol_card/core/l10n/academy_guide.dart';
+import 'package:shared_models/shared_models.dart';
 import 'package:futbol_card/main.dart' as app;
 import 'package:futbol_card/ui_v21/ui_v21.dart';
 import 'package:futbol_card/ui_v21/web/web_kit.dart';
@@ -132,7 +135,40 @@ void main() {
     await yaz(t, 'Şifre', sifre);
     await bas(t, find.text('HESAP OLUŞTUR'), 'HESAP OLUŞTUR');
 
-    // 2) ANA SAYFA: sunucu hesabı açtı, başlangıç kadrosu verildi
+    // 2) FTUE: all drills and sandbox guide actions, then home.
+    await bekle(t, find.text('BAŞLAYALIM'), 'kayıt sonrası Kaptan Akademisi', saniye: 45);
+    await bas(t, find.text('BAŞLAYALIM'), 'BAŞLAYALIM');
+    for (var i = 0; i < AcademyLesson.lessons.length; i++) {
+      final lesson = AcademyLesson.lessons[i];
+      await bekle(t, find.text(lesson.title.tr), 'akademi alıştırma ${i + 1}');
+      if (lesson.choosePosition) {
+        await bas(t, find.widgetWithText(ChoiceChip, lesson.position.label), 'mevki seç');
+      }
+      Finder player(AcademyCard c) => find.byWidgetPredicate((w) => w is V21PlayerCard && w.name == c.name.tr && w.onTap != null);
+      if (i == 0) {
+        await bas(t, player(lesson.hand[1]), 'zayıf kart');
+        await bas(t, find.text('KARTI OYNA'), 'yanlış hamle');
+        await bekle(t, find.text('BİR DAHA DENE'), 'yanlış hamle uyarısı');
+        await bas(t, find.text('TEKRAR DENE'), 'tekrar dene');
+      }
+      final valid = lesson.hand.firstWhere((c) => lesson.succeeds(c, lesson.expectedTactic));
+      await bas(t, player(valid), 'uygun kart');
+      if (lesson.expectedTactic != MatchTactic.none) {
+        await bas(t, find.byKey(ValueKey('academy-${lesson.expectedTactic.code}')), 'taktik seç');
+      }
+      await bas(t, find.text('KARTI OYNA'), 'kartı oyna');
+      await bekle(t, find.text('HARİKA!'), 'doğru hamle');
+      await bas(t, find.text('SONRAKİ'), 'sonraki alıştırma');
+    }
+    for (final module in AcademyGuide.modules) {
+      await bekle(t, find.text(module.title.tr), 'arena rehberi: ${module.title}');
+      for (final action in module.actions) {
+        await bas(t, find.text(action.tr), 'rehber eylemi');
+      }
+      await bas(t, find.text('SONRAKİ'), 'rehber sonraki');
+    }
+    await bekle(t, find.text('ANTRENMAN TAMAMLANDI!'), 'akademi tamamlandı');
+    await bas(t, find.text('ANA SAYFAYA DÖN'), 'akademiden ana sayfa');
     await bekle(t, find.text('MAÇA BAŞLA'), 'kayıt sonrası ana sayfa', saniye: 45);
 
     // 3) KOLEKSİYON (menüden): başlangıç kartları sunucudan gelir
