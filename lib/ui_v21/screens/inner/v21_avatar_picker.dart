@@ -20,7 +20,7 @@ Future<void> showAvatarPicker(BuildContext context) async {
       child: const _AvatarPicker(),
     ),
   );
-  if (route != null && context.mounted) context.push(route);
+  if (route != null && context.mounted) await context.push<void>(route);
 }
 
 class _AvatarPicker extends StatelessWidget {
