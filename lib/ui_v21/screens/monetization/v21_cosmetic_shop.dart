@@ -50,7 +50,17 @@ class V21CosmeticShopSection extends StatelessWidget {
           ),
           SizedBox(height: 12 * k),
           // Uygulamada çizimi olmayan ürün listelenmez (satılamaz)
-          if (!c.offers.any((o) => cosmeticDrawable(o.slot, o.itemSlug)))
+          if (c.loading)
+            const Center(child: CircularProgressIndicator())
+          else if (!c.enabled)
+            Column(
+              children: [
+                Text('Kozmetik mağazası şu an kapalı.'.tr, textAlign: TextAlign.center,
+                  style: V21Type.label(13 * k, color: V21Colors.textMuted)),
+                TextButton(onPressed: c.load, child: Text('TEKRAR DENE'.tr)),
+              ],
+            )
+          else if (!c.offers.any((o) => cosmeticDrawable(o.slot, o.itemSlug)))
             Padding(
               padding: EdgeInsets.all(24 * k),
               child: Text(
