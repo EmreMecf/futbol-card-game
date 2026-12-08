@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'rewarded_ad_provider.dart';
+import 'monetization_models.dart';
 
 /// Mobil: AdMob ödüllü reklam (`google_mobile_ads`).
 RewardedAdProvider createRewardedAdProvider() =>
@@ -23,7 +24,9 @@ abstract final class AdUnitIds {
     'ADMOB_REWARDED_IOS',
     defaultValue: 'ca-app-pub-3940256099942544/1712485313',
   );
-  static String get rewarded => Platform.isIOS ? _ios : _android;
+  static String get rewarded => kStagingMonetizationTest
+      ? (Platform.isIOS ? 'ca-app-pub-3940256099942544/1712485313' : 'ca-app-pub-3940256099942544/5224354917')
+      : (Platform.isIOS ? _ios : _android);
 }
 
 class AdMobRewardedProvider implements RewardedAdProvider {
