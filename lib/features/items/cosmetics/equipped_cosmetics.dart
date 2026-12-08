@@ -21,6 +21,7 @@ class EquippedCosmetics extends ChangeNotifier {
   static EquippedCosmetics? get current =>
       getIt.isRegistered<EquippedCosmetics>() ? getIt<EquippedCosmetics>() : null;
 
+  String? get avatar => _giyilen['avatar'];
   String? get frame => _giyilen['frame'];
   String? get kit => _giyilen['kit'];
   String? get cardSkin => _giyilen['card_skin'];
