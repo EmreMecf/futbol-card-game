@@ -107,7 +107,7 @@ if [ "${STAGING_ADAPTIVE_MATCHMAKING:-false}" = "true" ]; then
 fi
 
 # Explicit, one-time beta opt-in. Never re-enable after an operator kill switch.
-if [ "${STAGING_ENABLE_MONETIZATION_BETA:-false}" = "true" ]; then
+if [ "${STAGING_ENABLE_MONETIZATION_BETA:-false}" = "true" ] && [ "${STAGING_TEST_MONETIZATION:-false}" != "true" ]; then
   if [ "${DEPLOY_STAGE:-}" != "staging" ] || [ "${MONETIZATION_TEST_PROVIDERS:-false}" != "false" ]; then
     echo "[STAGING BETA] ABORT: requires staging and no test purchase provider" >&2
     exit 1
@@ -139,6 +139,47 @@ BEGIN
       "rollout_percent":100,"platforms":["android","ios"]}'::jsonb,
     'staging-beta-bootstrap-v1','Isolated mobile beta: cosmetics and rewarded ads; no cash sales');
   RAISE NOTICE 'STAGING BETA: cosmetics and rewarded ads enabled; real purchases disabled';
+END
+$beta$;
+COMMIT;
+SQL
+fi
+
+# Explicit TEST-only purchase mode: no real store platform is offered.
+if [ "${STAGING_TEST_MONETIZATION:-false}" = "true" ]; then
+  if [ "${DEPLOY_STAGE:-}" != "staging" ] || [ "${MONETIZATION_TEST_PROVIDERS:-false}" != "true" ]; then
+    echo "[STAGING TEST] ABORT: requires staging and test providers" >&2
+    exit 1
+  fi
+  $PSQL <<'SQL'
+BEGIN;
+DO $beta$
+BEGIN
+  IF current_database() <> 'futbol_card_staging'
+     OR NOT EXISTS (SELECT 1 FROM app_environment WHERE stage IN ('unset','staging'))
+     OR EXISTS (SELECT 1 FROM purchase_transactions WHERE environment = 'production') THEN
+    RAISE EXCEPTION 'STAGING TEST: isolated staging required';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('staging:monetization:test:v1'));
+  IF EXISTS (SELECT 1 FROM monetization_admin_audit WHERE actor = 'staging-test-bootstrap-v1') THEN
+    RAISE NOTICE 'STAGING TEST: already configured; operator settings preserved';
+    RETURN;
+  END IF;
+  UPDATE app_environment SET stage = 'staging' WHERE stage = 'unset';
+  UPDATE product_catalog SET status = 'active', platforms = ARRAY['test']::text[], updated_at = now()
+    WHERE id IN ('gems_starter_100','gems_popular_300','gems_large_700','starter_pack_1','season_pass_premium');
+  PERFORM set_monetization_config(
+    '{"monetization_enabled":true,"cosmetic_shop_enabled":true,
+      "rewarded_ads_enabled":true,"daily_reward_ads_enabled":true,
+      "chest_speedup_ads_enabled":true,"post_match_ads_enabled":true,
+      "first_session_ads_enabled":true,"ranked_match_ads_enabled":false,
+      "iap_enabled":true,"gem_packs_enabled":true,"starter_pack_enabled":true,
+      "premium_season_pass_enabled":true,"interstitial_ads_enabled":false,
+      "banner_ads_enabled":false,"native_ads_enabled":false,
+      "ad_server_verification_required":true,"purchase_server_verification_required":true,
+      "rollout_percent":100,"platforms":["android","ios","test"]}'::jsonb,
+    'staging-test-bootstrap-v1','Isolated beta simulation only: test products and rewarded ads');
+  RAISE NOTICE 'STAGING TEST: test purchases only; cosmetics and rewarded ads enabled';
 END
 $beta$;
 COMMIT;
