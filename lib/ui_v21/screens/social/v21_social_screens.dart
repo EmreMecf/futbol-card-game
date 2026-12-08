@@ -1026,6 +1026,13 @@ class _GemStoreBody extends StatelessWidget {
     final k = scale;
     final vm = context.watch<GemStoreViewModel>();
     final teklifler = vm.status?.exchange ?? const <GemOffer>[];
+    SessionManager? session;
+    try {
+      session = context.watch<SessionManager>();
+    } on ProviderNotFoundException {
+      session = getIt.isRegistered<SessionManager>() ? getIt<SessionManager>() : null;
+    }
+    final paid = session?.user?.paidGems ?? 0;
     return Column(
       key: const Key('elmas-bolumu'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1033,12 +1040,17 @@ class _GemStoreBody extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text('ELMASLA ALTIN'.tr, style: V21Type.title(24 * k, shadows: V21Type.inkShadow(k)))),
-            V21ResourcePill.gems(gems: vm.gems, scale: k),
+            V21ResourcePill.gems(key: const Key('elmas-toplam-bakiye'), gems: vm.gems + paid, scale: k),
           ],
         ),
         SizedBox(height: 4 * k),
         Text(
-          'Elmas sandıklardan çıkar. Sandığı beklemeden açmak ya da altın almak için kullan.'.tr,
+          'Oyun elması: {free} · Kozmetik elması: {paid}'.trArgs({'free': V21Format.thousands(vm.gems), 'paid': V21Format.thousands(paid)}),
+          style: V21Type.label(12 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
+        ),
+        SizedBox(height: 4 * k),
+        Text(
+          'Altın ve sandık için yalnız oyun elması kullanılır. Satın alınan elmas kozmetik içindir.'.tr,
           style: V21Type.label(12 * k, weight: FontWeight.w600, color: V21Colors.textMuted, height: 1.35),
         ),
         SizedBox(height: 10 * k),
