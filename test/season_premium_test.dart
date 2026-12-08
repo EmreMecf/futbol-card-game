@@ -94,6 +94,12 @@ void main() {
     expect(find.byKey(const Key('premium-sezon-yolu')), findsNothing);
   });
 
+  testWidgets('satış kapalıysa boş ekran yerine bilgi gösterilir', (tester) async {
+    await _kur(tester, [], const V21GemPacksSection());
+    expect(find.byKey(const Key('elmas-magaza-kapali')), findsOneWidget);
+    expect(find.byKey(const Key('satin-al-gems_starter_100')), findsNothing);
+  });
+
   testWidgets('premium yol elmas bölümünde paket gibi görünmez', (tester) async {
     await _kur(tester, [_premium, _elmas], const V21GemPacksSection());
     expect(find.byKey(const Key('satin-al-gems_starter_100')), findsOneWidget);
