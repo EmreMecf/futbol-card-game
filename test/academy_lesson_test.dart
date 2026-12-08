@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/features/onboarding/academy_lesson.dart';
 import 'package:futbol_card/core/l10n/app_language.dart';
+import 'package:futbol_card/core/l10n/academy_guide.dart';
 import 'package:futbol_card/features/onboarding/academy_progress.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +46,16 @@ void main() {
     expect(finalLesson.succeeds(finalLesson.hand.first, MatchTactic.counterAttack), isTrue);
   });
 
+  test('all guide actions are localized and total checkpoints match SQL', () {
+    expect(AcademyProgress.lastStep, 17);
+    for (final guide in AcademyGuide.modules) {
+      expect(guide.actions, hasLength(2));
+      for (final text in [guide.title, guide.intro, guide.success, ...guide.actions]) {
+        expect(hasEnglish(text), isTrue);
+      }
+    }
+  });
+
   test('progress persists per account; old users are not enrolled', () async {
     SharedPreferences.setMockInitialValues({});
     expect(await AcademyProgress.pending('old'), isFalse);
@@ -53,7 +64,12 @@ void main() {
     await AcademyProgress.save('new', 3);
     await AcademyProgress.enroll('new');
     expect(await AcademyProgress.read('new'), 3);
+    await AcademyProgress.save('new', 1);
+    expect(await AcademyProgress.read('new'), 3);
+    await AcademyProgress.save('new', AcademyProgress.lastStep);
+    expect(await AcademyProgress.read('new'), 17);
     await AcademyProgress.save('new', AcademyProgress.done);
+    await AcademyProgress.save('new', 5);
     expect(await AcademyProgress.pending('new'), isFalse);
     expect(await AcademyProgress.read('old'), isNull);
   });

@@ -87,6 +87,23 @@ Router matchRoutes(Database db) {
     return jsonOk(TutorialStatus.fromJson(RowMappers.asMap(durum)).toJson());
   });
 
+  // 076: account-scoped FTUE checkpoints; not match results or rewards.
+  router.get('/academy', (Request request) async {
+    final userId = requireUserId(request);
+    final step = await db.scalar('select step from user_academy where user_id = @u::uuid', params: {'u': userId});
+    return jsonOk({'step': step});
+  });
+  router.post('/academy', (Request request) async {
+    final userId = requireUserId(request);
+    final body = await readJsonBody(request);
+    final step = body['step'];
+    if (step is! int || step < -1 || step > 17) {
+      throw const ApiException('Invalid academy step.', code: 'academy_invalid_step');
+    }
+    final saved = await db.scalar('select academy_save(@u::uuid, @s::int)', params: {'u': userId, 's': step});
+    return jsonOk({'step': saved});
+  });
+
   // Govde: { "deck_id": "..." }. Siradaki adimin macini hemen kurar.
   router.post('/tutorial/start', (Request request) async {
     final userId = requireUserId(request);

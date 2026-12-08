@@ -10,10 +10,7 @@ class AcademyCard {
   final CardPosition position;
   final CardTier tier;
   final int power;
-  final int chemistry;
-
-  const AcademyCard(this.name, this.position, this.tier, this.power, [this.chemistry = 0]);
-  int get effectivePower => power + chemistry;
+  const AcademyCard(this.name, this.position, this.tier, this.power);
 }
 
 class AcademyLesson {
@@ -60,10 +57,10 @@ class AcademyLesson {
   }
 
   int myPower(AcademyCard card, MatchTactic tactic) =>
-      card.effectivePower + bonus(tactic, rivalTactic, lead);
+      card.power + bonus(tactic, rivalTactic, lead);
 
   int opponentPower(MatchTactic tactic) =>
-      rival.effectivePower + bonus(rivalTactic, tactic, !lead);
+      rival.power + bonus(rivalTactic, tactic, !lead);
 
   CardDuelResult resolve(AcademyCard card, MatchTactic tactic) {
     if (card.position != position) throw ArgumentError('Wrong practice position');
@@ -92,7 +89,7 @@ class AcademyLesson {
       position: CardPosition.defender, choosePosition: true,
       rival: AcademyCard('Rakip A', CardPosition.defender, CardTier.silver, 74),
       hand: [
-        AcademyCard('Kaptan A', CardPosition.defender, CardTier.silver, 72, 4),
+        AcademyCard('Kaptan A', CardPosition.defender, CardTier.silver, 76),
         AcademyCard('Kaptan B', CardPosition.defender, CardTier.bronze, 70),
         AcademyCard('Kaptan C', CardPosition.forward, CardTier.gold, 85),
       ],

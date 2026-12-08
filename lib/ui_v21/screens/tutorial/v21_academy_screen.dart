@@ -6,6 +6,7 @@ import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/l10n/app_language.dart';
+import '../../../core/l10n/academy_guide.dart';
 import '../../../features/onboarding/academy_lesson.dart';
 import '../../../features/onboarding/academy_progress.dart';
 import '../../ui_v21.dart';
@@ -24,6 +25,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
   final _scroll = ScrollController();
   int? _step;
   bool _welcome = true;
+  int _guideAction = 0;
   bool _busy = false;
   CardPosition? _position;
   AcademyCard? _card;
@@ -50,7 +52,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     final saved = widget.replay ? null : await AcademyProgress.read(_userId);
     if (!mounted) return;
     setState(() {
-      _step = (saved == null || saved < 0 || saved > AcademyLesson.lessons.length) ? 0 : saved;
+      _step = (saved == null || saved < 0 || saved > AcademyProgress.lastStep) ? 0 : saved;
       _welcome = _step == 0;
     });
   }
@@ -63,6 +65,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     if (!mounted) return;
     setState(() {
       _step = next;
+      _guideAction = 0;
       _position = null;
       _card = null;
       _tactic = MatchTactic.none;
@@ -108,6 +111,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
   }
 
   void _retry() => setState(() {
+    _correct = false;
     _card = null;
     _tactic = MatchTactic.none;
     _result = null;
@@ -121,7 +125,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        V21MascotHead(size: 62),
+        const V21MascotHead(size: 62),
         const SizedBox(width: 10),
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,7 +144,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
         name: card.name.tr,
         position: card.position,
         tier: card.tier,
-        power: card.effectivePower,
+        power: card.power,
         width: width,
         selected: selected,
         onTap: onTap,
@@ -152,7 +156,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
       SizedBox(height: 170, child: Image.asset(V21Assets.victoryMascot, fit: BoxFit.contain)),
       _coach('ARENA’YA HOŞ GELDİN!'.tr, 'Ben Efsane Kaptan. Başlangıç kadron hazır! Birkaç alıştırmada kartları, mevkileri, güçleri, enerjiyi ve taktikleri birlikte öğreneceğiz.'.tr),
       const SizedBox(height: 16),
-      _coach('KADRON'.tr, 'Kadroda 1 kaleci, 4 defans, 4 orta saha ve 2 forvet bulunur. Aynı kulüp, lig veya uyruktaki oyuncular kimya bonusu sağlayabilir.'.tr),
+      _coach('KADRON'.tr, 'Kadroda 1 kaleci, 4 defans, 4 orta saha ve 2 forvet bulunur. Aynı futbolcuyu iki kez kullanamazsın.'.tr),
       const SizedBox(height: 16),
       V21GameButton(label: 'BAŞLAYALIM'.tr, size: V21ButtonSize.large, onPressed: () => setState(() => _welcome = false)),
       TextButton(onPressed: _skip, child: Text('ATLA'.tr, style: V21Type.label(13, color: V21Colors.textMuted))),
@@ -224,7 +228,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
               const SizedBox(height: 8),
               Text('${lesson.myPower(_card!, _tactic)}  :  ${lesson.opponentPower(_tactic)}',
                 style: V21Type.title(26, color: V21Colors.goldTop)),
-              Text('{base} + {chem} + {bonus} = {total}'.trArgs({'base': _card!.power, 'chem': _card!.chemistry, 'bonus': AcademyLesson.bonus(_tactic, lesson.rivalTactic, lesson.lead), 'total': lesson.myPower(_card!, _tactic)}),
+              Text('{base} + {bonus} = {total}'.trArgs({'base': _card!.power, 'bonus': AcademyLesson.bonus(_tactic, lesson.rivalTactic, lesson.lead), 'total': lesson.myPower(_card!, _tactic)}),
                 style: V21Type.label(13, color: V21Colors.goldTop)),
               Text(switch (result) {
                 CardDuelResult.win => 'TURU KAZANDIN'.tr,
@@ -268,8 +272,6 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
                       }
                     });
                   })),
-                if (c.chemistry > 0)
-                  Text('${c.power} + ${c.chemistry}', style: V21Type.label(12, color: V21Colors.successText)),
               ]),
           ]),
           const SizedBox(height: 12),
@@ -307,11 +309,94 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     );
   }
 
+
+  void _guideTap() {
+    if (_guideAction >= 2) return;
+    setState(() {
+      _guideAction++;
+      _correct = _guideAction == 2;
+    });
+  }
+
+  Widget _guidePage(int index) {
+    final guide = AcademyGuide.modules[index];
+    final sample = AcademyLesson.lessons.first.hand.first;
+    final done = _guideAction == 2;
+    final visual = switch (index) {
+      0 => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        if (_guideAction == 0) _player(sample, width: 78),
+        if (_guideAction == 0) const SizedBox(width: 8),
+        _player(AcademyLesson.lessons[2].hand.first, width: 90, selected: _guideAction > 0),
+      ]),
+      1 => Column(children: [
+        Text(_guideAction == 0 ? '1 GK · 4 DEF · 4 MID · 1 FWD' : '1 GK · 4 DEF · 4 MID · 2 FWD',
+          style: V21Type.title(18, color: V21Colors.goldTop)),
+        const SizedBox(height: 12),
+        _player(AcademyLesson.lessons[2].hand.first, selected: _guideAction > 0),
+      ]),
+      2 => done
+        ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _player(sample, width: 82),
+            const SizedBox(width: 10),
+            _player(AcademyLesson.lessons[2].hand.first, width: 82),
+          ])
+        : SizedBox(width: 130, child: V21ChestSlot(
+            state: _guideAction == 0 ? V21ChestSlotState.sealed : V21ChestSlotState.ready,
+            tier: 'silver', semanticsLabel: 'SANDIK'.tr,
+            footer: _guideAction == 0 ? 'KİLİDİ AÇ'.tr : 'AÇ!'.tr,
+            scale: 1.3, onTap: _guideTap,
+          )),
+      3 => Column(children: [
+        _player(sample, selected: done),
+        const SizedBox(height: 8),
+        Text('SEVİYE {level}'.trArgs({'level': done ? 2 : 1}), style: V21Type.title(23, color: V21Colors.goldTop)),
+        const SizedBox(height: 6),
+        V21ProgressBar(value: done ? 0 : 1, height: 12),
+      ]),
+      4 => Column(children: [
+        Icon(done ? Icons.check_circle_rounded : Icons.emoji_events_rounded, size: 68, color: V21Colors.goldTop),
+        const SizedBox(height: 8),
+        V21ProgressBar(value: _guideAction == 0 ? .5 : 1, height: 12),
+      ]),
+      5 => V21PlayerAvatar(seed: 'academy-demo', size: 100, ringColor: done ? V21Colors.goldTop : V21Colors.textMuted, background: const Color(0xFF4B23A8)),
+      6 => Icon(_guideAction == 0 ? Icons.emoji_events_rounded : Icons.people_alt_rounded, size: 86, color: V21Colors.goldTop),
+      _ => Icon(_guideAction == 0 ? Icons.emoji_emotions_outlined : Icons.sentiment_very_satisfied_rounded, size: 86, color: V21Colors.goldTop),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('ARENA REHBERİ {n}/{total}'.trArgs({'n': index + 1, 'total': AcademyGuide.modules.length}), textAlign: TextAlign.center, style: V21Type.title(23, color: V21Colors.goldTop)),
+        const SizedBox(height: 8),
+        V21ProgressBar(value: index / AcademyGuide.modules.length, height: 10),
+        const SizedBox(height: 12),
+        _coach(guide.title.tr, guide.intro.tr),
+        const SizedBox(height: 14),
+        V21GamePanel(scale: 1, radius: 16, padding: const EdgeInsets.all(16),
+          child: Column(children: [
+            Text('ÖRNEK · GERÇEK İŞLEM DEĞİL'.tr, style: V21Type.label(12, color: V21Colors.textMuted)),
+            const SizedBox(height: 16),
+            AnimatedSwitcher(duration: const Duration(milliseconds: 200),
+              child: KeyedSubtree(key: ValueKey('$index-$_guideAction'), child: visual)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        if (!done)
+          V21GameButton(key: const Key('academy-guide-action'), label: guide.actions[_guideAction].tr, onPressed: _guideTap)
+        else ...[
+          _coach('HARİKA!'.tr, guide.success.tr),
+          const SizedBox(height: 10),
+          V21GameButton(label: 'SONRAKİ'.tr, onPressed: _advance, status: _busy ? V21ButtonStatus.loading : V21ButtonStatus.normal),
+        ],
+        TextButton(onPressed: _skip, child: Text('ATLA'.tr, style: V21Type.label(13, color: V21Colors.textMuted))),
+      ],
+    );
+  }
+
   Widget _finishPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SizedBox(height: 170, child: Image.asset(V21Assets.victoryMascot, fit: BoxFit.contain)),
-      _coach('ANTRENMAN TAMAMLANDI!'.tr, 'Artık kart seçmeyi, kimyayı, enerji yönetimini ve taktikleri biliyorsun. Şimdi Maça Hazırlan ekranında hazır kadronla bot öğreticisine geçebilirsin; açıksa üç kısa maç seni bekliyor.'.tr),
+      _coach('ANTRENMAN TAMAMLANDI!'.tr, 'Kart seçme, güç, enerji, taktik ve arena rehberini tamamladın. Şimdi hazır kadronla gerçek bot öğreticisine geçebilirsin; sunucuda açıksa üç kısa maç seni bekliyor.'.tr),
       const SizedBox(height: 12),
       _coach('ARENA REHBERİ'.tr, 'Koleksiyon: kartlarını incele. Kadro: 11 futbolcunu düzenle. Sandıklar: ödülleri aç. Gelişim: kopyalarla kartlarını geliştir. Sezon: görevler ve geçit ödülleri. Mağaza ve envanter: kozmetiklerini yönet.'.tr),
       const SizedBox(height: 16),
@@ -340,8 +425,9 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
                   Text('ALIŞTIRMA · KART KAYBI VE LİG PUANI YOK'.tr, textAlign: TextAlign.center, style: V21Type.label(12, color: V21Colors.textMuted)),
                   const SizedBox(height: 14),
                   if (_welcome) _welcomePage()
-                  else if (_step! >= AcademyLesson.lessons.length) _finishPage()
-                  else _lessonPage(_step!),
+                  else if (_step! < AcademyLesson.lessons.length) _lessonPage(_step!)
+                  else if (_step! < AcademyProgress.lastStep) _guidePage(_step! - AcademyLesson.lessons.length)
+                  else _finishPage(),
                 ],
               ),
         ),

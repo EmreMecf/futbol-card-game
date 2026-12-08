@@ -1,6 +1,6 @@
 // Akademi senaryolarının dil anahtarları; arayüz çizilirken çevrilir.
-const academyCopy0 = 'MEVKİ VE KİMYA';
-const academyCopy1 = 'İlk mevkini sen seç: defans. 72 güce +4 kimya eklenen kart, 74 gücündeki rakibi geçebilir. Kartı seçip KARTI OYNA düğmesine bas.';
+const academyCopy0 = 'MEVKİ VE KART GÜCÜ';
+const academyCopy1 = 'İlk mevkini sen seç: defans. 76 gücündeki kart, 74 gücündeki rakibi geçer. Doğru kartı seçip KARTI OYNA düğmesine bas.';
 const academyCopy2 = 'YÜKSEK PRES';
 const academyCopy3 = 'İlk turdan sonra 3 enerjin var. Bu alıştırmada rakibin Duvar seçeceğini biliyorsun. Pres duvarı kırar ve sana +9 güç verir. Normal maçta rakibin taktiği gizlidir.';
 const academyCopy4 = 'ENERJİ BİRİKTİR';
