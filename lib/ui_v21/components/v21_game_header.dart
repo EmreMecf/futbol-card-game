@@ -4,6 +4,11 @@ import '../foundation/v21_colors.dart';
 import '../foundation/v21_metrics.dart';
 import '../foundation/v21_typography.dart';
 import 'v21_framed.dart';
+import 'v21_match_widgets.dart';
+import '../../core/auth/session_manager.dart';
+import '../../core/di/injection.dart';
+import '../../features/items/cosmetics/equipped_cosmetics.dart';
+import '../../features/items/cosmetics/avatar_art.dart';
 import 'v21_progress_bar.dart';
 import 'v21_tap.dart';
 import '../../core/l10n/app_language.dart';
@@ -44,6 +49,26 @@ class V21GameHeader extends StatelessWidget {
     this.userId,
   });
 
+  Widget _profilePortrait(double k) {
+    final fallback = V21LevelBadge(level: level, scale: k);
+    final id = userId;
+    final source = EquippedCosmetics.current;
+    if (id == null || source == null ||
+        !getIt.isRegistered<SessionManager>() || getIt<SessionManager>().userId != id) {
+      return fallback;
+    }
+    return ListenableBuilder(
+      listenable: source,
+      builder: (context, _) => avatarAsset(source.avatar) == null ? fallback : V21PlayerAvatar(
+        seed: 'oyuncu-$id',
+        name: username,
+        semanticsLabel: username,
+        size: V21Metrics.levelBadge * k,
+        level: level,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final k = scale;
@@ -60,7 +85,7 @@ class V21GameHeader extends StatelessWidget {
             V21Framed(
               userId: userId,
               size: V21Metrics.levelBadge * k,
-              child: V21LevelBadge(level: level, scale: k),
+              child: _profilePortrait(k),
             ),
             SizedBox(width: 10 * k),
             Flexible(
