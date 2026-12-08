@@ -25,6 +25,11 @@ on:
         required: true
         type: boolean
         default: false
+      test_monetization:
+        description: 'Staging only: simulated purchases and test AdMob rewards (no real charges)'
+        required: true
+        type: boolean
+        default: true
       build_number:
         description: "iOS yapi numarasi (bos: is akisi calisma numarasi). Onceki yuklemelerden buyuk olmali"
         required: false
@@ -286,6 +291,7 @@ jobs:
           flutter build ipa --release \
             --build-name="$SURUM" --build-number="$BUILD_NUMBER" \
             --dart-define=APP_VERSION="$SURUM" \
+            --dart-define=STAGING_MONETIZATION_TEST=${{ inputs.test_monetization }} \
             --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
             --dart-define=API_BASE_URL="$STAGING_API_URL" \
             --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" \
