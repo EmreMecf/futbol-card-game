@@ -157,3 +157,19 @@ begin
   return v_gems + v_net;
 end;
 $$;
+
+create or replace function gem_status(p_user_id uuid) returns jsonb
+language sql stable as $$
+  select jsonb_build_object(
+    'gems', (select gems from users where id = p_user_id),
+    'paid_gems', (select paid_gems from users where id = p_user_id),
+    'unified_wallet', unified_gem_wallet_enabled(),
+    'exchange', _gem_rules() -> 'exchange',
+    'chest_gems', _gem_rules() -> 'chest',
+    'open_seconds_per_gem', (_gem_rules() ->> 'open_seconds_per_gem')::int,
+    'open_costs', coalesce((
+      select jsonb_object_agg(c.id::text, gem_open_cost(c))
+      from user_chests c
+      where c.user_id = p_user_id and c.location = 'slot' and gem_open_cost(c) is not null
+    ), '{}'::jsonb));
+$$;
