@@ -110,6 +110,16 @@ void main() {
       await unmount(t);
     });
 
+    testWidgets('ana sayfa oyun ve satın alınan elması toplar, anında günceller', (t) async {
+      await session.updateUser(session.user!.copyWith(gems: 0, paidGems: 2900));
+      await pumpHome(t, const Size(390, 844));
+      expect(find.text('2.900'), findsOneWidget);
+      await session.updateUser(session.user!.copyWith(gems: 10, paidGems: 2800));
+      await t.pump();
+      expect(find.text('2.810'), findsOneWidget);
+      await unmount(t);
+    });
+
     testWidgets('sayaç sunucu saatiyle geri sayar', (t) async {
       await pumpHome(t, const Size(390, 844));
       expect(find.text('1:23:45'), findsOneWidget);
