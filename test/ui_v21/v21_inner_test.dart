@@ -298,12 +298,19 @@ void main() {
 
   // ------------------------------------------------------------------
   group('Ayarlar', () {
-    testWidgets('anahtarlar ayarı değiştirir; ses ve müzik pasif; alt menü yok', (t) async {
+    testWidgets('müzik ve titreşim çalışır; ses efektleri pasif; alt menü yok', (t) async {
       await pump(t, const V21SettingsScreen(), const Size(390, 844));
       expect(t.takeException(), isNull);
       expect(find.byType(V21BottomNavigation), findsNothing);
-      expect(find.text('YAKINDA'), findsNWidgets(2));
+      expect(find.text('YAKINDA'), findsOneWidget);
       final vm = getIt<SettingsViewModel>();
+      final musicBefore = vm.music;
+      await t.tap(find.bySemanticsLabel('Müzik'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(vm.music, !musicBefore);
+      await t.tap(find.bySemanticsLabel('Müzik'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(vm.music, musicBefore);
       final before = vm.vibration;
       await t.tap(find.bySemanticsLabel('Titreşim'));
       await t.pump(const Duration(milliseconds: 300));
