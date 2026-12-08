@@ -215,6 +215,9 @@ class RewardedAdController extends ChangeNotifier {
     }
 
     await Result.guard(() => _api.event(s.sessionId, 'earned'));
+    if (kStagingMonetizationTest) {
+      await Result.guard(() => _api.simulateTestReward(s.sessionId));
+    }
     _git(AdLifecycleState.awaitingVerification, 'Ödülün doğrulanıyor…'.tr);
     final son = await _dogrula(s.sessionId);
     if (son == null) {
