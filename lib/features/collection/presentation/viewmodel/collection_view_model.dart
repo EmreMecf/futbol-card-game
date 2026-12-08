@@ -84,8 +84,7 @@ class CollectionViewModel extends BaseViewModel {
         return false;
       }
       if (_arama.isNotEmpty) {
-        final metin = '${k.fullName} ${k.club ?? ''} ${k.nationality ?? ''}'
-            .toLowerTr();
+        final metin = k.fullName.toLowerTr();
         if (!metin.contains(aranan)) return false;
       }
       return true;
