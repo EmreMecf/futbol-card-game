@@ -1,3 +1,7 @@
+import 'dart:async';
+import '../../../core/network/api_client.dart';
+import '../monetization_models.dart';
+
 import 'store_client_stub.dart' if (dart.library.io) 'store_client_iap.dart' as impl;
 
 /// 061 — Mağaza istemcisi arayüzü (Google Play / App Store). Uygulama
@@ -30,7 +34,7 @@ abstract class StoreClient {
 
   Future<void> restore();
 
-  static StoreClient create() => impl.createStoreClient();
+  static StoreClient create() => kStagingMonetizationTest ? SimulatedStoreClient() : impl.createStoreClient();
 }
 
 class StorePrice {
@@ -83,4 +87,49 @@ class NoStoreClient implements StoreClient {
   Future<List<StorePurchase>> unfinished(Set<String> consumableStoreIds) async => const [];
   @override
   Future<void> restore() async {}
+}
+
+/// TestFlight / staging APK only. Never calls the native billing SDK.
+class SimulatedStoreClient implements StoreClient {
+  final _updates = StreamController<List<StorePurchase>>.broadcast();
+  final _pending = <StorePurchase>[];
+  static const _ids = {'gems_starter_100','gems_popular_300','gems_large_700','starter_pack_1','season_pass_premium'};
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<Map<String, StorePrice>> prices(Set<String> ids) async => {
+    for (final id in ids.intersection(_ids)) id: const StorePrice('TEST · 0 TL', 0, 'TRY'),
+  };
+
+  @override
+  Future<bool> buy(String id, {required bool consumable, required String accountId}) async {
+    if (!_ids.contains(id)) return false;
+    final purchase = StorePurchase(
+      storeProductId: id,
+      status: StorePurchaseStatus.purchased,
+      purchaseToken: 'test:$id:${ApiClient.newIdempotencyKey()}',
+      needsCompletion: true,
+    );
+    _pending.add(purchase);
+    _updates.add([purchase]);
+    return true;
+  }
+
+  @override
+  Stream<List<StorePurchase>> get updates => _updates.stream;
+
+  @override
+  Future<void> complete(StorePurchase p, {bool consume = false}) async {
+    _pending.remove(p);
+  }
+
+  @override
+  Future<List<StorePurchase>> unfinished(Set<String> ids) async => List.of(_pending);
+
+  @override
+  Future<void> restore() async {
+    if (_pending.isNotEmpty) _updates.add(List.of(_pending));
+  }
 }
