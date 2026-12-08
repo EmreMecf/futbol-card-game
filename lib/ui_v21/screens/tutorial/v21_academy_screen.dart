@@ -358,7 +358,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
         const SizedBox(height: 8),
         V21ProgressBar(value: _guideAction == 0 ? .5 : 1, height: 12),
       ]),
-      5 => V21PlayerAvatar(seed: 'academy-demo', size: 100, ringColor: done ? V21Colors.goldTop : V21Colors.textMuted, background: const Color(0xFF4B23A8)),
+      5 => V21PlayerAvatar(seed: 'academy-demo', semanticsLabel: 'Avatar'.tr, size: 100, ringColor: done ? V21Colors.goldTop : V21Colors.textMuted, background: const Color(0xFF4B23A8)),
       6 => Icon(_guideAction == 0 ? Icons.emoji_events_rounded : Icons.people_alt_rounded, size: 86, color: V21Colors.goldTop),
       _ => Icon(_guideAction == 0 ? Icons.emoji_emotions_outlined : Icons.sentiment_very_satisfied_rounded, size: 86, color: V21Colors.goldTop),
     };
@@ -385,6 +385,8 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
         else ...[
           _coach('HARİKA!'.tr, guide.success.tr),
           const SizedBox(height: 10),
+          V21GameButton(label: 'GERÇEK EKRANI AÇ'.tr, tone: V21ButtonTone.blue, onPressed: () => context.push(guide.route)),
+          const SizedBox(height: 8),
           V21GameButton(label: 'SONRAKİ'.tr, onPressed: _advance, status: _busy ? V21ButtonStatus.loading : V21ButtonStatus.normal),
         ],
         TextButton(onPressed: _skip, child: Text('ATLA'.tr, style: V21Type.label(13, color: V21Colors.textMuted))),

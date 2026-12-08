@@ -24,6 +24,8 @@ import '../../components/v21_emotes.dart';
 import '../../components/v21_framed.dart';
 import '../../../features/match/presentation/widgets/surrender_text.dart';
 import '../match/v21_tutorial_hint.dart';
+import '../../../features/matchmaking/data/ranked_rules.dart';
+import '../../../core/network/api_client.dart';
 import 'v21_clash_scene.dart';
 import '../../../shared/widgets/error_snackbar.dart';
 import '../../ui_v21.dart';
@@ -268,16 +270,26 @@ class _BodyState extends State<_Body> {
     // Maç bittiyse sonuç; son turun sahnesi oynadıktan sonra
     if (vm.isOver && vm.currentClash == null) {
       return V21MatchResultView(
-        newMatchLabel: vm.result == null ? 'YENİ MAÇ'.tr : newMatchLabel(vm.result!),
+        newMatchLabel: vm.matchState?.isTutorial == true && (vm.matchState?.tutorialStep ?? 1) >= 3
+            ? 'EĞİTİMİ KONTROL ET'.tr
+            : vm.result == null ? 'YENİ MAÇ'.tr : newMatchLabel(vm.result!),
         result: vm.result,
         rewardDelta: vm.rewardDelta,
         onClose: () => context.go(AppRoutes.home),
-        onNewMatch: () => context.go(
-          vm.matchState?.mode == 'friendly' ? AppRoutes.friends
-              : vm.matchState?.isTutorial == true && (vm.matchState?.tutorialStep ?? 1) < 3
-                ? '${AppRoutes.matchmaking}?academy=1'
-                : AppRoutes.matchmaking,
-        ),
+        onNewMatch: () async {
+          final state = vm.matchState;
+          if (state?.isTutorial == true) {
+            final status = getIt.isRegistered<ApiClient>() ? await fetchTutorialStatus(getIt<ApiClient>()) : null;
+            if (!context.mounted) return;
+            if (status?.completed == true) {
+              context.go(AppRoutes.chests);
+            } else {
+              context.go('${AppRoutes.matchmaking}?academy=1');
+            }
+          } else {
+            context.go(state?.mode == 'friendly' ? AppRoutes.friends : AppRoutes.matchmaking);
+          }
+        },
       );
     }
 

@@ -1402,4 +1402,8 @@ const Map<String, String> kEnStrings = {
   "Kart seçme, güç, enerji, taktik ve arena rehberini tamamladın. Şimdi hazır kadronla gerçek bot öğreticisine geçebilirsin; sunucuda açıksa üç kısa maç seni bekliyor.": "You completed card selection, power, energy, tactics and the arena guide. Continue with your starter squad into the actual bot tutorial; three short matches await if enabled on the server.",
   "ARENA REHBERİ {n}/{total}": "ARENA GUIDE {n}/{total}",
   "ÖRNEK · GERÇEK İŞLEM DEĞİL": "PRACTICE · NOT A REAL TRANSACTION",
+  "GERÇEK EKRANI AÇ": "OPEN REAL SCREEN",
+  "Üçüncü öğretici maçın sona erdi. Eğitim durumunu ve sandık ödülünü sunucu doğrular.": "Your third tutorial match has ended. The server confirms completion and the chest reward.",
+  "EĞİTİMİ KONTROL ET": "CHECK TUTORIAL",
+  "Eğitimi tamamladıysan Sandıklar ekranındaki Gümüş sandığını kontrol et.": "If you completed the tutorial, check the Silver chest on the Chests screen.",
 };

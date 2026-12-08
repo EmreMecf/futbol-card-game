@@ -9,7 +9,8 @@ begin
   if exists(select 1 from user_academy where user_id=bot) then raise exception 'BASARISIZ bot enrollment'; end if;
   if academy_save(a,8) is distinct from 8 then raise exception 'BASARISIZ checkpoint'; end if;
   if academy_save(a,2) is distinct from 8 then raise exception 'BASARISIZ regression'; end if;
-  if academy_save(a,17) is distinct from 17 or academy_save(a,-1) is distinct from -1 then raise exception 'BASARISIZ completion'; end if;
+  if academy_save(a,17) is distinct from 17 then raise exception 'BASARISIZ final checkpoint'; end if;
+  if academy_save(a,-1) is distinct from -1 then raise exception 'BASARISIZ completion'; end if;
   if academy_save(a,9) is distinct from -1 then raise exception 'BASARISIZ terminal'; end if;
   if (select step from user_academy where user_id=b) is distinct from 0 then raise exception 'BASARISIZ account isolation'; end if;
   begin

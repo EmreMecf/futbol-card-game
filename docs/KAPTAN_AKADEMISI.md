@@ -14,3 +14,5 @@
 
 - 055 nedeniyle kimya eğitimi kaldırıldı. Gerçek tarayıcı E2E testi kayıt sonrası tüm 9 kart ve 8 rehber adımını oynar; sonra önceki akışa devam eder.
 - 076 SQL testi yeni kullanıcı, bot, eski hesap, monoton ilerleme, terminal tamamlanma ve hesap izolasyonunu denetler.
+
+- Her rehber modülünün sonunda gerçek ilgili ekranı açma seçeneği bulunur; gerçek işlemler kullanıcının kendi onayıyla yapılır. Üçüncü bot maçı sonucu sunucu tutorial durumunu kontrol eder, tamamlandıysa Sandıklar'a götürür.
