@@ -62,12 +62,13 @@ class PurchaseApi {
   PurchaseApi(this.api);
 
   Future<Map<String, dynamic>> catalog() =>
-      api.get('/purchases/catalog', sorgu: {'platform': clientPlatform, 'app_version': kAppVersion});
+      api.get('/purchases/catalog', sorgu: {'platform': purchasePlatform, 'app_version': kAppVersion});
 
   Future<Map<String, dynamic>> verify(StorePurchase p) => api.post(
     '/purchases/verify',
     govde: {
-      'platform': clientPlatform,
+      'platform': purchasePlatform,
+      'app_version': kAppVersion,
       'product_id': p.storeProductId,
       'purchase_token': ?p.purchaseToken,
       'transaction_id': ?p.transactionId,
