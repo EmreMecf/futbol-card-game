@@ -255,7 +255,7 @@ class _Header extends StatelessWidget {
       onProfileTap: () => context.push(AppRoutes.profile),
       trailing: [
         // 056: elmas — mağazadaki elmas bölümüne götürür
-        V21ResourcePill.gems(scale: k, gems: user?.gems, onTap: () => context.go(AppRoutes.store)),
+        V21ResourcePill.gems(scale: k, gems: user == null ? null : user.gems + user.paidGems, onTap: () => context.go(AppRoutes.store)),
         V21ResourcePill.coins(scale: k, coins: user?.coins, onTap: () => context.go(AppRoutes.store)),
       ],
     );
