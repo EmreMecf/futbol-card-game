@@ -85,6 +85,8 @@ begin
 end;
 $$;
 
+create index if not exists idx_season_avatar_bonuses_item on season_avatar_bonuses(item_slug);
+
 create or replace function _season_avatar_bonus_tier() returns trigger
 language plpgsql as $$
 declare d item_definitions%rowtype;
@@ -111,6 +113,9 @@ create table if not exists season_avatar_grants (
   item_slug text not null references item_definitions(slug),
   primary key(user_id,season_id,tier)
 );
+create index if not exists idx_season_avatar_grants_season on season_avatar_grants(season_id);
+create index if not exists idx_season_avatar_grants_item on season_avatar_grants(item_slug);
+
 create or replace function _season_avatar_bonus_claim() returns trigger
 language plpgsql as $$
 declare v_slug text := new.reward->>'bonus_avatar';
