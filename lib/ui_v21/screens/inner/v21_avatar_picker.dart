@@ -69,7 +69,6 @@ class _AvatarPicker extends StatelessWidget {
                       final pass = d.params['pass'] == true;
                       final owned = free || inventory!.quantity(d.slug) > 0;
                       final selected = inventory?.isEquipped(d.slug) ?? false;
-                      final price = d.sortOrder < 610 ? 100 : 250;
                       return InkWell(
                         key: Key('avatar-select-${d.slug}'),
                         borderRadius: BorderRadius.circular(12),
@@ -99,7 +98,7 @@ class _AvatarPicker extends StatelessWidget {
                               FittedBox(fit: BoxFit.scaleDown, child: Text(d.name, style: V21Type.label(12))),
                               FittedBox(fit: BoxFit.scaleDown, child: Text(
                                 selected ? 'SEÇİLİ'.tr : free ? 'ÜCRETSİZ'.tr : owned ? 'SAHİPSİN'.tr
-                                  : pass ? 'PREMIUM PASS' : '{n} elmas'.trArgs({'n': price}),
+                                  : pass ? 'PREMIUM PASS' : 'MAĞAZA'.tr,
                                 style: V21Type.label(10, color: V21Colors.goldTop),
                               )),
                             ],
