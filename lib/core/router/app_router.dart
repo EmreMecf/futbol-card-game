@@ -21,6 +21,8 @@ import '../auth/session_manager.dart';
 import '../../ui_v21/screens/inner/v21_delete_account_screen.dart';
 import '../../ui_v21/screens/inner/v21_emote_screen.dart';
 import 'app_routes.dart';
+import '../../features/onboarding/academy_progress.dart';
+import '../../ui_v21/screens/tutorial/v21_academy_screen.dart';
 import '../../core/l10n/app_language.dart';
 
 /// Uygulamanin yonlendirme (navigasyon) yapisi.
@@ -51,6 +53,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.register,
         builder: (context, state) => const RegisterView(),
+      ),
+      GoRoute(
+        path: AppRoutes.academy,
+        builder: (context, state) => V21AcademyScreen(replay: state.uri.queryParameters['replay'] == '1'),
       ),
       GoRoute(
         path: AppRoutes.home,
@@ -189,7 +195,7 @@ class AppRouter {
       V21TabPages.page(state: state, tabs: tabs, route: route, child: child);
 
   /// Oturum durumuna gore yonlendirme karari
-  String? _handleRedirect(BuildContext context, GoRouterState state) {
+  Future<String?> _handleRedirect(BuildContext context, GoRouterState state) async {
     final konum = state.matchedLocation;
 
     // Acilis ekrani kendi yonlendirmesini yapar
@@ -206,7 +212,14 @@ class AppRouter {
     if (!girisYapildi && !girisEkranindaMi) return AppRoutes.loginFor(state.uri.path);
 
     // Giris yapilmis ama giris/kayit ekranina gidiliyorsa -> ana sayfa
-    if (girisYapildi && girisEkranindaMi) return AppRoutes.afterAuth(state.uri);
+    if (girisYapildi && girisEkranindaMi) {
+      final target = AppRoutes.afterAuth(state.uri);
+      if (target != AppRoutes.home) return target; // davet bağlantısını koru
+      return await AcademyProgress.pending(_session.userId) ? AppRoutes.academy : target;
+    }
+    if (girisYapildi && konum == AppRoutes.home && await AcademyProgress.pending(_session.userId)) {
+      return AppRoutes.academy;
+    }
 
     return null;
   }

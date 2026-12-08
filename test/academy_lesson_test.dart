@@ -1,0 +1,49 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:futbol_card/features/onboarding/academy_lesson.dart';
+import 'package:futbol_card/features/onboarding/academy_progress.dart';
+import 'package:shared_models/shared_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test('every lesson has a valid, affordable answer and energy is conserved', () {
+    var energy = 2;
+    for (final lesson in AcademyLesson.lessons) {
+      expect(AcademyLesson.cost(lesson.expectedTactic), lessThanOrEqualTo(energy));
+      expect(lesson.hand.where((c) => lesson.succeeds(c, lesson.expectedTactic)), isNotEmpty);
+      energy = AcademyLesson.nextEnergy(energy, lesson.expectedTactic);
+      expect(energy, inInclusiveRange(0, 5));
+    }
+  });
+
+  test('version 7 tactic counter and lead bonuses match SQL', () {
+    expect(AcademyLesson.bonus(MatchTactic.highPress, MatchTactic.counterAttack, true), 0);
+    expect(AcademyLesson.bonus(MatchTactic.counterAttack, MatchTactic.highPress, false), 13);
+    expect(AcademyLesson.bonus(MatchTactic.defensiveWall, MatchTactic.counterAttack, false), 6);
+    expect(AcademyLesson.bonus(MatchTactic.defensiveWall, MatchTactic.none, true), 2);
+    expect(AcademyLesson.bonus(MatchTactic.defensiveWall, MatchTactic.highPress, false), 0);
+    expect(AcademyLesson.cost(MatchTactic.defensiveWall), 2);
+    expect(AcademyLesson.nextEnergy(5, MatchTactic.none), 5);
+    expect(() => AcademyLesson.nextEnergy(1, MatchTactic.highPress), throwsArgumentError);
+  });
+
+  test('wrong position is rejected and draw is taught', () {
+    final first = AcademyLesson.lessons.first;
+    expect(first.succeeds(first.hand.last, MatchTactic.none), isFalse);
+    expect(() => first.resolve(first.hand.last, MatchTactic.none), throwsArgumentError);
+    final last = AcademyLesson.lessons.last;
+    expect(last.resolve(last.hand.first, MatchTactic.none), CardDuelResult.draw);
+  });
+
+  test('progress persists per account; old users are not enrolled', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await AcademyProgress.pending('old'), isFalse);
+    await AcademyProgress.enroll('new');
+    expect(await AcademyProgress.pending('new'), isTrue);
+    await AcademyProgress.save('new', 3);
+    await AcademyProgress.enroll('new');
+    expect(await AcademyProgress.read('new'), 3);
+    await AcademyProgress.save('new', AcademyProgress.done);
+    expect(await AcademyProgress.pending('new'), isFalse);
+    expect(await AcademyProgress.read('old'), isNull);
+  });
+}

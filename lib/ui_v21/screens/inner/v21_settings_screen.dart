@@ -113,6 +113,13 @@ class _Body extends StatelessWidget {
           ],
         ),
         SizedBox(height: 14 * k),
+        V21GameButton(
+          label: 'KAPTAN AKADEMİSİ'.tr,
+          tone: V21ButtonTone.purple,
+          scale: k,
+          onPressed: () => context.push('${AppRoutes.academy}?replay=1'),
+        ),
+        SizedBox(height: 14 * k),
         V21SectionTitle('DİL'.tr, scale: k),
         _Group(scale: k, rows: [_LanguageRow(scale: k)]),
         SizedBox(height: 14 * k),

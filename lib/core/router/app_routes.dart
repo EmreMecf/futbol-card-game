@@ -9,6 +9,7 @@ class AppRoutes {
   static const String login = '/giris';
   static const String register = '/kayit';
   static const String home = '/ana-sayfa';
+  static const String academy = '/kaptan-akademisi';
   static const String collection = '/koleksiyon';
   static const String deck = '/kadro';
   static const String matchmaking = '/eslesme';
