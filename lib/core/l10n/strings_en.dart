@@ -107,6 +107,8 @@ const Map<String, String> kEnStrings = {
   'ATLAYABİLİR ({suggestedCount})': 'UPGRADABLE ({suggestedCount})',
   'AVATAR DEĞİŞTİR': 'CHANGE AVATAR',
   'AVATAR SEÇ': 'SELECT AVATAR',
+  'Oyun elması: {free} · Kozmetik elması: {paid}': 'Game gems: {free} · Cosmetic gems: {paid}',
+  'Altın ve sandık için yalnız oyun elması kullanılır. Satın alınan elmas kozmetik içindir.': 'Only game gems can be used for coins and chests. Purchased gems are for cosmetics.',
   'SEÇİLİ': 'SELECTED',
   'SAHİPSİN': 'OWNED',
   '5 ücretsiz · 15 premium avatar': '5 free · 15 premium avatars',
