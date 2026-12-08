@@ -63,18 +63,99 @@ returns jsonb language sql stable as $$
     and _item_qty(e.user_id,e.item_slug)>0;
 $$;
 
--- Preserve every already-created season; reserve five slots in the next
--- not-yet-created season, without overriding existing operator choices.
+-- Preserve the base reward, including the existing elmas economy.
+-- Only future season tiers receive the bonus, never existing seasons.
+create table if not exists season_avatar_bonuses (
+  season_number int not null check (season_number between 1 and 1000),
+  tier int not null check (tier between 1 and 100),
+  item_slug text not null references item_definitions(slug),
+  primary key(season_number,tier)
+);
 do $$
 declare v_next int;
 begin
   perform pg_advisory_xact_lock(hashtext('seasons:create'));
   select coalesce(max(number),0)+1 into v_next from seasons;
   if v_next<=1000 then
-    insert into season_reward_overrides(season_number,tier,item_slug)
+    insert into season_avatar_bonuses(season_number,tier,item_slug)
     values (v_next,5,'avatar_16'),(v_next,15,'avatar_17'),(v_next,25,'avatar_18'),
            (v_next,35,'avatar_19'),(v_next,45,'avatar_20')
     on conflict(season_number,tier) do nothing;
   end if;
 end;
 $$;
+
+create or replace function _season_avatar_bonus_tier() returns trigger
+language plpgsql as $$
+declare d item_definitions%rowtype;
+begin
+  if new.track <> 'premium' then return new; end if;
+  select i.* into d from season_avatar_bonuses b
+  join seasons s on s.number=b.season_number and s.id=new.season_id
+  join item_definitions i on i.slug=b.item_slug and i.is_active
+  where b.tier=new.tier and i.cosmetic_slot='avatar' and i.params->>'pass'='true';
+  if found then
+    new.reward := new.reward || jsonb_build_object('bonus_avatar',d.slug,'bonus_avatar_name',d.name);
+  end if;
+  return new;
+end;
+$$;
+create trigger trg_season_tier_zzz_avatar_bonus before insert on season_tiers
+for each row execute function _season_avatar_bonus_tier();
+
+-- The claim insert succeeds only once. Record provenance for refund handling.
+create table if not exists season_avatar_grants (
+  user_id uuid not null references users(id) on delete cascade,
+  season_id uuid not null references seasons(id) on delete cascade,
+  tier int not null,
+  item_slug text not null references item_definitions(slug),
+  primary key(user_id,season_id,tier)
+);
+create or replace function _season_avatar_bonus_claim() returns trigger
+language plpgsql as $$
+declare v_slug text := new.reward->>'bonus_avatar';
+begin
+  if new.track <> 'premium' or v_slug is null then return new; end if;
+  if not exists(select 1 from item_definitions where slug=v_slug and cosmetic_slot='avatar'
+    and kind='cosmetic' and overflow_coins=0 and params->>'pass'='true') then
+    raise exception 'invalid_reward: invalid avatar bonus';
+  end if;
+  if _item_qty(new.user_id,v_slug)=0 then
+    insert into season_avatar_grants(user_id,season_id,tier,item_slug)
+    values(new.user_id,new.season_id,new.tier,v_slug);
+    perform grant_item(new.user_id,v_slug,1,'season_tier',new.season_id::text,
+      'avatar_bonus:'||new.user_id||':'||new.season_id||':'||new.tier);
+  end if;
+  return new;
+end;
+$$;
+create trigger trg_season_avatar_bonus_claim after insert on season_claims
+for each row execute function _season_avatar_bonus_claim();
+
+create or replace function _season_avatar_bonus_reversal() returns trigger
+language plpgsql as $$
+declare r record;
+begin
+  if not (new.contents ? 'season_id') then return new; end if;
+  if new.status in ('refunded','revoked') and old.status in ('granted','acknowledged') then
+    for r in select * from season_avatar_grants where user_id=new.user_id
+      and season_id=(new.contents->>'season_id')::uuid loop
+      if _item_qty(new.user_id,r.item_slug)>0 then
+        perform _item_take(new.user_id,r.item_slug,1);
+        delete from user_equipped where user_id=new.user_id and item_slug=r.item_slug;
+      end if;
+    end loop;
+  elsif new.status='granted' and old.status in ('refunded','revoked') then
+    for r in select * from season_avatar_grants where user_id=new.user_id
+      and season_id=(new.contents->>'season_id')::uuid loop
+      if _item_qty(new.user_id,r.item_slug)=0 then
+        perform grant_item(new.user_id,r.item_slug,1,'purchase',new.id::text,
+          'avatar_reinstate:'||new.id||':'||r.tier||':'||new.reinstated_count);
+      end if;
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+create trigger trg_season_avatar_bonus_reversal after update of status on purchase_transactions
+for each row execute function _season_avatar_bonus_reversal();
