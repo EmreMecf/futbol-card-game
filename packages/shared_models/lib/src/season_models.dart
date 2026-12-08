@@ -17,6 +17,8 @@ class SeasonReward {
   final int qty;
   final String? name;
   final String? category;
+  final String? bonusAvatar;
+  final String? bonusAvatarName;
 
   const SeasonReward({
     required this.type,
@@ -26,6 +28,8 @@ class SeasonReward {
     this.qty = 1,
     this.name,
     this.category,
+    this.bonusAvatar,
+    this.bonusAvatarName,
   });
 
   factory SeasonReward.fromJson(Map<String, dynamic> j) => SeasonReward(
@@ -36,6 +40,8 @@ class SeasonReward {
         qty: _int(j['qty'], 1),
         name: j['name']?.toString(),
         category: j['category']?.toString(),
+        bonusAvatar: j['bonus_avatar']?.toString(),
+        bonusAvatarName: j['bonus_avatar_name']?.toString(),
       );
 
   bool get isCoins => type == 'coins';
