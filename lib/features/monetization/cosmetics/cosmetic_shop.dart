@@ -133,6 +133,7 @@ class CosmeticShopController extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    final before = _session?.user;
     _yukleniyor = true;
     _bildir();
     final j = (await Result.guard(_api.shop)).dataOrNull;
@@ -150,6 +151,12 @@ class CosmeticShopController extends ChangeNotifier {
       for (final o in j['offers'] as List? ?? const []) CosmeticOffer.fromJson(Map<String, dynamic>.from(o as Map)),
     ];
     _acik = true;
+    final u = _session?.user;
+    if (u != null && before != null && u.id == before.id &&
+        u.gems == before.gems && u.paidGems == before.paidGems &&
+        (u.gems != _gems || u.paidGems != _paidGems)) {
+      await _session!.updateUser(u.copyWith(gems: _gems, paidGems: _paidGems));
+    }
     _bildir();
   }
 
