@@ -239,6 +239,7 @@ class _Header extends StatelessWidget {
     return V21GameHeader(
       scale: k,
       username: user?.username ?? '',
+      userId: user?.id,
       onProfileTap: () => context.push(AppRoutes.profile),
       trailing: [V21ResourcePill.coins(scale: k, coins: user?.coins)],
     );
