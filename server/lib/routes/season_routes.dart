@@ -52,7 +52,12 @@ Router seasonRoutes(Database db) {
         't': (govde['tier'] as num?)?.toInt() ?? 0,
         'y': govde['track']?.toString() ?? 'free',
       });
-      return jsonOk(RowMappers.asMap(ham));
+      final wallet = await db.queryOne(
+        'select gems, paid_gems from users where id=@u::uuid', params: {'u': userId});
+      return jsonOk({...RowMappers.asMap(ham),
+        if (wallet != null) 'wallet_gems': wallet['gems'],
+        if (wallet != null) 'wallet_paid_gems': wallet['paid_gems'],
+      });
     });
   });
 
@@ -61,7 +66,12 @@ Router seasonRoutes(Database db) {
     final userId = requireUserId(request);
     return withRuleCodes(() async {
       final ham = await db.scalar('select claim_all_season_rewards(@u::uuid)', params: {'u': userId});
-      return jsonOk(RowMappers.asMap(ham));
+      final wallet = await db.queryOne(
+        'select gems, paid_gems from users where id=@u::uuid', params: {'u': userId});
+      return jsonOk({...RowMappers.asMap(ham),
+        if (wallet != null) 'wallet_gems': wallet['gems'],
+        if (wallet != null) 'wallet_paid_gems': wallet['paid_gems'],
+      });
     });
   });
 
