@@ -96,6 +96,11 @@ class SeasonViewModel extends BaseViewModel {
 
 /// "93 altın", "Gümüş sandık", "Altın joker parça ×3"
 String rewardLabel(SeasonReward r) {
+  final base = _baseRewardLabel(r);
+  return r.bonusAvatar == null ? base : '$base + ${r.bonusAvatarName ?? r.bonusAvatar}';
+}
+
+String _baseRewardLabel(SeasonReward r) {
   if (r.isCoins) return '{amount} altın'.trArgs({'amount': r.amount});
   // 063: güçsüz premium yol
   if (r.isPaidGems) return '{amount} elmas'.trArgs({'amount': r.amount});
