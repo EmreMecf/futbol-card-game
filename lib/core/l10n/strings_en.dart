@@ -1155,6 +1155,7 @@ const Map<String, String> kEnStrings = {
   'Kozmetik mağazası şu an kapalı.': 'The cosmetic shop is closed right now.',
   'Satın alma tamamlanamadı, tekrar dene.': 'The purchase could not be completed, try again.',
   'Yalnız görünüm: kozmetikler maç gücü vermez.': 'Looks only: cosmetics give no match power.',
+  'Elmas satın alma şu anda kullanılamıyor. Daha sonra tekrar deneyebilirsin.': 'Gem purchases are currently unavailable. Please try again later.',
   'Şu an satışta kozmetik yok.': 'No cosmetics on sale right now.',
   '{n} elmas': '{n} gems',
   '{name}, önizle': '{name}, preview',
