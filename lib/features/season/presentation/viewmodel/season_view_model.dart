@@ -1,6 +1,7 @@
 import 'package:shared_models/shared_models.dart';
 
 import '../../../../core/audio/game_audio.dart';
+import '../../../../core/auth/session_manager.dart';
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/error/app_exception.dart';
@@ -14,7 +15,8 @@ import '../../../../core/l10n/app_language.dart';
 /// kural reddinde (ör. kademe kilitli) anahtar bırakılır.
 class SeasonViewModel extends BaseViewModel {
   final SeasonRepository _repository;
-  SeasonViewModel(this._repository);
+  final SessionManager? session;
+  SeasonViewModel(this._repository, {this.session});
 
   SeasonOverview? _sezon;
   SeasonOverview? get overview => _sezon;
@@ -87,7 +89,14 @@ class SeasonViewModel extends BaseViewModel {
       return false;
     }
     _anahtarlar.remove(eylem);
-    ok(s.dataOrNull ?? const {});
+    final result = s.dataOrNull ?? const <String, dynamic>{};
+    final u = session?.user;
+    final gems = (result['wallet_gems'] as num?)?.toInt();
+    final paid = (result['wallet_paid_gems'] as num?)?.toInt();
+    if (u != null && (gems != null || paid != null)) {
+      await session!.updateUser(u.copyWith(gems: gems ?? u.gems, paidGems: paid ?? u.paidGems));
+    }
+    ok(result);
     await _tazele();
     safeNotify();
     return true;
