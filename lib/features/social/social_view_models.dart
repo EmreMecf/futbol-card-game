@@ -20,6 +20,7 @@ String socialErrorText(AppException e) => switch (e.technicalDetail) {
   'match_not_found' => 'Maç bulunamadı.'.tr,
   'match_not_finished' => 'Rakibin kadrosu maç bitince görünür.'.tr,
   'not_enough_gems' => 'Yeterli elmas yok.'.tr,
+  'daily_limit' => 'Günlük elmas işlem sınırına ulaştın.'.tr,
   'offer_not_found' => 'Teklif bulunamadı.'.tr,
   'idempotency_in_progress' => 'İstek hâlâ işleniyor, birazdan tekrar dene.'.tr,
   _ => e.message,
@@ -218,7 +219,7 @@ class GemStoreViewModel extends BaseViewModel {
     final d = await run(() => Result.guard(_api.gems), showLoading: false);
     if (d != null) {
       _durum = d;
-      await _oturum(gems: d.gems);
+      await _oturum(gems: d.gems, paid: d.paidGems);
     }
     safeNotify();
   }
@@ -254,6 +255,8 @@ class GemStoreViewModel extends BaseViewModel {
     if (_durum != null && yeniElmas != null) {
       _durum = GemStatus(
         gems: yeniElmas,
+        paidGems: _durum!.paidGems,
+        unifiedWallet: _durum!.unifiedWallet,
         exchange: _durum!.exchange,
         openCosts: _durum!.openCosts,
         openSecondsPerGem: _durum!.openSecondsPerGem,
@@ -265,10 +268,10 @@ class GemStoreViewModel extends BaseViewModel {
     return true;
   }
 
-  Future<void> _oturum({int? gems, int? coins}) async {
+  Future<void> _oturum({int? gems, int? coins, int? paid}) async {
     final u = _session?.user;
     if (u == null) return;
-    if ((gems == null || gems == u.gems) && (coins == null || coins == u.coins)) return;
-    await _session!.updateUser(u.copyWith(gems: gems ?? u.gems, coins: coins ?? u.coins));
+    if ((gems == null || gems == u.gems) && (coins == null || coins == u.coins) && (paid == null || paid == u.paidGems)) return;
+    await _session!.updateUser(u.copyWith(gems: gems ?? u.gems, coins: coins ?? u.coins, paidGems: paid ?? u.paidGems));
   }
 }
