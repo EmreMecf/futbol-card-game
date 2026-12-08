@@ -187,7 +187,12 @@ class _BodyState extends State<_Body> {
       // 062: sekmeli mağaza (yalnız kozmetik mağaza açıkken)
       final kozmetik = _kozmetik!;
       content = [
-        _StoreTabs(current: _sekme, scale: k, onChanged: (t) => setState(() => _sekme = t)),
+        _StoreTabs(current: _sekme, scale: k, onChanged: (t) {
+          setState(() => _sekme = t);
+          if (t == _StoreTab.cosmetics) {
+            kozmetik.load();
+          }
+        }),
         SizedBox(height: 14 * k),
         ...switch (_sekme) {
           _StoreTab.packs => [
