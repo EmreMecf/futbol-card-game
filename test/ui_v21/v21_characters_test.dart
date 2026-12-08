@@ -34,6 +34,33 @@ void main() {
     expect(used.length, names.length);
   });
 
+  test('düzeltilen isimler aynı kart portresini korur', () {
+    const corrected = [
+      ('bronz-defans-tom-baker', 'Tessa Baker', 'DEF', 171),
+      ('bronz-orta-alvaro-navarro', 'Alba Navarro', 'MID', 204),
+      ('bronz-orta-facundo-ortega', 'Lucia Ortega', 'MID', 222),
+      ('bronz-forvet-julian-weber', 'Julia Weber', 'FWD', 517),
+      ('gumus-orta-emiliano-molina', 'Emilia Molina', 'MID', 400),
+      ('gumus-forvet-theo-fontaine', 'Thea Fontaine', 'FWD', 515),
+      ('altin-defans-bruno-almeida', 'Bruna Almeida', 'DEF', 326),
+      ('altin-defans-joost-bos', 'Jolien Bos', 'DEF', 171),
+      ('altin-orta-moussa-sow', 'Awa Sow', 'MID', 461),
+      ('altin-orta-cenk-dogan', 'Ceren Dogan', 'MID', 297),
+      ('altin-orta-niklas-krause', 'Nina Krause', 'MID', 78),
+      ('diamond-defans-volkan-aydin', 'Selin Aydin', 'DEF', 171),
+      ('diamond-defans-iker-castillo', 'Irene Castillo', 'DEF', 346),
+      ('diamond-orta-maximilian-winkler', 'Mila Winkler', 'MID', 532),
+      ('diamond-orta-federico-bruno', 'Federica Bruno', 'MID', 318),
+    ];
+    for (final (slug, name, position, number) in corrected) {
+      final expected = V21Characters.assetAt(number - 1);
+      expect(V21Characters.assetFor(V21Characters.keyFor(name: name, slug: slug),
+        position: position), expected, reason: slug);
+      expect(V21Characters.assetFor(name, position: position), expected,
+        reason: 'slug gelmeyen eski sunucu: $name');
+    }
+  });
+
   test('eski tasarım ve yüz çizicisi kodda yok', () {
     final banned = RegExp(r'AvatarPortrait\(|AvatarSpec\.|ref_tokens|forceLegacy|kV21Home');
     final hits = Directory('lib')
