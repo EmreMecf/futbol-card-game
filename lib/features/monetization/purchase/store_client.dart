@@ -121,7 +121,9 @@ class SimulatedStoreClient implements StoreClient {
   Stream<List<StorePurchase>> get updates => _updates.stream;
 
   @override
-  Future<void> complete(StorePurchase p, {bool consume = false}) async => _pending.remove(p);
+  Future<void> complete(StorePurchase p, {bool consume = false}) async {
+    _pending.remove(p);
+  }
 
   @override
   Future<List<StorePurchase>> unfinished(Set<String> ids) async => List.of(_pending);
