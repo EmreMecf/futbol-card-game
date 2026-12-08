@@ -74,6 +74,21 @@ void main() {
     expect(find.byType(V21LevelBadge), findsOneWidget);
   });
 
+  testWidgets('seçilen avatar başlıkta anında değişir ve çerçeve korunur', (t) async {
+    giyilen.apply(const {'frame': 'frame_neon'});
+    await baslik(t);
+    expect(find.byType(V21LevelBadge), findsOneWidget);
+    giyilen.apply(const {'frame': 'frame_neon', 'avatar': 'avatar_09'});
+    await t.pump();
+    expect(find.byKey(const Key('avatar-portrait-avatar_09')), findsOneWidget);
+    expect(find.byKey(const Key('cerceve-frame_neon')), findsOneWidget);
+    expect(find.byType(V21LevelBadge), findsNothing);
+    giyilen.apply(const {'avatar': 'avatar_01'});
+    await t.pump();
+    expect(find.byKey(const Key('avatar-portrait-avatar_01')), findsOneWidget);
+    expect(find.byKey(const Key('avatar-portrait-avatar_09')), findsNothing);
+  });
+
   testWidgets('kimlik verilmezse (eski kullanım) başlık aynen kalır', (t) async {
     giyilen.apply(const {'frame': 'frame_neon'});
     await t.pumpWidget(
