@@ -224,7 +224,7 @@ Future<void> configureDependencies() async {
       () => SeasonRepositoryImpl(getIt<ApiClient>()),
     )
     ..registerFactory<SeasonViewModel>(
-      () => SeasonViewModel(getIt<SeasonRepository>()),
+      () => SeasonViewModel(getIt<SeasonRepository>(), session: getIt<SessionManager>()),
     )
     // Ekonomi V2 (FAZ 3): item envanteri
     ..registerLazySingleton<ItemsRepository>(
