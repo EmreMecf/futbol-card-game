@@ -34,7 +34,7 @@ class MonetizationApi {
 
   Future<void> simulateTestReward(String id) async {
     if (!kStagingMonetizationTest) return;
-    await api.post('/monetization/dev/ssv-simulate/$id');
+    await api.post('/monetization/dev/ssv-simulate/$id', govde: const {});
   }
 
   Future<AdSessionState> applyCredit(String id, String chestId) async =>
