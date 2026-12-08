@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/items/cosmetics/item_art.dart';
+import '../../features/items/cosmetics/avatar_art.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 
@@ -51,7 +52,7 @@ class V21TierPalette {
 /// Bir eşyanın paketlenmiş görseli: önce ürüne özel, sonra kategori.
 /// null: görsel teslim edilmedi, vektör çizim kullanılır.
 String? v21ItemAsset({String? category, String? slug}) =>
-    itemArtAsset(slug) ??
+    avatarAsset(slug) ?? itemArtAsset(slug) ??
     itemArtAsset(switch (category) {
       'chest_key' || 'energy_drink' || 'joker' || 'mastery_book' || 'level_discount' => category,
       'stadium_theme' || 'arena_skin' => 'stadium',

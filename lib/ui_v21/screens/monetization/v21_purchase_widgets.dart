@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/monetization/purchase/purchase_controller.dart';
+import '../../../features/monetization/monetization_models.dart';
 import '../../ui_v21.dart';
 import '../season/v21_season_art.dart';
 import '../../../features/items/cosmetics/item_art.dart';
@@ -46,8 +47,28 @@ class _V21GemPacksSectionState extends State<V21GemPacksSection> {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        if (!c.enabled) return const SizedBox.shrink();
         final k = widget.scale;
+        if (!c.enabled) {
+          if (c.state == PurchaseFlowState.loading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Padding(
+            key: const Key('elmas-magaza-kapali'),
+            padding: EdgeInsets.symmetric(vertical: 16 * k),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('ELMAS PAKETLERİ'.tr, style: V21Type.title(24 * k)),
+                SizedBox(height: 8 * k),
+                Text(
+                  'Elmas satın alma şu anda kullanılamıyor. Daha sonra tekrar deneyebilirsin.'.tr,
+                  style: V21Type.label(13 * k, color: V21Colors.textMuted),
+                ),
+                TextButton(onPressed: c.load, child: Text('TEKRAR DENE'.tr)),
+              ],
+            ),
+          );
+        }
         final mesaj = c.message;
         // 062: başlangıç paketi ayrı afiş (tek seferlik; alındıysa gösterilmez)
         final baslangic = c.products.where((p) => p.category == 'STARTER_PACK' && !p.owned).toList();
@@ -58,6 +79,7 @@ class _V21GemPacksSectionState extends State<V21GemPacksSection> {
           children: [
             for (final p in baslangic) ...[_StarterPackBanner(p: p, c: c, scale: k), SizedBox(height: 16 * k)],
             Text('ELMAS PAKETLERİ'.tr, style: V21Type.title(24 * k, shadows: V21Type.inkShadow(k))),
+            if (kStagingMonetizationTest) Text('TEST MODU — Gerçek ödeme alınmaz.'.tr, style: V21Type.label(13 * k, color: V21Colors.textMuted)),
             SizedBox(height: 4 * k),
             Text(
               'Elmas kozmetik ürünlerde kullanılır; maç gücü vermez.'.tr,
@@ -401,6 +423,19 @@ class _PackCard extends StatelessWidget {
 
 /// Satın almadan önce açık onay: içerik, fiyat ve cayma hakkı bilgisi
 Future<void> confirmStorePurchase(BuildContext context, ShopProduct p, PurchaseController c) async {
+  if (kStagingMonetizationTest) {
+    final onay = await V21GameDialog.show<bool>(
+      context,
+      title: p.name,
+      message: 'TEST MODU — Gerçek ödeme alınmaz.'.tr,
+      actions: [
+        V21DialogAction('TEST SATIN AL'.tr, tone: V21ButtonTone.green, result: true),
+        V21DialogAction('VAZGEÇ'.tr, tone: V21ButtonTone.purple, result: false),
+      ],
+    );
+    if (onay == true && context.mounted) await c.buy(p);
+    return;
+  }
   var kabul = false;
   final evet = await V21GameDialog.show<bool>(
     context,

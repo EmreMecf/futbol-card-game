@@ -43,6 +43,10 @@ Router purchaseRoutes(Database db, PurchaseVerifiers verifiers) {
   router.get('/catalog', (Request request) async {
     final userId = requireUserId(request);
     final q = request.url.queryParameters;
+    if ((q['platform'] ?? '').toLowerCase() == 'test' &&
+        await db.scalar('select test_providers_permitted()') != true) {
+      return jsonOk({'enabled': false, 'products': const []});
+    }
     final c = RowMappers.asMap(await db.scalar('select product_catalog_for(@u::uuid, @p, @v)',
         params: {'u': userId, 'p': (q['platform'] ?? '').toLowerCase(), 'v': q['app_version'] ?? ''}));
     // Doğrulayıcısı olmayan platformda satış yok
@@ -62,6 +66,17 @@ Router purchaseRoutes(Database db, PurchaseVerifiers verifiers) {
     final urun = (g['product_id'] ?? '').toString();
     if (!RegExp(r'^[A-Za-z0-9._]{1,100}$').hasMatch(urun)) {
       throw const ApiException('Gecersiz urun.', status: 400, code: 'product_not_found');
+    }
+    if (platform == 'test') {
+      if (await db.scalar('select test_providers_permitted()') != true) {
+        throw const ApiException('Test ortamı kapalı.', status: 403, code: 'test_purchase_forbidden');
+      }
+      final problem = await db.scalar(
+        'select _product_problem(@u::uuid, _product_for_store(@p, @urun), @p, @v)',
+        params: {'u': userId, 'p': platform, 'urun': urun, 'v': g['app_version']?.toString() ?? '1.0.0'});
+      if (problem != null && problem != 'already_owned') {
+        throw ApiException('Test ürünü şu an kullanılamıyor.', status: 409, code: problem.toString());
+      }
     }
     final claim = PurchaseClaim(
       platform: platform,

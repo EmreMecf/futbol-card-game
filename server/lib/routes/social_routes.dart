@@ -84,6 +84,8 @@ Router socialRoutes(Database db) {
       throw const ApiException('Oyuncu listesi gecersiz.', status: 400, code: 'invalid_request');
     }
     return jsonOk({
+      'avatars': RowMappers.asMap(
+          await db.scalar('select equipped_avatars(@i::uuid[])', params: {'i': '{${ids.join(',')}}'})),
       'frames': RowMappers.asMap(
           await db.scalar('select equipped_frames(@i::uuid[])', params: {'i': '{${ids.join(',')}}'})),
     });

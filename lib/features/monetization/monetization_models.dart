@@ -11,6 +11,12 @@ import '../../core/l10n/app_language.dart';
 /// reklam açmaz). Derlemede `--dart-define=APP_VERSION=` ile ezilebilir.
 const String kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 
+/// Only explicitly built for the exact isolated staging endpoint.
+const bool kStagingMonetizationTest = bool.fromEnvironment('STAGING_MONETIZATION_TEST') &&
+    String.fromEnvironment('API_BASE_URL') == 'https://futbol-card-staging-api-lzq3.onrender.com';
+
+String get purchasePlatform => kStagingMonetizationTest ? 'test' : clientPlatform;
+
 /// Sunucuya bildirilen platform: android | ios | web | other
 String get clientPlatform {
   if (kIsWeb) return 'web';

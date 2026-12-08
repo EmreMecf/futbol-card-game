@@ -6,6 +6,7 @@ import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/items/cosmetics/item_art.dart';
+import '../../../features/items/cosmetics/avatar_art.dart';
 import '../../../features/monetization/cosmetics/cosmetic_shop.dart';
 import '../../../core/router/app_routes.dart';
 import '../../components/v21_cosmetics.dart';
@@ -50,7 +51,17 @@ class V21CosmeticShopSection extends StatelessWidget {
           ),
           SizedBox(height: 12 * k),
           // Uygulamada çizimi olmayan ürün listelenmez (satılamaz)
-          if (!c.offers.any((o) => cosmeticDrawable(o.slot, o.itemSlug)))
+          if (c.loading)
+            const Center(child: CircularProgressIndicator())
+          else if (!c.enabled)
+            Column(
+              children: [
+                Text('Kozmetik mağazası şu an kapalı.'.tr, textAlign: TextAlign.center,
+                  style: V21Type.label(13 * k, color: V21Colors.textMuted)),
+                TextButton(onPressed: c.load, child: Text('TEKRAR DENE'.tr)),
+              ],
+            )
+          else if (!c.offers.any((o) => cosmeticDrawable(o.slot, o.itemSlug)))
             Padding(
               padding: EdgeInsets.all(24 * k),
               child: Text(
@@ -158,6 +169,7 @@ class _StyleBalance extends StatelessWidget {
 
 /// Yuva adı (mağaza ve önizleme)
 String cosmeticSlotLabel(String slot) => switch (slot) {
+  'avatar' => 'Avatar'.tr,
   'frame' => 'Profil çerçevesi'.tr,
   'victory' => 'Zafer animasyonu'.tr,
   'card_skin' => 'Kart görünümü'.tr,
@@ -181,6 +193,9 @@ class CosmeticOfferArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (slot == 'avatar' && avatarAsset(slug) != null) {
+      return Image.asset(avatarAsset(slug)!, width: size, height: size, fit: BoxFit.contain);
+    }
     if (slot == 'frame') {
       // Görselli çerçeve avatardan geniştir: kutuya sığsın
       final boy = kFrameArt.containsKey(slug) ? size * 0.62 : size * 0.78;

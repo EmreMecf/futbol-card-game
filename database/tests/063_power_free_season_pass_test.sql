@@ -75,6 +75,12 @@ BEGIN
     RAISE EXCEPTION '063: premium yoldan 70 ucretli elmas beklenir, gelen %', (select paid_gems from users where id = a) - v_paid;
   END IF;
   IF _item_qty(a, 'frame_pass_ice') <> 1 THEN RAISE EXCEPTION '063: pas cercevesi verilmeli'; END IF;
+  -- 078: bonus avatar does not replace the existing 70 gems.
+  IF EXISTS (select 1 from season_tiers where season_id=s.id and track='premium' and tier=5
+      and reward->>'bonus_avatar'='avatar_16') THEN
+    IF _item_qty(a,'avatar_16')<>1 THEN RAISE EXCEPTION '078: bonus avatar missing'; END IF;
+    PERFORM equip_cosmetic(a,'avatar_16');
+  END IF;
   -- Premium yol altın vermez: altın farkı yalnız ücretsiz yoldan
   IF (select coalesce(sum(coins_delta), 0) from economy_ledger where user_id = a and entry_type = 'season_reward'
       and items ->> 'track' = 'premium') <> 0 THEN
@@ -102,6 +108,8 @@ BEGIN
      OR exists (select 1 from user_equipped where user_id = a and item_slug = 'frame_pass_ice') THEN
     RAISE EXCEPTION '063: iadede pas cercevesi envanterden ve giyilenden cikmali';
   END IF;
+  IF _item_qty(a,'avatar_16')<>0 OR EXISTS(select 1 from user_equipped where user_id=a and item_slug='avatar_16')
+    THEN RAISE EXCEPTION '078: refund must remove granted avatar bonus'; END IF;
   -- Ücretsiz yol ödülleri iadeden etkilenmez
   IF (select count(*) from season_claims where user_id = a and season_id = s.id and track = 'free') <> 12 THEN
     RAISE EXCEPTION '063: ucretsiz yol odulleri kalmali';

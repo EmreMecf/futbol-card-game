@@ -749,6 +749,32 @@ class _RewardIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bonus = reward.bonusAvatar;
+    if (bonus != null) {
+      final asset = v21ItemAsset(category: 'profile_avatar', slug: bonus);
+      if (asset != null) {
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Image.asset(asset, width: size, height: size, fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => Icon(Icons.account_circle, size: size)),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: SizedBox(
+                width: size * .42,
+                height: size * .42,
+                child: FittedBox(child: _baseIcon()),
+              ),
+            ),
+          ],
+        );
+      }
+    }
+    return _baseIcon();
+  }
+
+  Widget _baseIcon() {
     if (reward.isCoins) return V21CoinIcon(size: size * 0.86);
     if (reward.isPaidGems) {
       return Image.asset(

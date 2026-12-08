@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/feedback/game_feedback.dart';
 import '../../features/emotes/emote_assets.dart';
 import '../../features/items/cosmetics/item_art.dart';
+import '../../features/items/cosmetics/avatar_art.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 import '../../core/l10n/app_language.dart';
@@ -26,6 +27,7 @@ export 'v21_cosmetic_effects.dart';
 /// 068: bir yuvadaki kozmetik oyunda ÇİZİLEBİLİYOR mu. Mağaza yalnız
 /// bunlardan satar (test sunucu tohumuyla karşılaştırır).
 bool cosmeticDrawable(String slot, String slug) => switch (slot) {
+  'avatar' => avatarAsset(slug) != null,
   'frame' => cosmeticFramePalette(slug) != null,
   'victory' => cosmeticVictoryDrawable(slug),
   'card_skin' => slug == 'card_skin_night',

@@ -14,6 +14,8 @@ import '../../../features/social/social_api.dart';
 import '../../../ui_v21/components/v21_cosmetics.dart';
 import '../../ui_v21.dart';
 import '../social/v21_social_screens.dart';
+import 'v21_avatar_picker.dart';
+import '../../../features/items/presentation/viewmodel/items_view_model.dart';
 import '../../../core/l10n/app_language.dart';
 
 /// V2.1 PROFİL (referans `assets/v21/screens/profile.png`).
@@ -54,6 +56,17 @@ class _Body extends StatelessWidget {
         final achievements = vm.achievements;
         return [
           _IdentityCard(vm: vm, scale: k),
+          if (getIt.isRegistered<ItemsViewModel>()) ...[
+            SizedBox(height: 8 * k),
+            V21GameButton(
+              key: const Key('avatar-picker'),
+              label: 'AVATAR DEĞİŞTİR'.tr,
+              tone: V21ButtonTone.purple,
+              size: V21ButtonSize.small,
+              scale: k * 1.1,
+              onPressed: () => showAvatarPicker(context),
+            ),
+          ],
           SizedBox(height: 12 * k),
           Row(
             children: [
