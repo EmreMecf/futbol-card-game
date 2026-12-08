@@ -302,7 +302,7 @@ const Map<String, String> kEnStrings = {
   'Futbol Card Arena: benimle oyna!\n{p}\nDavet kodu: {code}': 'Futbol Card Arena: play with me!\n{p}\nInvite code: {code}',
   'Futbolcu en yüksek seviyede.': 'The player is at max level.',
   'Futbolcu seviyeleri henüz açık değil.': 'Player levels aren\'t open yet.',
-  'Futbolcu, kulüp, ülke ara': 'Search player, club, country',
+  'Futbolcu ara': 'Search player',
   'FV': 'FW',
   'Galibiyet': 'Win',
   'galibiyet': 'win',
