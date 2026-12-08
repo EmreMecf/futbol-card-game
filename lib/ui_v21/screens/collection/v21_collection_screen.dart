@@ -433,7 +433,7 @@ class _ToolRow extends StatelessWidget {
           Expanded(
             child: V21SearchField(
               controller: controller,
-              hint: 'Futbolcu, kulüp, ülke ara'.tr,
+              hint: 'Futbolcu ara'.tr,
               onChanged: vm.setSearch,
               scale: k,
             ),
