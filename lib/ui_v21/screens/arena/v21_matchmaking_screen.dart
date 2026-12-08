@@ -35,11 +35,12 @@ import '../../../core/l10n/app_language.dart';
 /// koruma, arama, iptal, antrenman, öğretici ve eşleşince maça geçiş
 /// eskisiyle aynı. Arkadaş maçı ayrıca özel oda ekranını kullanır.
 class V21MatchmakingScreen extends StatelessWidget {
-  const V21MatchmakingScreen({super.key});
+  const V21MatchmakingScreen({super.key, this.autoTutorial = false});
+  final bool autoTutorial;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider<MatchmakingViewModel>(
-    create: (_) => getIt<MatchmakingViewModel>()..initialize(),
+    create: (_) => getIt<MatchmakingViewModel>()..initialize(startTutorialWhenAvailable: autoTutorial),
     child: const _Body(),
   );
 }

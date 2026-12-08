@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/features/onboarding/academy_lesson.dart';
+import 'package:futbol_card/core/l10n/app_language.dart';
 import 'package:futbol_card/features/onboarding/academy_progress.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,8 +31,18 @@ void main() {
     final first = AcademyLesson.lessons.first;
     expect(first.succeeds(first.hand.last, MatchTactic.none), isFalse);
     expect(() => first.resolve(first.hand.last, MatchTactic.none), throwsArgumentError);
-    final last = AcademyLesson.lessons.last;
+    final last = AcademyLesson.lessons[AcademyLesson.lessons.length - 2];
     expect(last.resolve(last.hand.first, MatchTactic.none), CardDuelResult.draw);
+  });
+
+  test('all scenario copy has translations; final move accepts own tactic', () {
+    for (final lesson in AcademyLesson.lessons) {
+      expect(hasEnglish(lesson.title), isTrue);
+      expect(hasEnglish(lesson.instruction), isTrue);
+    }
+    final finalLesson = AcademyLesson.lessons.last;
+    expect(finalLesson.succeeds(finalLesson.hand.first, MatchTactic.none), isTrue);
+    expect(finalLesson.succeeds(finalLesson.hand.first, MatchTactic.counterAttack), isTrue);
   });
 
   test('progress persists per account; old users are not enrolled', () async {

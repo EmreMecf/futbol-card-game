@@ -21,6 +21,7 @@ class V21AcademyScreen extends StatefulWidget {
 }
 
 class _V21AcademyScreenState extends State<V21AcademyScreen> {
+  final _scroll = ScrollController();
   int? _step;
   bool _welcome = true;
   bool _busy = false;
@@ -37,6 +38,12 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     super.initState();
     _userId = getIt<SessionManager>().userId;
     _restore();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _restore() async {
@@ -64,6 +71,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
       _hint = null;
       _busy = false;
     });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   Future<void> _leave(String route) async {
@@ -176,28 +184,55 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
             Text('Her tur +1 enerji, en fazla 5. Duvarın maliyeti bu öğretici sürümde 2 enerjidir.'.tr,
               textAlign: TextAlign.center, style: V21Type.label(12, color: V21Colors.textMuted)),
             const SizedBox(height: 12),
-            Text('RAKİP'.tr, style: V21Type.title(16)),
-            if (result == null)
-              Container(width: 88, height: 116, margin: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: const Color(0xFF241552), border: Border.all(color: V21Colors.goldTop), borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.help_outline_rounded, color: V21Colors.goldTop, size: 36))
-            else
-              _player(lesson.rival),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: V21StadiumScene()),
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        Expanded(child: Column(
+                          children: [
+                            Text('RAKİP'.tr, style: V21Type.title(16)),
+                            const SizedBox(height: 5),
+                            if (result == null) const V21CardBack(width: 80)
+                            else _player(lesson.rival, width: 80),
+                          ],
+                        )),
+                        Text('VS', style: V21Type.title(22, color: V21Colors.goldTop)),
+                        Expanded(child: Column(
+                          children: [
+                            Text('SEN'.tr, style: V21Type.title(16)),
+                            const SizedBox(height: 5),
+                            if (_card != null) _player(_card!, selected: true, width: 80)
+                            else const SizedBox(width: 80, height: 114, child: Icon(Icons.arrow_upward_rounded, color: V21Colors.goldTop)),
+                          ],
+                        )),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (lesson.rivalTactic != MatchTactic.none)
               Text(lesson.rivalTactic.label, style: V21Type.label(13, color: V21Colors.goldTop)),
-            const SizedBox(height: 8),
-            Text('SEN'.tr, style: V21Type.title(16)),
-            if (_card != null) _player(_card!, selected: true)
-            else const SizedBox(height: 28, child: Icon(Icons.arrow_upward_rounded, color: V21Colors.goldTop)),
+            if (index == AcademyLesson.lessons.length - 1 && result == null)
+              Text('MASADA {pot}'.trArgs({'pot': 2}), style: V21Type.title(16, color: V21Colors.goldTop)),
             if (result != null && _card != null) ...[
               const SizedBox(height: 8),
               Text('${lesson.myPower(_card!, _tactic)}  :  ${lesson.opponentPower(_tactic)}',
                 style: V21Type.title(26, color: V21Colors.goldTop)),
-              Text((switch (result) {
-                CardDuelResult.win => 'TURU KAZANDIN',
-                CardDuelResult.lose => 'TURU KAYBETTİN',
-                CardDuelResult.draw => 'BERABERLİK',
-              }).tr, style: V21Type.title(20, color: _correct ? V21Colors.successText : V21Colors.danger)),
+              Text('{base} + {chem} + {bonus} = {total}'.trArgs({'base': _card!.power, 'chem': _card!.chemistry, 'bonus': AcademyLesson.bonus(_tactic, lesson.rivalTactic, lesson.lead), 'total': lesson.myPower(_card!, _tactic)}),
+                style: V21Type.label(13, color: V21Colors.goldTop)),
+              Text(switch (result) {
+                CardDuelResult.win => 'TURU KAZANDIN'.tr,
+                CardDuelResult.lose => 'TURU KAYBETTİN'.tr,
+                CardDuelResult.draw => 'BERABERLİK'.tr,
+              }, style: V21Type.title(20, color: _correct ? V21Colors.successText : V21Colors.danger)),
+              if (_correct && index == AcademyLesson.lessons.length - 1)
+                Text('4 KART TOPLADIN!'.tr, style: V21Type.title(18, color: V21Colors.goldTop)),
             ],
           ]),
         ),
@@ -280,7 +315,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
       const SizedBox(height: 12),
       _coach('ARENA REHBERİ'.tr, 'Koleksiyon: kartlarını incele. Kadro: 11 futbolcunu düzenle. Sandıklar: ödülleri aç. Gelişim: kopyalarla kartlarını geliştir. Sezon: görevler ve geçit ödülleri. Mağaza ve envanter: kozmetiklerini yönet.'.tr),
       const SizedBox(height: 16),
-      V21GameButton(label: 'MAÇA HAZIRLAN'.tr, size: V21ButtonSize.large, onPressed: () => _leave(AppRoutes.matchmaking)),
+      V21GameButton(label: 'BOTLA EĞİTİME DEVAM'.tr, size: V21ButtonSize.large, onPressed: () => _leave('${AppRoutes.matchmaking}?academy=1')),
       const SizedBox(height: 10),
       V21GameButton(label: 'ANA SAYFAYA DÖN'.tr, tone: V21ButtonTone.blue, onPressed: () => _leave(AppRoutes.home)),
     ],
@@ -289,12 +324,15 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: V21Colors.inkDeep,
-    body: SafeArea(
+    body: Stack(children: [
+      const Positioned.fill(child: V21Background()),
+      SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: _step == null ? const CircularProgressIndicator(color: V21Colors.goldTop)
               : ListView(
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
                   Text('KAPTAN AKADEMİSİ'.tr, textAlign: TextAlign.center, style: V21Type.title(30, color: V21Colors.goldTop)),
@@ -309,5 +347,6 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
         ),
       ),
     ),
+    ]),
   );
 }

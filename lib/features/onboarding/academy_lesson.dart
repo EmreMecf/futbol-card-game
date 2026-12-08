@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:shared_models/shared_models.dart';
 
+import '../../core/l10n/academy_copy.dart';
+
 /// Sabit alıştırmalar; gerçek PvP sonucunu veya ödüllerini asla belirlemez.
 /// Taktik bonusları 021_tactics.sql, maliyetler öğretici sürüm 7 ile aynı.
 class AcademyCard {
@@ -25,6 +27,7 @@ class AcademyLesson {
   final bool lead;
   final bool choosePosition;
   final CardDuelResult expectedResult;
+  final bool freeTactic;
 
   const AcademyLesson({
     required this.title,
@@ -37,6 +40,7 @@ class AcademyLesson {
     this.lead = true,
     this.choosePosition = false,
     this.expectedResult = CardDuelResult.win,
+    this.freeTactic = false,
   });
 
   static int cost(MatchTactic tactic) =>
@@ -58,8 +62,6 @@ class AcademyLesson {
   int myPower(AcademyCard card, MatchTactic tactic) =>
       card.effectivePower + bonus(tactic, rivalTactic, lead);
 
-  int get rivalPower => rival.effectivePower + bonus(rivalTactic, expectedTactic, !lead);
-
   int opponentPower(MatchTactic tactic) =>
       rival.effectivePower + bonus(rivalTactic, tactic, !lead);
 
@@ -72,7 +74,7 @@ class AcademyLesson {
   }
 
   bool succeeds(AcademyCard card, MatchTactic tactic) =>
-      card.position == position && tactic == expectedTactic &&
+      card.position == position && (freeTactic || tactic == expectedTactic) &&
       resolve(card, tactic) == expectedResult;
 
   static int energyAt(int index) {
@@ -85,8 +87,8 @@ class AcademyLesson {
 
   static const lessons = [
     AcademyLesson(
-      title: 'MEVKİ VE KİMYA',
-      instruction: 'İlk mevkini sen seç: defans. 72 güce +4 kimya eklenen kart, 74 gücündeki rakibi geçebilir. Kartı seçip KARTI OYNA düğmesine bas.',
+      title: academyCopy0,
+      instruction: academyCopy1,
       position: CardPosition.defender, choosePosition: true,
       rival: AcademyCard('Rakip A', CardPosition.defender, CardTier.silver, 74),
       hand: [
@@ -96,8 +98,8 @@ class AcademyLesson {
       ],
     ),
     AcademyLesson(
-      title: 'YÜKSEK PRES',
-      instruction: 'İlk turdan sonra 3 enerjin var. Bu alıştırmada rakibin Duvar seçeceğini biliyorsun. Pres duvarı kırar ve sana +9 güç verir. Normal maçta rakibin taktiği gizlidir.',
+      title: academyCopy2,
+      instruction: academyCopy3,
       position: CardPosition.midfielder,
       rival: AcademyCard('Rakip B', CardPosition.midfielder, CardTier.gold, 80),
       rivalTactic: MatchTactic.defensiveWall, expectedTactic: MatchTactic.highPress,
@@ -107,8 +109,8 @@ class AcademyLesson {
       ],
     ),
     AcademyLesson(
-      title: 'ENERJİ BİRİKTİR',
-      instruction: 'Pres için 3 enerji harcadın. Tur bitince +1 enerji geldi. Bu kez güçlü kartınla taktik kullanmadan kazan ve bir sonraki tur için enerji biriktir.',
+      title: academyCopy4,
+      instruction: academyCopy5,
       position: CardPosition.forward,
       rival: AcademyCard('Rakip C', CardPosition.forward, CardTier.silver, 74),
       hand: [
@@ -117,8 +119,8 @@ class AcademyLesson {
       ],
     ),
     AcademyLesson(
-      title: 'KONTRA ATAK',
-      instruction: 'Rakip Pres uygulayacak. 2 enerjiye Kontra seç: Pres bonusu sıfırlanır, sen +13 güç alırsın. Rakip taktik kullanmazsa Kontra yalnızca +2 verir.',
+      title: academyCopy6,
+      instruction: academyCopy7,
       position: CardPosition.defender, lead: false,
       rival: AcademyCard('Rakip D', CardPosition.defender, CardTier.gold, 80),
       rivalTactic: MatchTactic.highPress, expectedTactic: MatchTactic.counterAttack,
@@ -128,8 +130,8 @@ class AcademyLesson {
       ],
     ),
     AcademyLesson(
-      title: 'KARTLARIN DEĞERİ',
-      instruction: 'Her tur en nadir kartı harcamak zorunda değilsin. Efsane dışında güç belirleyicidir. Daha güçlü kartı taktik harcamadan kullan.',
+      title: academyCopy8,
+      instruction: academyCopy9,
       position: CardPosition.goalkeeper,
       rival: AcademyCard('Rakip E', CardPosition.goalkeeper, CardTier.gold, 75),
       hand: [
@@ -138,8 +140,8 @@ class AcademyLesson {
       ],
     ),
     AcademyLesson(
-      title: 'SAVUNMA DUVARI',
-      instruction: 'Rakip Kontra kullanacak. Duvar, Kontra bonusunu sıfırlar; turu rakip açtığı için sana +6 güç verir. Turu sen açarsan +2 verir. Pres duvarı kırar.',
+      title: academyCopy10,
+      instruction: academyCopy11,
       position: CardPosition.midfielder, lead: false,
       rival: AcademyCard('Rakip F', CardPosition.midfielder, CardTier.gold, 77),
       rivalTactic: MatchTactic.counterAttack, expectedTactic: MatchTactic.defensiveWall,
@@ -149,8 +151,8 @@ class AcademyLesson {
       ],
     ),
     AcademyLesson(
-      title: 'EFSANE KART',
-      instruction: 'Efsane kartlar, Efsane olmayan kartları güç farkından bağımsız yener. İki Efsane karşılaşırsa toplam güç belirler. Bu özel kuralı şimdi dene.',
+      title: academyCopy12,
+      instruction: academyCopy13,
       position: CardPosition.forward,
       rival: AcademyCard('Rakip G', CardPosition.forward, CardTier.gold, 90),
       hand: [
@@ -159,13 +161,23 @@ class AcademyLesson {
       ],
     ),
     AcademyLesson(
-      title: 'BERABERLİK',
-      instruction: 'Bu tur eşit güçte kartı taktik kullanmadan oyna. Beraberlikte kartlar masada kalır; sonraki turu kazanan biriken kartları alır.',
+      title: academyCopy14,
+      instruction: academyCopy15,
       position: CardPosition.defender, expectedResult: CardDuelResult.draw,
       rival: AcademyCard('Rakip H', CardPosition.defender, CardTier.silver, 76),
       hand: [
         AcademyCard('Kaptan P', CardPosition.defender, CardTier.silver, 76),
         AcademyCard('Kaptan R', CardPosition.defender, CardTier.silver, 72),
+      ],
+    ),
+    AcademyLesson(
+      title: academyFinalTitle,
+      instruction: academyFinalInstruction,
+      position: CardPosition.midfielder, freeTactic: true,
+      rival: AcademyCard('Rakip I', CardPosition.midfielder, CardTier.silver, 76),
+      hand: [
+        AcademyCard('Kaptan S', CardPosition.midfielder, CardTier.gold, 80),
+        AcademyCard('Kaptan T', CardPosition.midfielder, CardTier.silver, 73),
       ],
     ),
   ];

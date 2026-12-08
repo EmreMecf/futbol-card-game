@@ -80,7 +80,7 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.matchmaking,
-        builder: (context, state) => const V21MatchmakingScreen(),
+        builder: (context, state) => V21MatchmakingScreen(autoTutorial: state.uri.queryParameters['academy'] == '1'),
       ),
       GoRoute(
         path: '${AppRoutes.match}/:matchId',

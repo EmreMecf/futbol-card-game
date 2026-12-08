@@ -272,7 +272,12 @@ class _BodyState extends State<_Body> {
         result: vm.result,
         rewardDelta: vm.rewardDelta,
         onClose: () => context.go(AppRoutes.home),
-        onNewMatch: () => context.go(vm.matchState?.mode == 'friendly' ? AppRoutes.friends : AppRoutes.matchmaking),
+        onNewMatch: () => context.go(
+          vm.matchState?.mode == 'friendly' ? AppRoutes.friends
+              : vm.matchState?.isTutorial == true && (vm.matchState?.tutorialStep ?? 1) < 3
+                ? '${AppRoutes.matchmaking}?academy=1'
+                : AppRoutes.matchmaking,
+        ),
       );
     }
 

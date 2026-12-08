@@ -1348,4 +1348,11 @@ const Map<String, String> kEnStrings = {
   "Rakip P": "Rival P",
   "Kaptan R": "Captain R",
   "Rakip R": "Rival R",
+  "SON HAMLE": "FINAL MOVE",
+  "Beraberlikten iki kart masada kaldı. Şimdi kendi kararını ver: uygun kartı ve istersen enerjine uygun bir taktiği seç. Bu turu kazanırsan dört kartı toplarsın.": "Two cards stayed on the table after the draw. Make your own decision: choose a valid card and, if you wish, an affordable tactic. Win this round to collect four cards.",
+  "4 KART TOPLADIN!": "YOU COLLECTED 4 CARDS!",
+  "BOTLA EĞİTİME DEVAM": "CONTINUE BOT TUTORIAL",
+  "{base} + {chem} + {bonus} = {total}": "{base} + {chem} + {bonus} = {total}",
+  "Kaptan S": "Captain S",
+  "Kaptan T": "Captain T",
 };
