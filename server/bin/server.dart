@@ -176,15 +176,13 @@ Future<void> main(List<String> args) async {
   // 061: satın alma. Anahtarı olmayan mağaza için doğrulayıcı YOK (fail-closed);
   // test sağlayıcı yalnız DEPLOY_STAGE != production ve açıkça istenirse.
   final satinAlmaDogrulayicilari = PurchaseVerifiers([
-    if (!Env.monetizationTestProviders)
-      ?GooglePlayPurchaseVerifier.fromServiceAccountJson(Env.googlePlayServiceAccountJson, Env.googlePlayPackageName),
-    if (!Env.monetizationTestProviders)
-      ?AppStorePurchaseVerifier.fromEnv(
+    ?(Env.monetizationTestProviders ? null : GooglePlayPurchaseVerifier.fromServiceAccountJson(Env.googlePlayServiceAccountJson, Env.googlePlayPackageName)),
+    ?(Env.monetizationTestProviders ? null : AppStorePurchaseVerifier.fromEnv(
       bundleId: Env.appleBundleId,
       keyId: Env.appleIapKeyId,
       issuerId: Env.appleIapIssuerId,
       privateKey: Env.appleIapPrivateKey,
-    ),
+    )),
     if (Env.monetizationTestProviders) TestPurchaseVerifier(),
   ]);
   // 066: başarısız mağaza onaylarını yeniden dener, iadeleri mutabakatla yakalar
