@@ -22,7 +22,8 @@ RewardedAdController? _yeniDenetleyici() =>
 class V21AdRewardPill extends StatefulWidget {
   final double scale;
   final bool storeCard;
-  const V21AdRewardPill({super.key, this.scale = 1, this.storeCard = false});
+  final VoidCallback? onRewardGranted;
+  const V21AdRewardPill({super.key, this.scale = 1, this.storeCard = false, this.onRewardGranted});
 
   @override
   State<V21AdRewardPill> createState() => _V21AdRewardPillState();
@@ -141,7 +142,10 @@ class _V21AdRewardPillState extends State<V21AdRewardPill> {
         V21DialogAction('VAZGEÇ'.tr, tone: V21ButtonTone.purple, result: false),
       ],
     );
-    if (izle == true && context.mounted) await runRewardedAd(context, ads, AdPlacement.dailyReward);
+    if (izle == true && context.mounted) {
+      final result = await runRewardedAd(context, ads, AdPlacement.dailyReward);
+      if (mounted && result == AdLifecycleState.rewardGranted) widget.onRewardGranted?.call();
+    }
   }
 }
 
