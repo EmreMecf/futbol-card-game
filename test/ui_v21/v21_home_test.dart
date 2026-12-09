@@ -17,6 +17,8 @@ import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../goldens/sahte_sezon.dart';
+import '../monetization_test.dart' show FakeMonetizationApi, FakeProvider;
+import 'package:futbol_card/features/monetization/rewarded_ad_controller.dart';
 import '../goldens/sahte_veri.dart';
 import 'v21_compare.dart';
 import 'v21_test_support.dart';
@@ -107,6 +109,25 @@ void main() {
       for (final l in ['KARTLAR', 'KADRO', 'ARENA', 'MAĞAZA', 'SEZON']) {
         expect(find.text(l), findsOneWidget);
       }
+      await unmount(t);
+    });
+
+    testWidgets('reklam açık olsa da ana sayfada reklam teklifi yok', (t) async {
+      final api = FakeMonetizationApi();
+      getIt.registerFactory<RewardedAdController>(() => RewardedAdController(api, FakeProvider(), session: session));
+      await pumpHome(t, const Size(390, 844));
+      expect(find.byKey(const Key('reklam-odul-hapi')), findsNothing);
+      expect(api.sessionsCreated, 0);
+      await unmount(t);
+    });
+
+    testWidgets('ana sayfa oyun ve satın alınan elması toplar, anında günceller', (t) async {
+      await session.updateUser(session.user!.copyWith(gems: 0, paidGems: 2900));
+      await pumpHome(t, const Size(390, 844));
+      expect(find.text('2.900'), findsOneWidget);
+      await session.updateUser(session.user!.copyWith(gems: 10, paidGems: 2800));
+      await t.pump();
+      expect(find.text('2.810'), findsOneWidget);
       await unmount(t);
     });
 

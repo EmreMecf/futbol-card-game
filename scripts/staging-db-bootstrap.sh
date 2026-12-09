@@ -186,5 +186,27 @@ COMMIT;
 SQL
 fi
 
+# Explicit one-way wallet consolidation; only on the isolated staging DB.
+if [ "${STAGING_UNIFIED_GEMS:-false}" = "true" ]; then
+  if [ "${DEPLOY_STAGE:-}" != "staging" ]; then
+    echo "[STAGING WALLET] ABORT: requires staging" >&2
+    exit 1
+  fi
+  $PSQL <<'SQL'
+BEGIN;
+DO $wallet$
+BEGIN
+  IF current_database() <> 'futbol_card_staging'
+     OR NOT EXISTS (SELECT 1 FROM app_environment WHERE stage='staging')
+     OR EXISTS (SELECT 1 FROM purchase_transactions WHERE environment='production') THEN
+    RAISE EXCEPTION 'STAGING WALLET: isolated staging required';
+  END IF;
+  PERFORM enable_unified_gem_wallet();
+END
+$wallet$;
+COMMIT;
+SQL
+fi
+
 echo "[STAGING INIT] Schema ready: $count migrations verified. Starting Dart API."
 exec /app/futbol-card-server

@@ -92,7 +92,7 @@ class V21PlayerAvatar extends StatelessWidget {
               child: ClipOval(
                 child: ColoredBox(
                   color: background ?? _palette[seed.codeUnits.fold<int>(0, (a, b) => a + b) % _palette.length],
-                  child: asset == null ? initials : Image.asset(asset, fit: BoxFit.cover,
+                  child: asset == null ? initials : Image.asset(asset, key: Key('avatar-portrait-$slug'), fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => initials),
                 ),
               ),

@@ -222,8 +222,8 @@ void main() {
       getIt.registerFactory<RewardedAdController>(() => ctrl());
     });
 
-    Future<void> pump(WidgetTester t) async {
-      await t.pumpWidget(const MaterialApp(home: Scaffold(body: Center(child: V21AdRewardPill()))));
+    Future<void> pump(WidgetTester t, {bool storeCard = false}) async {
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: V21AdRewardPill(storeCard: storeCard)))));
       await t.pump();
       await t.pump();
     }
@@ -240,6 +240,22 @@ void main() {
       expect(find.text('REKLAM'), findsOneWidget);
       expect(find.text('+40'), findsOneWidget);
       expect(find.text('2/2'), findsOneWidget);
+    });
+
+    testWidgets('mağaza günlük ödül kartı aynı hakkı ve ödülü gösterir', (t) async {
+      await pump(t, storeCard: true);
+      expect(find.text('GÜNLÜK ÖDÜL'), findsOneWidget);
+      expect(find.byKey(const Key('reklam-odul-hapi')), findsOneWidget);
+      expect(find.text('+40'), findsOneWidget);
+      expect(find.text('2/2'), findsOneWidget);
+      expect(api.sessionsCreated, 0);
+    });
+
+    testWidgets('kapalı reklam mağazada boş kart bırakmaz', (t) async {
+      api.dailyEnabled = false;
+      await pump(t, storeCard: true);
+      expect(find.text('GÜNLÜK ÖDÜL'), findsNothing);
+      expect(find.byKey(const Key('reklam-odul-hapi')), findsNothing);
     });
 
     testWidgets('dokununca önce açık onay sorulur; vazgeçince reklam yok', (t) async {

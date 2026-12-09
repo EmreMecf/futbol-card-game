@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
 
-import '../monetization/v21_ad_widgets.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
@@ -88,6 +87,7 @@ class _HomeBodyState extends State<_HomeBody> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _maybeRead<AuthViewModel>(context)?.refreshProfile();
+      EquippedCosmetics.current?.refresh();
     });
   }
 
@@ -181,12 +181,10 @@ class _HomeContent extends StatelessWidget {
         SizedBox(height: 14 * k),
         Padding(
           padding: EdgeInsets.only(left: V21Metrics.leagueBadgeLeft * k, right: 12 * k),
-          child: Row(
+          child: const Row(
             children: [
-              const _League(),
-              const Spacer(),
-              // 060: günlük ödül merkezi (isteğe bağlı reklam; kapalıyken görünmez)
-              V21AdRewardPill(scale: k),
+              _League(),
+              Spacer(),
             ],
           ),
         ),
@@ -255,7 +253,7 @@ class _Header extends StatelessWidget {
       onProfileTap: () => context.push(AppRoutes.profile),
       trailing: [
         // 056: elmas — mağazadaki elmas bölümüne götürür
-        V21ResourcePill.gems(scale: k, gems: user?.gems, onTap: () => context.go(AppRoutes.store)),
+        V21ResourcePill.gems(scale: k, gems: user == null ? null : user.gems + user.paidGems, onTap: () => context.go(AppRoutes.store)),
         V21ResourcePill.coins(scale: k, coins: user?.coins, onTap: () => context.go(AppRoutes.store)),
       ],
     );

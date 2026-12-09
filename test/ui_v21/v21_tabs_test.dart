@@ -19,6 +19,8 @@ import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../goldens/sahte_sezon.dart';
+import '../monetization_test.dart' show FakeMonetizationApi, FakeProvider;
+import 'package:futbol_card/features/monetization/rewarded_ad_controller.dart';
 import '../goldens/sahte_veri.dart';
 import 'v21_compare.dart';
 import 'v21_test_support.dart';
@@ -206,6 +208,16 @@ void main() {
 
   // ------------------------------------------------------------------
   group('Mağaza', () {
+    testWidgets('günlük ödüllü reklam mağazada tek ve isteğe bağlı', (t) async {
+      final api = FakeMonetizationApi();
+      getIt.registerFactory<RewardedAdController>(() => RewardedAdController(api, FakeProvider(), session: session));
+      await pump(t, const V21StoreScreen(), const Size(390, 844));
+      expect(find.byKey(const Key('reklam-odul-hapi')), findsOneWidget);
+      expect(find.text('GÜNLÜK ÖDÜL'), findsOneWidget);
+      expect(api.sessionsCreated, 0);
+      await unmount(t);
+    });
+
     testWidgets('günün teklifi, paketler, eksik altın ve oranlar', (t) async {
       await pump(t, const V21StoreScreen(), const Size(390, 844));
       expect(t.takeException(), isNull);

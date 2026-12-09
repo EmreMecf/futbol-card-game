@@ -114,6 +114,12 @@ Router purchaseRoutes(Database db, PurchaseVerifiers verifiers) {
         // İş kuyrukta duruyor; PurchaseWorker yeniden dener
       }
     }
+    final wallet = await db.queryOne(
+      'select gems, paid_gems from users where id = @u::uuid', params: {'u': userId});
+    if (wallet != null) {
+      sonuc['wallet_gems'] = wallet['gems'];
+      sonuc['wallet_paid_gems'] = wallet['paid_gems'];
+    }
     return sonuc;
   }
 

@@ -12,6 +12,7 @@ import '../../../shared/widgets/error_snackbar.dart';
 import '../../../features/monetization/cosmetics/cosmetic_shop.dart';
 import '../monetization/v21_cosmetic_shop.dart';
 import '../monetization/v21_purchase_widgets.dart';
+import '../monetization/v21_ad_widgets.dart';
 import '../social/v21_social_screens.dart';
 import '../../ui_v21.dart';
 import '../home/v21_home_nav.dart';
@@ -187,7 +188,12 @@ class _BodyState extends State<_Body> {
       // 062: sekmeli mağaza (yalnız kozmetik mağaza açıkken)
       final kozmetik = _kozmetik!;
       content = [
-        _StoreTabs(current: _sekme, scale: k, onChanged: (t) => setState(() => _sekme = t)),
+        _StoreTabs(current: _sekme, scale: k, onChanged: (t) {
+          setState(() => _sekme = t);
+          if (t == _StoreTab.cosmetics) {
+            kozmetik.load();
+          }
+        }),
         SizedBox(height: 14 * k),
         ...switch (_sekme) {
           _StoreTab.packs => [
@@ -286,7 +292,11 @@ class _BodyState extends State<_Body> {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(12 * k, 0, 12 * k, 24 * k),
-              children: content,
+              children: [
+                V21AdRewardPill(key: const Key('magaza-gunluk-reklam'), scale: k, storeCard: true,
+                  onRewardGranted: () => _kozmetik?.load()),
+                ...content,
+              ],
             ),
           ),
         ),

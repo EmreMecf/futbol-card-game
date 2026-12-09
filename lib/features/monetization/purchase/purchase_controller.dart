@@ -221,9 +221,12 @@ class PurchaseController extends ChangeNotifier {
       // Elmas paketi ancak şimdi tüketilir (yeniden satın alınabilsin).
       await _store.complete(p, consume: _tuketilir(p, cevap));
       _islenen = null;
-      final elmas = (cevap['paid_gems'] as num?)?.toInt();
+      final elmas = (cevap['wallet_gems'] as num?)?.toInt();
+      final paid = ((cevap['wallet_paid_gems'] ?? cevap['paid_gems']) as num?)?.toInt();
       final u = _session?.user;
-      if (u != null && elmas != null) await _session!.updateUser(u.copyWith(paidGems: elmas));
+      if (u != null && (elmas != null || paid != null)) {
+        await _session!.updateUser(u.copyWith(gems: elmas ?? u.gems, paidGems: paid ?? u.paidGems));
+      }
       // Önce kataloğu yenile (sahiplik), sonra sonucu yaz: load() durumu
       // sıfırladığı için ters sırada başarı mesajı hemen kayboluyordu.
       await load();

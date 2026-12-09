@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/di/injection.dart';
+import '../../../core/auth/session_manager.dart';
 import '../domain/items_repository.dart';
 
 /// EKONOMİ V2 (FAZ 6) — oyuncunun GİYDİĞİ kozmetikler (yuva -> slug).
@@ -15,6 +16,7 @@ class EquippedCosmetics extends ChangeNotifier {
   EquippedCosmetics(this._repository);
 
   Map<String, String> _giyilen = const {};
+  int _revision = 0;
   Map<String, String> get equipped => _giyilen;
 
   /// Kayıtlı servis (yoksa null)
@@ -36,12 +38,17 @@ class EquippedCosmetics extends ChangeNotifier {
   String? get reveal => _giyilen['reveal'];
 
   Future<void> refresh() async {
+    final revision = ++_revision;
+    final session = getIt.isRegistered<SessionManager>() ? getIt<SessionManager>() : null;
+    final userId = session?.userId;
+    if (session != null && userId == null) return;
     final e = (await _repository.fetchInventory()).dataOrNull;
-    if (e == null) return;
+    if (e == null || revision != _revision || session?.userId != userId) return;
     apply(e.enabled ? e.equipped : const {});
   }
 
   void apply(Map<String, String> giyilen) {
+    _revision++;
     if (mapEquals(giyilen, _giyilen)) return;
     _giyilen = Map.unmodifiable(giyilen);
     notifyListeners();
