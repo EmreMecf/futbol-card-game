@@ -1046,9 +1046,9 @@ class _GemStoreBody extends StatelessWidget {
         ),
         SizedBox(height: 4 * k),
         Text(
-          (vm.status?.unifiedWallet == true
-              ? 'Elmaslarını kozmetik, altın ve sandıklarda kullan. Günlük altın dönüşümü ve sandık açma sınırı vardır.'
-              : 'Elmas sandıklardan çıkar. Sandığı beklemeden açmak ya da altın almak için kullan.').tr,
+          vm.status?.unifiedWallet == true
+              ? 'Elmaslarını kozmetik, altın ve sandıklarda kullan. Günlük altın dönüşümü ve sandık açma sınırı vardır.'.tr
+              : 'Elmas sandıklardan çıkar. Sandığı beklemeden açmak ya da altın almak için kullan.'.tr,
           style: V21Type.label(12 * k, weight: FontWeight.w600, color: V21Colors.textMuted, height: 1.35),
         ),
         SizedBox(height: 10 * k),
