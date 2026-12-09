@@ -771,6 +771,34 @@ class _RewardIcon extends StatelessWidget {
         );
       }
     }
+    if (reward.bonusStylePoints > 0) {
+      return SizedBox.square(
+        dimension: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            _baseIcon(),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF38247B),
+                  borderRadius: BorderRadius.circular(size * .15),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, size: size * .28, color: const Color(0xFFFFD84A)),
+                    Text('+${reward.bonusStylePoints}', style: V21Type.label(size * .23)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return _baseIcon();
   }
 
