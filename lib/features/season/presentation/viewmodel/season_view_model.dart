@@ -106,7 +106,12 @@ class SeasonViewModel extends BaseViewModel {
 /// "93 altın", "Gümüş sandık", "Altın joker parça ×3"
 String rewardLabel(SeasonReward r) {
   final base = _baseRewardLabel(r);
-  return r.bonusAvatar == null ? base : '$base + ${r.bonusAvatarName ?? r.bonusAvatar}';
+  final bonus = '{n} stil puanı'.trArgs({'n': r.bonusStylePoints});
+  return [
+    base,
+    if (r.bonusAvatar != null) r.bonusAvatarName ?? r.bonusAvatar!,
+    if (r.bonusStylePoints > 0) bonus,
+  ].join(' + ');
 }
 
 String _baseRewardLabel(SeasonReward r) {
