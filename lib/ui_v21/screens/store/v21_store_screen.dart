@@ -293,7 +293,8 @@ class _BodyState extends State<_Body> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(12 * k, 0, 12 * k, 24 * k),
               children: [
-                V21AdRewardPill(key: const Key('magaza-gunluk-reklam'), scale: k, storeCard: true),
+                V21AdRewardPill(key: const Key('magaza-gunluk-reklam'), scale: k, storeCard: true,
+                  onRewardGranted: () => _kozmetik?.load()),
                 ...content,
               ],
             ),
