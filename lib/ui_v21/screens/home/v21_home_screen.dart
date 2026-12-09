@@ -181,10 +181,10 @@ class _HomeContent extends StatelessWidget {
         SizedBox(height: 14 * k),
         Padding(
           padding: EdgeInsets.only(left: V21Metrics.leagueBadgeLeft * k, right: 12 * k),
-          child: Row(
+          child: const Row(
             children: [
-              const _League(),
-              const Spacer(),
+              _League(),
+              Spacer(),
             ],
           ),
         ),
