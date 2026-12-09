@@ -107,6 +107,7 @@ const Map<String, String> kEnStrings = {
   'ATLAYABİLİR ({suggestedCount})': 'UPGRADABLE ({suggestedCount})',
   'AVATAR DEĞİŞTİR': 'CHANGE AVATAR',
   'AVATAR SEÇ': 'SELECT AVATAR',
+  'Stil puanı reklam ve Sezon Yolu ödüllerinden kazanılır.': 'Style points are earned from ads and Season Pass rewards.',
   'Elmaslarını kozmetik, altın ve sandıklarda kullan. Günlük altın dönüşümü ve sandık açma sınırı vardır.': 'Use gems for cosmetics, coins and chests. Daily exchange and chest opening limits apply.',
   'Günlük elmas işlem sınırına ulaştın.': 'You have reached the daily gem transaction limit.',
   'SEÇİLİ': 'SELECTED',
