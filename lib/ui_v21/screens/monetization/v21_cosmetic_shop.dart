@@ -49,6 +49,9 @@ class V21CosmeticShopSection extends StatelessWidget {
             'Yalnız görünüm: kozmetikler maç gücü vermez.'.tr,
             style: V21Type.label(12 * k, weight: FontWeight.w600, color: V21Colors.textMuted),
           ),
+          SizedBox(height: 4 * k),
+          Text('Stil puanı reklam ve Sezon Yolu ödüllerinden kazanılır.'.tr,
+            style: V21Type.label(12 * k, color: V21Colors.textMuted)),
           SizedBox(height: 12 * k),
           // Uygulamada çizimi olmayan ürün listelenmez (satılamaz)
           if (c.loading)
