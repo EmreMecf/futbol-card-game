@@ -17,11 +17,12 @@ import '../../ui_v21.dart';
 RewardedAdController? _yeniDenetleyici() =>
     getIt.isRegistered<RewardedAdController>() ? getIt<RewardedAdController>() : null;
 
-/// GÜNLÜK ÖDÜL MERKEZİ: ana sayfada küçük "REKLAM İZLE · +40" hapı.
+/// GÜNLÜK ÖDÜL MERKEZİ: mağazada isteğe bağlı ödüllü reklam.
 /// Kalan hak (2/2) görünür; hak yoksa soluk ve açıklamalı.
 class V21AdRewardPill extends StatefulWidget {
   final double scale;
-  const V21AdRewardPill({super.key, this.scale = 1});
+  final bool storeCard;
+  const V21AdRewardPill({super.key, this.scale = 1, this.storeCard = false});
 
   @override
   State<V21AdRewardPill> createState() => _V21AdRewardPillState();
@@ -54,7 +55,7 @@ class _V21AdRewardPillState extends State<V21AdRewardPill> {
         if (e == null || e.featureOff) return const SizedBox.shrink();
         final k = widget.scale;
         final acik = e.eligible && !ads.busy;
-        return Semantics(
+        final pill = Semantics(
           button: true,
           label: 'Reklam izle, ödül {r}. Bugün kalan {n}'.trArgs({'r': e.reward.label, 'n': e.remainingToday}) +
               (acik ? '' : '. ${e.reasonText}'),
@@ -97,6 +98,23 @@ class _V21AdRewardPillState extends State<V21AdRewardPill> {
                   ],
                 ),
               ),
+            ),
+          ),
+        );
+        if (!widget.storeCard) return pill;
+        return Padding(
+          padding: EdgeInsets.only(bottom: 14 * k),
+          child: V21GamePanel(
+            scale: k,
+            radius: 16,
+            padding: EdgeInsets.all(12 * k),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('GÜNLÜK ÖDÜL'.tr, style: V21Type.title(19 * k)),
+                SizedBox(height: 8 * k),
+                Align(alignment: Alignment.centerLeft, child: pill),
+              ],
             ),
           ),
         );
