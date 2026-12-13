@@ -47,10 +47,11 @@ ortam, test sağlayıcı, tablolu ama geçmişsiz veritabanı. Docker imajı CI'
    - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `GOOGLE_RTDN_*`: gerçek Play satın alma
    - `APPLE_IAP_*`: gerçek App Store satın alma
 4. İlk yayın bitince günlükte şu satır görünmeli:
-   `[PROD MIGRATE] Hazir: 80 migration dogrulandi, 80 yeni uygulandi.`
+   `[PROD MIGRATE] Hazir: 79 migration dogrulandi, 79 yeni uygulandi.`
+   (14.12.2026 ilk kurulumda görüldü.)
 5. `futbol-card-api` → **Settings → Custom Domains** → `api.futbolcardarena.com`.
    Render'ın verdiği CNAME değerini Cloudflare → DNS'e ekle:
-   - Type `CNAME`, Name `api`, Target `futbol-card-api.onrender.com`
+   - Type `CNAME`, Name `api`, Target `futbol-card-api-lzq3.onrender.com`
      (Render'ın gösterdiği değer), **Proxy: DNS only (gri bulut)**.
    - Render "Verified" ve sertifika "Issued" olunca:
      `https://api.futbolcardarena.com/api/health` → 200.
@@ -65,14 +66,18 @@ yanlış olur) ve WebSocket bağlantıları ek zaman aşımına takılabilir.
 
 ## İstemci IP adresi ve giriş sınırı
 
-Render istemcinin gerçek adresini `X-Forwarded-For` başlığının **sonuna**
-ekler; baştaki değerleri istemci uydurabilir. Üretimde `TRUST_PROXY=true`,
-`TRUST_PROXY_HOPS=1`: sunucu sondaki değeri okur. Bu olmadan bütün oyuncular
-tek adresten geliyor görünür ve giriş sınırı (dakikada 20) herkese ortak
-işler.
+Render önünde iki vekil vardır (kendi Cloudflare katmanı + yük dengeleyici).
+İstemcinin gerçek adresi `X-Forwarded-For` başlığının **sondan ikinci** değeridir;
+baştaki değerleri istemci uydurabilir, en sondaki her istekte değişen bir
+Cloudflare adresidir. Üretimde `TRUST_PROXY=true`,
+`TRUST_PROXY_HOPS=2`. Yanlış değerde ya bütün oyuncular
+tek adresten görünür ve giriş sınırı (dakikada 20) herkese ortak işler, ya da
+her istek farklı adresten görünür ve sınır hiç işlemez.
 
-İlk yayından sonra doğrula: farklı iki ağdan (Wi-Fi ve mobil veri) art arda
-hatalı giriş dene; biri sınıra takılınca diğeri giriş yapabilmeli.
+14.12.2026 canlı doğrulama (`api.futbolcardarena.com`): HOPS=1 iken 22 hatalı
+girişte sınır hiç devreye girmedi; HOPS=2 ile 21. istekte 429 geldi ve sahte
+`X-Forwarded-For` başlıkları da 429 aldı. Ayrıca iki ağdan (Wi-Fi ve mobil veri)
+denenebilir: biri sınıra takılınca diğeri giriş yapabilmeli.
 
 ## Yedek ve geri dönüş
 

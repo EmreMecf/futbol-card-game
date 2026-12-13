@@ -112,11 +112,12 @@ services:
         generateValue: true
       - key: CORS_ORIGIN
         value: https://futbolcardarena.com,https://www.futbolcardarena.com,https://oyna.futbolcardarena.com
-      # Render istemci adresini X-Forwarded-For'un SONUNA ekler (1 vekil)
+      # Render onunde iki vekil var (Cloudflare + yuk dengeleyici): istemci
+      # adresi X-Forwarded-For sonundan 2. deger (14.12.2026 canlida dogrulandi)
       - key: TRUST_PROXY
         value: "true"
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "2"
       # Asagidakiler GIZLI ya da hesaba bagli: degerleri Render panelinden
       # girilir, depoya yazilmaz. Bos kalanlarin ozelligi kapali kalir.
       - key: GOOGLE_CLIENT_IDS

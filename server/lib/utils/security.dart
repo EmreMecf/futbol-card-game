@@ -78,7 +78,7 @@ class RateLimiter {
 ///
 /// Vekiller istemcinin gönderdiği başlığı silmez, SONUNA ekler. Bu yüzden
 /// soldaki değerler sahte olabilir; güvenilen [proxyHops] vekilin eklediği
-/// sağdan [proxyHops]. değer okunur (Render: 1).
+/// sağdan [proxyHops]. değer okunur (Render: 2; Cloudflare + yük dengeleyici).
 String clientIp(Request request, {bool trustProxy = false, int proxyHops = 1}) {
   if (trustProxy) {
     final ileri = request.headers['x-forwarded-for'];
