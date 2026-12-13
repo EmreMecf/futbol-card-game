@@ -62,6 +62,9 @@ class Env {
   /// acilirsa saldirgan basligi degistirip istek sinirini atlatabilir.
   static bool get trustProxy => str('TRUST_PROXY', 'false') == 'true';
 
+  /// X-Forwarded-For'u sona ekleyen güvenilen vekil sayısı (Render: 1)
+  static int get trustProxyHops => intVal('TRUST_PROXY_HOPS', 1);
+
   /// /auth uclarina IP basina dakikada izin verilen istek
   static int get authRateLimitPerMinute => intVal('AUTH_RATE_LIMIT', 20);
 

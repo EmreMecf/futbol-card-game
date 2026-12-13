@@ -137,13 +137,13 @@ Future<void> main(List<String> args) async {
   api.post(
     '/auth/delete-account',
     Pipeline()
-        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy))
+        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler((Request r) async => hesapSilme.deleteWithPassword(await readJsonBody(r))),
   );
   api.mount(
     '/auth',
     Pipeline()
-        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy))
+        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler(authRoutes(db, jwt).call),
   );
 
@@ -152,7 +152,7 @@ Future<void> main(List<String> args) async {
   api.mount(
     '/me/account',
     korumali
-        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy))
+        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler(hesapSilme.routes().call),
   );
 
@@ -170,7 +170,7 @@ Future<void> main(List<String> args) async {
   api.mount(
     '/ads',
     Pipeline()
-        .addMiddleware(rateLimit(ssvSiniri, trustProxy: Env.trustProxy))
+        .addMiddleware(rateLimit(ssvSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler(adSsvRoutes(db, AdSsvVerifier(ssvAnahtarlari)).call),
   );
   // 061: satın alma. Anahtarı olmayan mağaza için doğrulayıcı YOK (fail-closed);
@@ -191,7 +191,7 @@ Future<void> main(List<String> args) async {
   api.mount(
     '/webhooks',
     Pipeline()
-        .addMiddleware(rateLimit(ssvSiniri, trustProxy: Env.trustProxy))
+        .addMiddleware(rateLimit(ssvSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler(purchaseWebhookRoutes(
           db,
           satinAlmaDogrulayicilari,
@@ -207,18 +207,18 @@ Future<void> main(List<String> args) async {
   final yonetici = AdminAuth(db.scalar,
       key: parseAdminKey(Env.adminSecretKey),
       secureCookie: Env.deployStage != 'local',
-      trustProxy: Env.trustProxy);
+      trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops);
   final girisSiniri = RateLimiter(maxRequests: 10, window: const Duration(minutes: 1));
   api.mount(
     '/admin/auth',
     const Pipeline()
-        .addMiddleware(rateLimit(girisSiniri, trustProxy: Env.trustProxy))
+        .addMiddleware(rateLimit(girisSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler(yonetici.routes().call),
   );
   api.mount(
     '/admin/monetization',
     const Pipeline()
-        .addMiddleware(rateLimit(yonetimSiniri, trustProxy: Env.trustProxy))
+        .addMiddleware(rateLimit(yonetimSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addMiddleware(yonetici.requireAdmin())
         .addMiddleware(requireRecentReauth())
         .addHandler(monetizationAdminRoutes(db.scalar).call),

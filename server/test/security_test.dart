@@ -71,9 +71,21 @@ void main() {
     test('X-Forwarded-For SADECE güvenilen vekilde okunur', () {
       final r = Request('GET', Uri.parse('http://localhost/x'),
           headers: {'x-forwarded-for': '1.2.3.4, 10.0.0.1'});
-      expect(clientIp(r, trustProxy: true), '1.2.3.4');
+      // İki vekil zinciri: istemci 1.2.3.4, iç vekil 10.0.0.1
+      expect(clientIp(r, trustProxy: true, proxyHops: 2), '1.2.3.4');
       expect(clientIp(r), isNot('1.2.3.4'),
           reason: 'Aksi halde saldırgan başlığı değiştirip sınırı aşar');
+    });
+
+    test('X-Forwarded-For: istemcinin yazdığı sahte değer atlanır', () {
+      // Saldırgan "9.9.9.9" gönderir; Render gerçek adresi (5.6.7.8) sona ekler
+      final r = Request('GET', Uri.parse('http://localhost/x'),
+          headers: {'x-forwarded-for': '9.9.9.9, 5.6.7.8'});
+      expect(clientIp(r, trustProxy: true), '5.6.7.8');
+      final tek = Request('GET', Uri.parse('http://localhost/x'),
+          headers: {'x-forwarded-for': '5.6.7.8'});
+      expect(clientIp(tek, trustProxy: true), '5.6.7.8');
+      expect(clientIp(tek, trustProxy: true, proxyHops: 3), '5.6.7.8');
     });
   });
 

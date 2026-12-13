@@ -1,5 +1,6 @@
-# Staging only. This Blueprint has no production resources.
-# Approval of its Render plan is required before any resource is created.
+# Staging (ucretsiz) + URETIM (ucretli: web starter 7 $ + Postgres basic-256mb 6 $).
+# Uretim kaynaklari Blueprint "Manual Sync" ile olusur; bu adim ucretlidir ve
+# hesap sahibinin onayiyla yapilir. Ayrinti: docs/URETIM_SUNUCUSU_KURULUMU.md
 previews:
   generation: off
 
@@ -9,6 +10,15 @@ databases:
     user: futbol_staging
     region: frankfurt
     plan: free
+    postgresMajorVersion: "17"
+    ipAllowList: []
+
+  - name: futbol-card-prod-db
+    databaseName: futbol_card
+    user: futbol_prod
+    region: frankfurt
+    plan: basic-256mb
+    diskSizeGB: 5
     postgresMajorVersion: "17"
     ipAllowList: []
 
@@ -56,3 +66,74 @@ services:
         value: https://staging.invalid
       - key: TRUST_PROXY
         value: "false"
+
+  # ------------------------------------------------------------------
+  # URETIM API (gercek oyuncular). Otomatik yayin kapali.
+  # ------------------------------------------------------------------
+  - type: web
+    name: futbol-card-api
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    branch: main
+    autoDeployTrigger: off
+    numInstances: 1
+    dockerfilePath: ./Dockerfile.production
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEPLOY_STAGE
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DB_HOST
+        fromDatabase:
+          name: futbol-card-prod-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: futbol-card-prod-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: futbol-card-prod-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: futbol-card-prod-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: futbol-card-prod-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://futbolcardarena.com,https://www.futbolcardarena.com,https://oyna.futbolcardarena.com
+      # Render istemci adresini X-Forwarded-For'un SONUNA ekler (1 vekil)
+      - key: TRUST_PROXY
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      # Asagidakiler GIZLI ya da hesaba bagli: degerleri Render panelinden
+      # girilir, depoya yazilmaz. Bos kalanlarin ozelligi kapali kalir.
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+      - key: APPLE_CLIENT_IDS
+        sync: false
+      - key: ADMIN_SECRET_KEY
+        sync: false
+      - key: GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_RTDN_AUDIENCE
+        sync: false
+      - key: GOOGLE_RTDN_SERVICE_ACCOUNT
+        sync: false
+      - key: APPLE_IAP_KEY_ID
+        sync: false
+      - key: APPLE_IAP_ISSUER_ID
+        sync: false
+      - key: APPLE_IAP_PRIVATE_KEY
+        sync: false

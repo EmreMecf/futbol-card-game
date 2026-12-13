@@ -458,3 +458,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Docker staging image
         run: docker build --pull -f Dockerfile.staging -t futbol-card-staging:ci .
+      - name: Docker production image
+        run: |
+          docker build --pull -f Dockerfile.production -t futbol-card-production:ci .
+          # Staging betikleri uretim imajina girmemeli
+          if docker run --rm --entrypoint /bin/sh futbol-card-production:ci -c 'ls /app' | grep -q staging; then
+            echo "::error::Uretim imajinda staging dosyasi var"; exit 1
+          fi
+          # Uretim betigi yanlis ortamda calismayi reddetmeli
+          if docker run --rm -e DEPLOY_STAGE=staging futbol-card-production:ci; then
+            echo "::error::Uretim imaji staging ortaminda acildi"; exit 1
+          fi

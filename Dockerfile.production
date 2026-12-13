@@ -1,0 +1,30 @@
+# Futbol Card Arena — URETIM Dart API. Build context MUST be repository root.
+# Staging'den farki: staging betikleri ve ayarlari imaja GIRMEZ; acilista
+# scripts/production-db-migrate.sh migration'lari uygular ve veritabanini
+# 'production' olarak damgalar.
+FROM dart:3.14 AS builder
+WORKDIR /work
+COPY packages/shared_models/ /work/packages/shared_models/
+COPY server/ /work/server/
+WORKDIR /work/packages/shared_models
+RUN dart pub get && dart run build_runner build --delete-conflicting-outputs
+WORKDIR /work/server
+RUN dart pub get && dart compile exe bin/server.dart -o /work/futbol-card-server
+
+FROM dart:3.14 AS runtime
+WORKDIR /app
+USER root
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-client ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=builder --chown=65532:65532 /work/futbol-card-server /app/futbol-card-server
+COPY --chown=65532:65532 database/migrations/ /app/migrations/
+# 074: yonetim panelindeki kozmetik onizlemeleri
+COPY --chown=65532:65532 assets/v21/emotes/ /app/assets/emotes/
+COPY --chown=65532:65532 assets/v21/items/ /app/assets/items/
+ENV ADMIN_ASSET_DIR=/app/assets
+COPY --chown=65532:65532 scripts/production-db-migrate.sh /app/production-db-migrate.sh
+USER 65532:65532
+ENV ENVIRONMENT=production
+ENV DEPLOY_STAGE=production
+ENV HOST=0.0.0.0
+EXPOSE 10000
+ENTRYPOINT ["/bin/sh", "/app/production-db-migrate.sh"]

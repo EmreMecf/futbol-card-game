@@ -34,12 +34,14 @@ class AdminAuth {
   /// Üretimde çerez yalnız HTTPS üzerinden gider
   final bool secureCookie;
   final bool trustProxy;
+  final int proxyHops;
 
   AdminAuth(this.sql,
       {required this.key,
       DateTime Function()? now,
       this.secureCookie = true,
-      this.trustProxy = false})
+      this.trustProxy = false,
+      this.proxyHops = 1})
       : now = now ?? DateTime.now;
 
   Uint8List _anahtar() =>
@@ -79,7 +81,7 @@ class AdminAuth {
       final login = (g['login'] ?? '').toString().trim().toLowerCase();
       final sifre = (g['password'] ?? '').toString();
       final kod = (g['code'] ?? '').toString().trim();
-      final ip = clientIp(request, trustProxy: trustProxy);
+      final ip = clientIp(request, trustProxy: trustProxy, proxyHops: proxyHops);
       if (login.isEmpty || login.length > 60 || sifre.isEmpty || sifre.length > 200) throw _gecersiz;
       final ham = await sql('select admin_auth_lookup(@l)', params: {'l': login});
       final h = ham == null ? null : RowMappers.asMap(ham);
@@ -127,7 +129,7 @@ class AdminAuth {
           after: (s['totp_last_step'] as num).toInt());
       if (adim == null) {
         await sql('select admin_auth_fail(@l, @ip)',
-            params: {'l': '${s['login']}', 'ip': clientIp(r, trustProxy: trustProxy)});
+            params: {'l': '${s['login']}', 'ip': clientIp(r, trustProxy: trustProxy, proxyHops: proxyHops)});
         throw const ApiException('Kod gecersiz.', status: 401, code: 'admin_code_invalid');
       }
       return withRuleCodes(() async {

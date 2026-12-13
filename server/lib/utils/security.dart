@@ -75,10 +75,20 @@ class RateLimiter {
 ///
 /// X-Forwarded-For'a SADECE [trustProxy] açıksa güvenilir: aksi halde
 /// saldırgan başlığı her istekte değiştirip sınırı aşabilirdi.
-String clientIp(Request request, {bool trustProxy = false}) {
+///
+/// Vekiller istemcinin gönderdiği başlığı silmez, SONUNA ekler. Bu yüzden
+/// soldaki değerler sahte olabilir; güvenilen [proxyHops] vekilin eklediği
+/// sağdan [proxyHops]. değer okunur (Render: 1).
+String clientIp(Request request, {bool trustProxy = false, int proxyHops = 1}) {
   if (trustProxy) {
     final ileri = request.headers['x-forwarded-for'];
-    if (ileri != null && ileri.isNotEmpty) return ileri.split(',').first.trim();
+    if (ileri != null && ileri.isNotEmpty) {
+      final parcalar = [for (final p in ileri.split(',')) if (p.trim().isNotEmpty) p.trim()];
+      if (parcalar.isNotEmpty) {
+        final sira = (parcalar.length - (proxyHops < 1 ? 1 : proxyHops)).clamp(0, parcalar.length - 1);
+        return parcalar[sira];
+      }
+    }
   }
   final bilgi = request.context['shelf.io.connection_info'];
   if (bilgi is HttpConnectionInfo) return bilgi.remoteAddress.address;
@@ -86,10 +96,10 @@ String clientIp(Request request, {bool trustProxy = false}) {
 }
 
 /// Uç nokta başına IP sınırı uygular. Aşılırsa 429 döner.
-Middleware rateLimit(RateLimiter limiter, {bool trustProxy = false}) {
+Middleware rateLimit(RateLimiter limiter, {bool trustProxy = false, int proxyHops = 1}) {
   return (Handler inner) {
     return (Request request) async {
-      final anahtar = '${clientIp(request, trustProxy: trustProxy)}'
+      final anahtar = '${clientIp(request, trustProxy: trustProxy, proxyHops: proxyHops)}'
           '|${request.method}|${request.url.path}';
       final bekle = limiter.hit(anahtar);
       if (bekle != null) {
