@@ -31,7 +31,10 @@ Satın alma ve iade kayıtları ile maç geçmişi yasal ve güvenlik nedenleriy
 <button type="submit">Hesabımı kalıcı olarak sil</button>
 <p id="result" role="status" aria-live="polite"></p>
 </form>
-<p>Google ya da Apple ile giriş yapıyorsan: uygulamada Ayarlar → Hesap → Hesabı sil.</p>
+<p>Google ya da Apple ile giriş yapıyorsan: uygulamada Ayarlar → Hesap → Hesabımı sil.</p>
+<p>Uygulamaya erişemiyorsan hesabının e-postasından
+<a href="mailto:destek@futbolcardarena.com" style="color:#ffd25a">destek@futbolcardarena.com</a> adresine yaz.
+Ayrıntılar: <a href="https://futbolcardarena.com/hesap-silme" style="color:#ffd25a">futbolcardarena.com/hesap-silme</a></p>
 </main>
 <script src="/account-delete.js" defer></script>
 </body>

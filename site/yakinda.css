@@ -1,0 +1,87 @@
+/* Ana sayfa: "çok yakında" vitrini */
+body.yakinda {
+  background:
+    radial-gradient(60rem 30rem at 50% -6rem, #6a2fd6 0, transparent 70%),
+    radial-gradient(40rem 24rem at 50% 115%, #0f6b3a 0, transparent 70%),
+    #160b3a;
+  min-height: 100vh;
+}
+.yakinda main { max-width: 64rem; padding-top: 1.2rem; }
+
+.sahne { position: relative; display: grid; justify-items: center; text-align: center; }
+.isiklar {
+  position: absolute; inset: -2rem 0 auto; height: 22rem; pointer-events: none;
+  background:
+    conic-gradient(from 200deg at 12% 0, transparent 0 8deg, #ffffff14 10deg, transparent 16deg),
+    conic-gradient(from 140deg at 88% 0, transparent 0 8deg, #ffffff14 10deg, transparent 16deg);
+  animation: tara 7s ease-in-out infinite alternate;
+}
+@keyframes tara { from { opacity: .55; } to { opacity: 1; } }
+
+.logo {
+  position: relative; z-index: 2; width: clamp(9rem, 26vw, 13rem); height: auto;
+  filter: drop-shadow(0 .6rem 1.2rem #0009);
+  margin-bottom: -2.2rem;
+}
+.kahraman {
+  position: relative; width: min(100%, 52rem); aspect-ratio: 870 / 425;
+  border-radius: 1.6rem; overflow: hidden;
+  box-shadow: 0 1.5rem 3rem #0008, inset 0 0 0 2px #ffffff22;
+}
+.kahraman img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kahraman::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 55%;
+  background: linear-gradient(transparent, #160b3aee);
+}
+
+.levha {
+  position: relative; z-index: 2; margin-top: -5.5rem; width: min(100% - 1rem, 40rem);
+  background: linear-gradient(180deg, #2b1470f2, #1d0d52f2);
+  border: 2px solid #ffd25a55; border-radius: 1.4rem; padding: 1.4rem 1.4rem 1.6rem;
+  box-shadow: 0 1rem 2.5rem #0009;
+}
+.rozet {
+  display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 .6rem;
+  padding: .3rem .8rem; border-radius: 99rem; background: #3ad07a22; color: #7cf0ad;
+  font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase;
+}
+.nokta { width: .55rem; height: .55rem; border-radius: 50%; background: #3ad07a; animation: nabiz 1.6s infinite; }
+@keyframes nabiz { 0% { box-shadow: 0 0 0 0 #3ad07a99; } 100% { box-shadow: 0 0 0 .7rem #3ad07a00; } }
+.levha h1 {
+  margin: 0; font-size: clamp(2rem, 6.5vw, 3.4rem); line-height: 1.05; font-weight: 900;
+  color: #ffd25a; text-shadow: 0 .2rem 0 #8a4b00, 0 .5rem 1.2rem #0008; letter-spacing: -.01em;
+}
+.alt { color: #d9d0ff; font-size: 1.08rem; margin: .8rem auto 1.2rem; max-width: 32rem; }
+.alt strong { color: #fff; }
+
+.magazalar { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; padding: 0; margin: 0; }
+.magazalar li {
+  display: flex; align-items: center; gap: .6rem; padding: .55rem 1.1rem .55rem .8rem;
+  border-radius: .8rem; background: #0b0620; border: 1px solid #ffffff33; text-align: left;
+  color: #fff; font-weight: 800; font-size: 1.05rem; line-height: 1.1; opacity: .9;
+}
+.magazalar small { display: block; font-size: .68rem; font-weight: 600; color: #c3b8ea; letter-spacing: .06em; text-transform: uppercase; }
+.ikon { font-size: 1.3rem; width: 1.4rem; text-align: center; }
+
+.ozellikler {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .9rem;
+  margin: 2.4rem 0 1.6rem;
+}
+.ozellikler div {
+  background: #ffffff0d; border: 1px solid #ffffff1f; border-radius: 1rem; padding: 1rem 1.1rem;
+}
+.ozellikler b { font-size: 1.5rem; }
+.ozellikler h2 { margin: .3rem 0 .2rem; font-size: 1.05rem; color: #ffd25a; }
+.ozellikler p { margin: 0; color: #c3b8ea; font-size: .95rem; }
+
+.iletisim { text-align: center; color: #c3b8ea; }
+
+@media (max-width: 36rem) {
+  .logo { margin-bottom: -1.4rem; }
+  .kahraman { border-radius: 1rem; aspect-ratio: 4 / 3; }
+  .kahraman img { object-position: 30% 0; }
+  .levha { margin-top: -3rem; padding: 1.1rem 1rem 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .isiklar, .nokta { animation: none; }
+}
