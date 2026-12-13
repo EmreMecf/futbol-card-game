@@ -1,0 +1,7 @@
+// Web oyunu Pages projesi. Bu dosya, wrangler'ın kök dizindeki site
+// Worker ayarını (../../wrangler.jsonc) almasını önler.
+{
+  "name": "futbol-card-oyna",
+  "pages_build_output_dir": "../../build/web",
+  "compatibility_date": "2026-12-01"
+}

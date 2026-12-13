@@ -5,6 +5,8 @@
 # Flutter web derlemesini URETIM sunucusuna (api.futbolcardarena.com)
 # bagli kurar ve Cloudflare Pages projesine yukler.
 #
+# pages.dev adresleri cloudflare/oyna/functions/_middleware.js ile
+# oyna.futbolcardarena.com adresine yonlendirilir.
 # Herkese acik DEGIL: oyna.futbolcardarena.com ve
 # futbol-card-oyna.pages.dev Cloudflare Access ile yalniz izinli
 # e-postalara aciktir (belge: docs/WEB_SITESI.md). Access kurulmadan
@@ -82,5 +84,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          cd cloudflare/oyna
           npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=main 2>/dev/null || true
-          npx --yes wrangler@4 pages deploy build/web --project-name="$PAGES_PROJECT" --branch=main --commit-dirty=true
+          npx --yes wrangler@4 pages deploy ../../build/web --project-name="$PAGES_PROJECT" --branch=main --commit-dirty=true

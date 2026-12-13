@@ -46,6 +46,9 @@ Web'de satın alma ve reklam yoktur; Google/Apple girişi kimlik verilmediği i�
 görünmez, e-posta ve şifreyle girilir. Üretim sunucusunun `CORS_ORIGIN`
 listesinde `https://oyna.futbolcardarena.com` zaten var.
 
+`futbol-card-oyna.pages.dev` Access dışında kalır; `cloudflare/oyna/functions/_middleware.js`
+bu adresi `oyna.futbolcardarena.com` adresine yönlendirir.
+
 Herkese açmak için Access uygulamasını silmek yeterli; vitrine "Tarayıcıda oyna"
 bağlantısı ayrıca eklenir.
 
