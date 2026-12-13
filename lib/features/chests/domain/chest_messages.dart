@@ -17,6 +17,7 @@ String chestErrorMessage(AppException e) => switch (e.technicalDetail) {
       'squad_complete' => 'Kadron zaten kurulabiliyor.'.tr,
       'emergency_cooldown' => 'Acil kadro 24 saatte bir alınabilir.'.tr,
       'not_enough_gems' => 'Yeterli elmas yok.'.tr,
+      'paid_gems_cosmetic_only' => 'Satın alınan elmas yalnız kozmetikte kullanılır.'.tr,
       'gem_cost_changed' => 'Elmas bedeli değişti, tekrar dene.'.tr,
       'chest_not_gem_openable' => 'Bu sandık elmasla açılamaz.'.tr,
       'idempotency_in_progress' => 'İstek hâlâ işleniyor, birazdan tekrar dene.'.tr,

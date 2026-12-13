@@ -32,6 +32,7 @@ class FakeSocialApi extends SocialApi {
   final statuses = <String, FriendStatus>{'u2': FriendStatus.none, 'u3': FriendStatus.incoming};
   final calls = <String>[];
   int bakiye = 40;
+  int kozmetikElmas = 0;
   int coins = 1000;
   String? failCode;
 
@@ -93,7 +94,7 @@ class FakeSocialApi extends SocialApi {
   });
 
   @override
-  Future<GemStatus> gems() async => GemStatus(gems: bakiye, exchange: const [
+  Future<GemStatus> gems() async => GemStatus(gems: bakiye, cosmeticOnlyGems: kozmetikElmas, exchange: const [
     GemOffer(slug: 'gold_small', gems: 10, coins: 250),
     GemOffer(slug: 'gold_medium', gems: 50, coins: 1400),
   ]);
@@ -301,6 +302,25 @@ void main() {
       await settle(t);
       expect(api.calls.where((c) => c.startsWith('exchange:gold_medium')), isEmpty);
       expect(find.text('Yeterli elmas yok (50 gerekli).'), findsOneWidget);
+    });
+
+    testWidgets('mağaza: satın alınan elmas altın takasında kullanılmaz', (t) async {
+      api.kozmetikElmas = 35;
+      final altin = session.user!.coins;
+      await pump(t, const SingleChildScrollView(child: V21GemStoreSection()));
+      expect(find.text('40'), findsWidgets);
+      await t.tap(find.byKey(const Key('elmas-gold_small')));
+      await settle(t);
+      expect(api.calls.where((c) => c.startsWith('exchange:')), isEmpty);
+      expect(find.text('Satın alınan elmas yalnız kozmetikte kullanılır (5 kullanılabilir).'), findsOneWidget);
+      expect(session.user!.coins, altin);
+    });
+
+    test('elmas durumu: kozmetik kısmı harcanabilir miktardan düşülür', () {
+      final d = GemStatus.fromJson({'gems': 120, 'cosmetic_only_gems': 100});
+      expect(d.cosmeticOnlyGems, 100);
+      expect(d.spendableGems, 20);
+      expect(GemStatus.fromJson({'gems': 30}).spendableGems, 30);
     });
 
     test('sandık: elmas bedeli hesaplanır, elmasla açılır, bakiye güncellenir', () async {

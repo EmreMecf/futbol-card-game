@@ -78,6 +78,26 @@ okunamazsa **kapalı**.
   eklenir; önce ücretsizden değil **ücretliden** düşmez, oyuncu seçimi
   gerekmez: kozmetik iki bakiyeden de alınabilir (önce ücretsiz).
 
+### Tek cüzdan (079) ve kozmetik sınırı (081)
+
+079 `enable_unified_gem_wallet()` ile iki bakiyeyi oyuncuya tek sayı olarak
+gösterir (`paid_gems` → `gems`). Kural değişmez: **satın alınan elmas yalnız
+kozmetikte harcanır.** 081 bunu tek cüzdanda korur:
+
+* `users.cosmetic_only_gems`: `gems` içindeki satın alma kaynaklı kısım
+  (`0 ≤ cosmetic_only_gems ≤ gems`). Satın alma, iade geri alma ve ücretli
+  sezon ödülü bu kısma eklenir.
+* Kozmetik alımı ve iade önce bu kısımdan düşer.
+* Altın takası, sandık açma ve diğer harcamalar yalnız kalan kısımdan
+  (`gem_status.spendable_gems`) yapılır; yetmezse
+  `paid_gems_cosmetic_only` hatası döner, bakiye ve defter değişmez.
+* 081, tek cüzdan önceden açılmış bir veritabanında kısmı defterden yeniden
+  kurar (`_rebuild_cosmetic_only_gems()`); bakiye ve defter değişmez.
+  081'den önce satın alınan elmasla yapılmış altın/sandık harcaması geri
+  alınmaz.
+* İstemci altın takası düğmesini `spendable_gems`'e göre açar; sandık
+  ekranı sunucu hatasını Türkçe mesajla gösterir.
+
 ## Ortamlar
 
 | Ortam | `ENVIRONMENT` | `DEPLOY_STAGE` | Reklam birimi | SSV | Satın alma |

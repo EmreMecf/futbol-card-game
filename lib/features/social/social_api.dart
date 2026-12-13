@@ -307,17 +307,24 @@ class GemStatus {
   final int gems;
   final int? paidGems;
   final bool unifiedWallet;
+
+  /// 081: [gems] içindeki satın alma kaynaklı kısım; yalnız kozmetikte harcanır
+  final int cosmeticOnlyGems;
   final List<GemOffer> exchange;
 
   /// Yuvadaki sandık kimliği → hemen açma bedeli
   final Map<String, int> openCosts;
   final int openSecondsPerGem;
-  const GemStatus({required this.gems, this.paidGems, this.unifiedWallet = false, this.exchange = const [], this.openCosts = const {}, this.openSecondsPerGem = 600});
+  const GemStatus({required this.gems, this.paidGems, this.unifiedWallet = false, this.cosmeticOnlyGems = 0, this.exchange = const [], this.openCosts = const {}, this.openSecondsPerGem = 600});
+
+  /// Altın takası ve sandık açmada kullanılabilir elmas
+  int get spendableGems => (gems - cosmeticOnlyGems).clamp(0, gems < 0 ? 0 : gems);
 
   factory GemStatus.fromJson(Map<String, dynamic> j) => GemStatus(
     gems: _i(j['gems']),
     paidGems: j['paid_gems'] == null ? null : _i(j['paid_gems']),
     unifiedWallet: j['unified_wallet'] == true,
+    cosmeticOnlyGems: _i(j['cosmetic_only_gems']),
     exchange: [for (final o in j['exchange'] as List? ?? const []) GemOffer.fromJson(Map<String, dynamic>.from(o as Map))],
     openCosts: {
       for (final e in (j['open_costs'] is Map ? (j['open_costs'] as Map).entries : const <MapEntry>[]))

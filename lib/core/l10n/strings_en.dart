@@ -896,6 +896,9 @@ const Map<String, String> kEnStrings = {
   'Yeterli elmas yok ({bedel} gerekli, sende {gems}).': 'Not enough gems ({bedel} needed, you have {gems}).',
   'Yeterli elmas yok ({gems} gerekli).': 'Not enough gems ({gems} needed).',
   'Yeterli elmas yok.': 'Not enough gems.',
+  'Satın alınan elmas yalnız kozmetikte kullanılır.': 'Purchased gems can only be spent on cosmetics.',
+  'Satın alınan elmas yalnız kozmetikte kullanılır ({gems} kullanılabilir).':
+      'Purchased gems can only be spent on cosmetics ({gems} available).',
   'Yeterli gelişim kopyası yok.': 'Not enough upgrade copies.',
   'Yeterli item yok.': 'Not enough items.',
   'Yeterli joker parça yok.': 'Not enough joker shards.',

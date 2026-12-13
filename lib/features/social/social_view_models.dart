@@ -20,6 +20,7 @@ String socialErrorText(AppException e) => switch (e.technicalDetail) {
   'match_not_found' => 'Maç bulunamadı.'.tr,
   'match_not_finished' => 'Rakibin kadrosu maç bitince görünür.'.tr,
   'not_enough_gems' => 'Yeterli elmas yok.'.tr,
+  'paid_gems_cosmetic_only' => 'Satın alınan elmas yalnız kozmetikte kullanılır.'.tr,
   'daily_limit' => 'Günlük elmas işlem sınırına ulaştın.'.tr,
   'offer_not_found' => 'Teklif bulunamadı.'.tr,
   'idempotency_in_progress' => 'İstek hâlâ işleniyor, birazdan tekrar dene.'.tr,
@@ -224,12 +225,20 @@ class GemStoreViewModel extends BaseViewModel {
     safeNotify();
   }
 
-  bool canBuy(GemOffer o) => gems >= o.gems;
+  /// 081: satın alınan elmas yalnız kozmetikte; takas kalanla yapılır
+  int get spendableGems {
+    final d = _durum;
+    return d == null ? gems : (gems - d.cosmeticOnlyGems).clamp(0, gems < 0 ? 0 : gems);
+  }
+
+  bool canBuy(GemOffer o) => spendableGems >= o.gems;
 
   Future<bool> buy(GemOffer o) async {
     if (_islenen != null) return false;
     if (!canBuy(o)) {
-      _hata = 'Yeterli elmas yok ({gems} gerekli).'.trArgs({'gems': o.gems});
+      _hata = gems >= o.gems
+          ? 'Satın alınan elmas yalnız kozmetikte kullanılır ({gems} kullanılabilir).'.trArgs({'gems': spendableGems})
+          : 'Yeterli elmas yok ({gems} gerekli).'.trArgs({'gems': o.gems});
       safeNotify();
       return false;
     }
@@ -257,6 +266,7 @@ class GemStoreViewModel extends BaseViewModel {
         gems: yeniElmas,
         paidGems: _durum!.paidGems,
         unifiedWallet: _durum!.unifiedWallet,
+        cosmeticOnlyGems: _durum!.cosmeticOnlyGems,
         exchange: _durum!.exchange,
         openCosts: _durum!.openCosts,
         openSecondsPerGem: _durum!.openSecondsPerGem,
