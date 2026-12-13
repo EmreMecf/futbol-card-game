@@ -9,16 +9,18 @@
 Yasal sayfalar (`/gizlilik`, `/privacy`, `/kosullar`, `/hesap-silme`, `/destek`)
 mağaza başvurusunda kullanılır; vitrin dönemi boyunca da açık kalmalıdır.
 
-## 1. Site (Cloudflare Pages, Git bağlantısı)
+## 1. Site (Cloudflare Worker, Git bağlantısı)
 
-Cloudflare → Workers & Pages → Create → Pages → Connect to Git →
+Cloudflare Worker `futbol-card-game` (Workers Builds, Git bağlantısı). Ayarlar
+depodaki `wrangler.jsonc` dosyasında: kaynak `site/`, olmayan adres → `404.html`.
+İlk kurulum: Workers & Pages → Create → Connect to Git →
 `futbol-card-game`:
 
-* Project name: `futbolcardarena`
+* Worker adı: `futbol-card-game` (`wrangler.jsonc` içindeki `name` ile aynı)
 * Production branch: `main`
-* Framework preset: None, Build command: boş, Build output directory: `site`
+* Build command: boş, Deploy command: `npx wrangler deploy`
 
-Yayından sonra proje → Custom domains → `futbolcardarena.com` ve
+Yayından sonra Worker → Domains → `futbolcardarena.com` ve
 `www.futbolcardarena.com`. Her `main` push'unda site kendiliğinden güncellenir.
 
 ## 2. Web oyunu (yalnız sen görürsün)

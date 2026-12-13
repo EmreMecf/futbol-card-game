@@ -1,0 +1,14 @@
+// futbolcardarena.com — Cloudflare Worker (yalnız statik dosyalar, kod yok).
+// Kaynak: site/ (belge: docs/WEB_SITESI.md). Ad, Cloudflare'deki Worker
+// adıyla aynı olmalı.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "futbol-card-game",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    // "/gizlilik" -> gizlilik.html; olmayan adres -> 404.html (404 koduyla)
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
