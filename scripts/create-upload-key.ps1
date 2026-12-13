@@ -26,7 +26,20 @@ if (Test-Path (Join-Path $kok 'android\key.properties')) {
 $keytool = $null
 if ($env:JAVA_HOME) { $aday = Join-Path $env:JAVA_HOME 'bin\keytool.exe'; if (Test-Path $aday) { $keytool = $aday } }
 if (-not $keytool) { $keytool = (Get-Command keytool -ErrorAction SilentlyContinue).Source }
+if (-not $keytool) {
+  # PATH'te yoksa kurulu Java'lar (en yeni surum secilir)
+  $keytool = @(
+    "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe"
+    "$env:ProgramFiles\Eclipse Adoptium\*\bin\keytool.exe"
+    "$env:ProgramFiles\Java\*\bin\keytool.exe"
+    "$env:ProgramFiles\JetBrains\*\jbr\bin\keytool.exe"
+    "${env:ProgramFiles(x86)}\JetBrains\*\jbr\bin\keytool.exe"
+  ) | ForEach-Object { Get-Item $_ -ErrorAction SilentlyContinue } |
+    Sort-Object { [version]('{0}.{1}' -f $_.VersionInfo.FileMajorPart, $_.VersionInfo.FileMinorPart) } -Descending |
+    Select-Object -First 1 -ExpandProperty FullName
+}
 if (-not $keytool) { Stop-Betik 'keytool bulunamadi. JDK 17 kur ve JAVA_HOME ayarla.' }
+Write-Host "keytool: $keytool"
 
 Write-Host 'keytool simdi parola soracak. Parolada yalniz ASCII karakter kullan (en az 12).'
 Write-Host 'PKCS12 anahtar deposunda anahtar parolasi, depo parolasiyla aynidir.'
