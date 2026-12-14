@@ -151,18 +151,21 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 16 * k),
+                  // Sağ sütun lig rozetinin hizasından başlar: başlıklı
+                  // sandık paneli (2×2 büyük yuva) ve altında günlük şerit
                   SizedBox(
                     width: 350 * k,
-                    child: Center(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            V21DailyStrip(scale: k, sidePadding: 0),
-                            if (showChests) ...[SizedBox(height: 12 * k), _ChestRow(vm: chests, scale: k)],
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (showChests) ...[
+                            _ChestPanel(vm: chests, scale: k),
+                            SizedBox(height: 12 * k),
                           ],
-                        ),
+                          V21DailyStrip(scale: k, sidePadding: 0),
+                        ],
                       ),
                     ),
                   ),
@@ -349,10 +352,59 @@ class _PlayButton extends StatelessWidget {
 // ====================================================================
 // Sandık yuvaları (sunucu saatine göre sayaç)
 // ====================================================================
+/// Geniş yerleşim: başlıklı panelde 2×2 büyük sandık yuvası
+class _ChestPanel extends StatelessWidget {
+  final ChestsViewModel vm;
+  final double scale;
+  const _ChestPanel({required this.vm, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return V21GamePanel(
+      scale: k,
+      padding: EdgeInsets.fromLTRB(12 * k, 12 * k, 12 * k, 14 * k),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.inventory_2_rounded, size: 20 * k, color: V21Colors.goldTop),
+              SizedBox(width: 8 * k),
+              Expanded(
+                child: Text('SANDIKLAR'.tr, style: V21Type.title(20 * k, shadows: V21Type.inkShadow(k * 0.6))),
+              ),
+              V21Tap(
+                onTap: () => context.push(AppRoutes.chests).then((_) => vm.refresh()),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4 * k, vertical: 4 * k),
+                  child: Text(
+                    '${'TÜMÜ'.tr} ›',
+                    style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6 * k),
+          _ChestRow(vm: vm, scale: k * 1.25, perRow: 2, side: 0),
+        ],
+      ),
+    );
+  }
+}
+
 class _ChestRow extends StatelessWidget {
   final ChestsViewModel vm;
   final double scale;
-  const _ChestRow({required this.vm, required this.scale});
+
+  /// Satır başına yuva (null: hepsi tek satırda)
+  final int? perRow;
+
+  /// Yan boşluk (null: telefon ölçüsü)
+  final double? side;
+  const _ChestRow({required this.vm, required this.scale, this.perRow, this.side});
 
   static Color accentFor(String type) => switch (type) {
     ChestTypes.legend => V21Colors.rarityLegend,
@@ -420,13 +472,24 @@ class _ChestRow extends StatelessWidget {
       );
     }
 
+    final n = perRow ?? count;
+    final gap = V21Metrics.chestSlotGap * k;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: V21Metrics.chestRowSide * k),
-      child: Row(
+      padding: EdgeInsets.symmetric(horizontal: side ?? V21Metrics.chestRowSide * k),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 1; i <= count; i++) ...[
-            if (i > 1) SizedBox(width: V21Metrics.chestSlotGap * k),
-            Expanded(child: slot(i)),
+          for (var start = 1; start <= count; start += n) ...[
+            if (start > 1) SizedBox(height: gap),
+            Row(
+              children: [
+                for (var i = start; i < start + n; i++) ...[
+                  if (i > start) SizedBox(width: gap),
+                  // Son satır eksikse boş yer tutucu, yuvalar aynı genişlikte kalır
+                  Expanded(child: i <= count ? slot(i) : const SizedBox.shrink()),
+                ],
+              ],
+            ),
           ],
         ],
       ),
