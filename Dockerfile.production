@@ -24,6 +24,7 @@ ENV ADMIN_ASSET_DIR=/app/assets
 COPY --chown=65532:65532 scripts/production-db-migrate.sh /app/production-db-migrate.sh
 COPY --chown=65532:65532 scripts/production-enable-game.sql /app/production-enable-game.sql
 COPY --chown=65532:65532 scripts/production-enable-shop.sql /app/production-enable-shop.sql
+COPY --chown=65532:65532 scripts/production-enable-iap.sql /app/production-enable-iap.sql
 USER 65532:65532
 ENV ENVIRONMENT=production
 ENV DEPLOY_STAGE=production
