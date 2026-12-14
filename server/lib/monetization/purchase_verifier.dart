@@ -324,6 +324,10 @@ class AppStorePurchaseVerifier extends PurchaseVerifier {
 
   /// İşlemi Apple'dan çek (önce üretim, bulunamazsa sandbox). Veri Apple'ın
   /// kendi API'sinden kimlik doğrulamalı TLS ile geldiği için güvenilir.
+  ///
+  /// Uygulama App Store'da henüz yayında değilken Apple üretim ucunda 401
+  /// döndürür; o durumda da sandbox denenir. Anahtar gerçekten hatalıysa
+  /// sandbox da 401 verir ve istek store_unavailable ile biter.
   Future<(Map<String, dynamic>, String)> _transaction(String id) async {
     for (final (host, env) in [(_prod, 'production'), (_sandbox, 'sandbox')]) {
       final (code, body) = await http(
@@ -332,7 +336,8 @@ class AppStorePurchaseVerifier extends PurchaseVerifier {
         final jws = (jsonDecode(body) as Map<String, dynamic>)['signedTransactionInfo'] as String;
         return (decodeJwsPayload(jws), env);
       }
-      if (code != 404) throw const PurchaseVerificationException('store_unavailable', retryable: true);
+      if (code == 404 || (code == 401 && host == _prod)) continue;
+      throw const PurchaseVerificationException('store_unavailable', retryable: true);
     }
     throw const PurchaseVerificationException('invalid_receipt');
   }

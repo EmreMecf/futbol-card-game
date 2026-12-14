@@ -152,6 +152,20 @@ void main() {
           throwsA(isA<PurchaseVerificationException>().having((e) => e.code, 'code', 'invalid_receipt')));
     });
 
+    test('yayında olmayan uygulama: üretim 401 verince sandbox denenir; sandbox da 401 ise store_unavailable', () async {
+      host['api.storekit.apple.com'] = (401, '');
+      host['api.storekit-sandbox.apple.com'] = (200, jsonEncode({'signedTransactionInfo': jws(islem())}));
+      expect((await v().verify(claim())).environment, 'sandbox');
+
+      host['api.storekit-sandbox.apple.com'] = (404, '{}');
+      await expectLater(v().verify(claim()),
+          throwsA(isA<PurchaseVerificationException>().having((e) => e.code, 'code', 'invalid_receipt')));
+
+      host['api.storekit-sandbox.apple.com'] = (401, '');
+      await expectLater(v().verify(claim()),
+          throwsA(isA<PurchaseVerificationException>().having((e) => e.code, 'code', 'store_unavailable')));
+    });
+
     test('iade durumu Apple\'dan yeniden sorgulanır', () async {
       host['api.storekit.apple.com'] =
           (200, jsonEncode({'signedTransactionInfo': jws(islem({'revocationDate': 1, 'revocationReason': 1}))}));
