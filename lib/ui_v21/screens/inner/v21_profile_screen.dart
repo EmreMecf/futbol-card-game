@@ -249,6 +249,11 @@ class _IdentityCard extends StatelessWidget {
                     style: V21Type.title(16 * k, color: const Color(0xFF3A1E00)),
                   ),
                 ),
+                // Giyilen sezon rozeti
+                if (EquippedCosmetics.current?.badge case final rozet?) ...[
+                  SizedBox(height: 6 * k),
+                  SeasonBadgeChip(rozet),
+                ],
                 SizedBox(height: 8 * k),
                 Text(
                   u == null || u.totalMatches == 0 ? 'Henüz maç oynamadın'.tr : '{wins}G · {losses}M · {draws}B'.trArgs({'wins': u.wins, 'losses': u.losses, 'draws': u.draws}),

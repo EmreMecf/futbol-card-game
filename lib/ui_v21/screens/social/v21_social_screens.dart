@@ -618,6 +618,11 @@ class _Kimlik extends StatelessWidget {
                     style: V21Type.title(15 * k, color: const Color(0xFF3A1E00)),
                   ),
                 ),
+                // Giyilen sezon rozeti
+                if (p.badge case final rozet?) ...[
+                  SizedBox(height: 6 * k),
+                  SeasonBadgeChip(rozet),
+                ],
                 SizedBox(height: 8 * k),
                 Row(
                   children: [

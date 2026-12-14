@@ -30,7 +30,8 @@ void main() {
   });
 
   test('her görselli çerçeve oyunda tanınan bir ürün; boşluk ortada', () {
-    expect(kFrameArt.keys, hasLength(6));
+    // 6 el çizimi + 8 Higgsfield çerçevesi (lig, sezon yolu, Sezon 1)
+    expect(kFrameArt.keys, hasLength(14));
     for (final e in kFrameArt.entries) {
       expect(cosmeticFramePalette(e.key), isNotNull, reason: e.key);
       final a = e.value;
@@ -83,9 +84,41 @@ void main() {
     await kur('card_back_ice');
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('?'), findsNothing);
-    await kur('card_back_nebula');
+    // Görseli olmayan bir kart arkası adı
+    await kur('card_back_olmayan');
     expect(find.text('?'), findsOneWidget);
     await kur(null);
     expect(find.text('?'), findsOneWidget);
+  });
+
+  testWidgets('maç içi efektler ürünün çizimini gösterir; açılış efekti kartı örtmez', (t) async {
+    Future<void> kur(Widget w) => t.pumpWidget(MaterialApp(home: SizedBox(width: 400, height: 700, child: w)));
+    for (final slug in ['goal_flames', 'intro_lightning']) {
+      await kur(CosmeticEffectOverlay(key: ValueKey(slug), slug: slug));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(Key('efekt-gorsel-$slug')), findsOneWidget, reason: slug);
+      await t.pump(const Duration(seconds: 2));
+      expect(find.byKey(Key('efekt-gorsel-$slug')), findsNothing, reason: slug);
+    }
+    await kur(const CosmeticEffectOverlay(slug: 'reveal_shockwave'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('zafer animasyonu kupayı kısa süre gösterir, sonra söner', (t) async {
+    for (final slug in ['victory_fireworks', 'victory_star_rain']) {
+      await t.pumpWidget(MaterialApp(home: SizedBox(width: 400, height: 700, child: cosmeticVictoryOverlay(slug, active: true))));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(Key('efekt-gorsel-$slug')), findsOneWidget, reason: slug);
+      await t.pump(const Duration(seconds: 4));
+      expect(find.byKey(Key('efekt-gorsel-$slug')), findsNothing, reason: slug);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('sezon rozeti çizimiyle gösterilir', (t) async {
+    await t.pumpWidget(const MaterialApp(home: Center(child: SeasonBadgeChip('badge_s1_gold'))));
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.military_tech_rounded), findsNothing);
   });
 }

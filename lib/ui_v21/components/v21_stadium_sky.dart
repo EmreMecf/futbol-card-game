@@ -17,14 +17,16 @@ class V21StadiumSky extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: RepaintBoundary(child: CustomPaint(painter: _SkyPainter(scale, cosmeticStadiumColors(theme)))),
+    child: RepaintBoundary(child: CustomPaint(painter: _SkyPainter(scale, cosmeticStadiumColors(theme), theme))),
   );
 }
 
 class _SkyPainter extends CustomPainter {
   final double k;
   final List<Color>? colors;
-  const _SkyPainter(this.k, [this.colors]);
+  /// Tema kimliği: göğe temaya özgü ayrıntı çizer (görseldeki gibi)
+  final String? theme;
+  const _SkyPainter(this.k, [this.colors, this.theme]);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -41,6 +43,12 @@ class _SkyPainter extends CustomPainter {
           stops: [0, 0.38, 0.66, 1],
         ).createShader(Offset.zero & size),
     );
+    switch (theme) {
+      case 'stadium_aurora':
+        _aurora(canvas, size);
+      case 'stadium_sunset':
+        _sun(canvas, size);
+    }
     // Mor bulutlar (sol orta, sağ üst)
     void cloud(Offset c, double r, Color color) => canvas.drawCircle(
       c,
@@ -58,6 +66,55 @@ class _SkyPainter extends CustomPainter {
     // Projektörler (sol / sağ alt köşe)
     _floodlight(canvas, Offset(26 * k, h - 22 * k), -0.62);
     _floodlight(canvas, Offset(w - 26 * k, h - 22 * k), 0.62);
+  }
+
+  /// Kuzey ışıkları: yeşilden turkuaza dalgalı, yumuşak kenarlı şeritler
+  void _aurora(Canvas canvas, Size size) {
+    final w = size.width;
+    for (final (y0, genlik, renk) in const [
+      (0.22, 0.10, Color(0xAA2BFFA8)),
+      (0.36, 0.08, Color(0x8829E0D0)),
+    ]) {
+      final yol = Path();
+      for (var i = 0; i <= 24; i++) {
+        final x = w * i / 24;
+        final y = size.height * (y0 + genlik * math.sin(i / 24 * math.pi * 2.2 + y0 * 9));
+        i == 0 ? yol.moveTo(x, y) : yol.lineTo(x, y);
+      }
+      canvas.drawPath(
+        yol,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 22 * k
+          ..strokeCap = StrokeCap.round
+          ..color = renk
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 10 * k),
+      );
+    }
+  }
+
+  /// Gün batımı: ufukta parlayan güneş ve hâlesi
+  void _sun(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height * 0.78);
+    final r = 34 * k;
+    canvas.drawCircle(
+      c,
+      r * 3,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0xAAFFC46A), Color(0x00FF8A4A)],
+        ).createShader(Rect.fromCircle(center: c, radius: r * 3)),
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFF0A0), Color(0xFFFFA23A)],
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
+    );
   }
 
   void _floodlight(Canvas canvas, Offset c, double angle) {
@@ -109,5 +166,5 @@ class _SkyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SkyPainter old) => old.k != k;
+  bool shouldRepaint(covariant _SkyPainter old) => old.k != k || old.theme != theme;
 }

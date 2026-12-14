@@ -9,7 +9,8 @@ import 'package:image/image.dart' as img;
 ///
 ///   dart run tool/assets/item_pipeline.dart [--onizleme <klasör>]
 ///
-/// Girdi:  art_source/items/sheet_*.png  (koyu, saydam OLMAYAN zemin)
+/// Girdi:  art_source/items/sheet_*.png  (koyu, saydam OLMAYAN zemin; ya da
+///         [_saydam] sayfalarında arka planı önceden kaldırılmış saydam zemin)
 /// Çıktı:  assets/v21/items/{ad}.png, manifest.json ve çerçeve ölçüleri
 ///         lib/features/items/cosmetics/item_art.dart
 ///
@@ -32,6 +33,14 @@ const _ayar = <String, (int, int)>{
 /// (altın şeritler) nesnedir; lacivert dış çizgi kontur payıyla geri gelir.
 const _yesilBaskin = {'kit_season1'};
 
+/// Arka planı önceden kaldırılmış (saydam zeminli) sayfalar: nesne, kaynağın
+/// kendi alfa kanalıdır; parlaklık eşiği ve kontur genişletmesi uygulanmaz,
+/// yumuşak kenarlar korunur.
+const _saydam = {'sheet_frames2', 'sheet_mixed', 'sheet_stadiums', 'sheet_effects'};
+
+/// Saydam sayfada nesne sayılan en düşük alfa
+const _saydamEsik = 24;
+
 /// Çıktının en uzun kenarı
 const _boyut = 360;
 
@@ -46,6 +55,20 @@ const _sayfalar = <(String, List<String?>, int)>[
   // Yeşil-altın forma: Forma: Sezon 1 (renkleri birebir); taçlı profil
   // simgesi: tek karakter kozmetiği olan Kaptan Bandı
   ('sheet_cosmetics', ['card_back_gold', 'card_back_ice', 'kit_royal', 'kit_season1', 'stadium', 'captain_band'], 15),
+  // Higgsfield ile üretilen, arka planı kaldırılmış sayfalar (14.12.2026)
+  (
+    'sheet_frames2',
+    ['frame_league_usta', 'frame_league_master', 'frame_league_master_class', 'frame_pass_ember', 'frame_pass_jade', 'frame_pass_royal'],
+    0,
+  ),
+  ('sheet_mixed', ['frame_pass_storm', 'frame_season1', 'badge_s1_bronze', 'badge_s1_gold', 'kit_flame', 'card_back_nebula'], 0),
+  (
+    'sheet_stadiums',
+    ['card_skin_night', 'stadium_aurora', 'stadium_sunset', 'arena_rainy_night', 'goal_flames', 'intro_lightning'],
+    0,
+  ),
+  // Tek satır, üç görsel
+  ('sheet_effects', ['reveal_shockwave', 'victory_fireworks', 'victory_star_rain'], 0),
 ];
 
 void main(List<String> args) {
@@ -56,12 +79,19 @@ void main(List<String> args) {
     final dosya = File('art_source/items/$sayfa.png');
     final s = img.decodePng(dosya.readAsBytesSync())!;
     final w = s.width, h = s.height;
-    final (esik, pay) = _ayar[sayfa]!;
+    final saydam = _saydam.contains(sayfa);
+    final (esik, pay) = saydam ? (0, 2) : _ayar[sayfa]!;
+    // Sütun ve satır sayısı: 3 görsel tek satır, 6 görsel iki satır
+    final satirlar = adlar.length > 3 ? 2 : 1;
     // Eşik başına bir kez: çekirdek maske, kapama, parça etiketleri
     final onbellek = <bool, (Int32List, Map<int, _Parca>)>{};
     (Int32List, Map<int, _Parca>) parcala(bool yesil) => onbellek.putIfAbsent(yesil, () {
       final cekirdek = Uint8List(w * h);
       for (final p in s) {
+        if (saydam) {
+          if (p.a >= _saydamEsik) cekirdek[p.y * w + p.x] = 1;
+          continue;
+        }
         final parlak = math.max(p.r, math.max(p.g, p.b)) > esik;
         final yesilBaskin = yesil && p.g > 50 && p.g > p.r + 10 && p.g > p.b + 10;
         if (parlak || yesilBaskin) cekirdek[p.y * w + p.x] = 1;
@@ -70,7 +100,7 @@ void main(List<String> args) {
       final kapali = _genislet(cekirdek, w, h, pay.toDouble());
       return _etiketle(kapali, w, h);
     });
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < adlar.length; i++) {
       final ad = adlar[i];
       if (ad == null) continue;
       final (etiket, parcalar) = parcala(_yesilBaskin.contains(ad));
@@ -79,7 +109,7 @@ void main(List<String> args) {
         for (final e in parcalar.entries)
           if (e.value.alan > 150 &&
               (e.value.x ~/ (w / 3)).clamp(0, 2) == sutun &&
-              (e.value.y ~/ (h / 2)).clamp(0, 1) == satir)
+              (e.value.y ~/ (h / satirlar)).clamp(0, satirlar - 1) == satir)
             e.key,
       };
       if (secilen.isEmpty) {
@@ -96,14 +126,17 @@ void main(List<String> args) {
       maske = _doldur(maske, w, h, ortaAcik: cerceve);
       // Kapama payını geri al, kontur kadar dışarıda kal: sonuç r > 0 ise
       // genişletme, r < 0 ise daraltma
-      final r = (kontur - pay).toDouble();
+      // Saydam sayfada kapama payı kadar daralt: sınır kaynağın alfasıdır
+      final r = saydam ? -pay.toDouble() : (kontur - pay).toDouble();
       final dis = _uzaklik(maske, w, h, hedef: r >= 0 ? 1 : 0);
       final alfa = Uint8List(w * h);
       var x0 = w, y0 = h, x1 = 0, y1 = 0;
       for (var y = 0; y < h; y++) {
         for (var x = 0; x < w; x++) {
           final uzak = dis[y * w + x];
-          final a = (((r >= 0 ? r - uzak : uzak + r) + 0.5).clamp(0.0, 1.0) * 255).round();
+          var a = (((r >= 0 ? r - uzak : uzak + r) + 0.5).clamp(0.0, 1.0) * 255).round();
+          // Saydam sayfa: seçilen nesnenin içinde kaynağın kendi alfası
+          if (saydam && a > 0) a = s.getPixel(x, y).a.toInt();
           if (a == 0) continue;
           alfa[y * w + x] = a;
           if (x < x0) x0 = x;

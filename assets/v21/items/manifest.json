@@ -174,6 +174,214 @@
       "width": 298,
       "height": 360,
       "bytes": 130301
+    },
+    {
+      "name": "frame_league_usta",
+      "source": "art_source/items/sheet_frames2.png",
+      "asset": "assets/v21/items/frame_league_usta.png",
+      "width": 339,
+      "height": 360,
+      "bytes": 114345,
+      "hole": {
+        "cx": 170,
+        "cy": 157,
+        "radius": 112
+      }
+    },
+    {
+      "name": "frame_league_master",
+      "source": "art_source/items/sheet_frames2.png",
+      "asset": "assets/v21/items/frame_league_master.png",
+      "width": 360,
+      "height": 353,
+      "bytes": 126735,
+      "hole": {
+        "cx": 180,
+        "cy": 154,
+        "radius": 109
+      }
+    },
+    {
+      "name": "frame_league_master_class",
+      "source": "art_source/items/sheet_frames2.png",
+      "asset": "assets/v21/items/frame_league_master_class.png",
+      "width": 340,
+      "height": 360,
+      "bytes": 148305,
+      "hole": {
+        "cx": 170,
+        "cy": 179,
+        "radius": 94
+      }
+    },
+    {
+      "name": "frame_pass_ember",
+      "source": "art_source/items/sheet_frames2.png",
+      "asset": "assets/v21/items/frame_pass_ember.png",
+      "width": 335,
+      "height": 360,
+      "bytes": 121944,
+      "hole": {
+        "cx": 166,
+        "cy": 155,
+        "radius": 105
+      }
+    },
+    {
+      "name": "frame_pass_jade",
+      "source": "art_source/items/sheet_frames2.png",
+      "asset": "assets/v21/items/frame_pass_jade.png",
+      "width": 330,
+      "height": 360,
+      "bytes": 131530,
+      "hole": {
+        "cx": 164,
+        "cy": 156,
+        "radius": 102
+      }
+    },
+    {
+      "name": "frame_pass_royal",
+      "source": "art_source/items/sheet_frames2.png",
+      "asset": "assets/v21/items/frame_pass_royal.png",
+      "width": 347,
+      "height": 360,
+      "bytes": 150011,
+      "hole": {
+        "cx": 174,
+        "cy": 160,
+        "radius": 100
+      }
+    },
+    {
+      "name": "frame_pass_storm",
+      "source": "art_source/items/sheet_mixed.png",
+      "asset": "assets/v21/items/frame_pass_storm.png",
+      "width": 336,
+      "height": 360,
+      "bytes": 134085,
+      "hole": {
+        "cx": 168,
+        "cy": 172,
+        "radius": 94
+      }
+    },
+    {
+      "name": "frame_season1",
+      "source": "art_source/items/sheet_mixed.png",
+      "asset": "assets/v21/items/frame_season1.png",
+      "width": 326,
+      "height": 360,
+      "bytes": 128325,
+      "hole": {
+        "cx": 163,
+        "cy": 165,
+        "radius": 98
+      }
+    },
+    {
+      "name": "badge_s1_bronze",
+      "source": "art_source/items/sheet_mixed.png",
+      "asset": "assets/v21/items/badge_s1_bronze.png",
+      "width": 327,
+      "height": 360,
+      "bytes": 167243
+    },
+    {
+      "name": "badge_s1_gold",
+      "source": "art_source/items/sheet_mixed.png",
+      "asset": "assets/v21/items/badge_s1_gold.png",
+      "width": 325,
+      "height": 360,
+      "bytes": 166842
+    },
+    {
+      "name": "kit_flame",
+      "source": "art_source/items/sheet_mixed.png",
+      "asset": "assets/v21/items/kit_flame.png",
+      "width": 360,
+      "height": 352,
+      "bytes": 133807
+    },
+    {
+      "name": "card_back_nebula",
+      "source": "art_source/items/sheet_mixed.png",
+      "asset": "assets/v21/items/card_back_nebula.png",
+      "width": 278,
+      "height": 360,
+      "bytes": 151600
+    },
+    {
+      "name": "card_skin_night",
+      "source": "art_source/items/sheet_stadiums.png",
+      "asset": "assets/v21/items/card_skin_night.png",
+      "width": 292,
+      "height": 360,
+      "bytes": 106616
+    },
+    {
+      "name": "stadium_aurora",
+      "source": "art_source/items/sheet_stadiums.png",
+      "asset": "assets/v21/items/stadium_aurora.png",
+      "width": 340,
+      "height": 360,
+      "bytes": 181363
+    },
+    {
+      "name": "stadium_sunset",
+      "source": "art_source/items/sheet_stadiums.png",
+      "asset": "assets/v21/items/stadium_sunset.png",
+      "width": 347,
+      "height": 360,
+      "bytes": 178565
+    },
+    {
+      "name": "arena_rainy_night",
+      "source": "art_source/items/sheet_stadiums.png",
+      "asset": "assets/v21/items/arena_rainy_night.png",
+      "width": 332,
+      "height": 360,
+      "bytes": 197311
+    },
+    {
+      "name": "goal_flames",
+      "source": "art_source/items/sheet_stadiums.png",
+      "asset": "assets/v21/items/goal_flames.png",
+      "width": 360,
+      "height": 307,
+      "bytes": 174178
+    },
+    {
+      "name": "intro_lightning",
+      "source": "art_source/items/sheet_stadiums.png",
+      "asset": "assets/v21/items/intro_lightning.png",
+      "width": 346,
+      "height": 360,
+      "bytes": 174501
+    },
+    {
+      "name": "reveal_shockwave",
+      "source": "art_source/items/sheet_effects.png",
+      "asset": "assets/v21/items/reveal_shockwave.png",
+      "width": 347,
+      "height": 360,
+      "bytes": 194799
+    },
+    {
+      "name": "victory_fireworks",
+      "source": "art_source/items/sheet_effects.png",
+      "asset": "assets/v21/items/victory_fireworks.png",
+      "width": 233,
+      "height": 360,
+      "bytes": 145349
+    },
+    {
+      "name": "victory_star_rain",
+      "source": "art_source/items/sheet_effects.png",
+      "asset": "assets/v21/items/victory_star_rain.png",
+      "width": 244,
+      "height": 360,
+      "bytes": 150032
     }
   ]
 }

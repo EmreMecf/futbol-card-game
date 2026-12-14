@@ -218,6 +218,12 @@ class CosmeticOfferArt extends StatelessWidget {
         ),
       );
     }
+    // Mağaza kartında tasarım görseli varsa o gösterilir (kart arkası oyundaki
+    // bileşenle çizilir); ayrıntıdaki canlı önizleme oyundaki görünümdür
+    final tasarim = itemArtAsset(slug);
+    if (!animate && tasarim != null && slot != 'card_back') {
+      return Center(child: Image.asset(tasarim, width: size, height: size, fit: BoxFit.contain));
+    }
     // 068: her tür, oyunda kullanıldığı bileşenle önizlenir
     final yuvaOnizleme = _slotPreview();
     if (yuvaOnizleme != null) return Center(child: yuvaOnizleme);

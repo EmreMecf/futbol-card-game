@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/feedback/game_feedback.dart';
 import '../../core/l10n/app_language.dart';
+import '../../features/items/cosmetics/item_art.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 
@@ -95,11 +96,66 @@ class _CosmeticEffectOverlayState extends State<CosmeticEffectOverlay> with Sing
                     key: Key('efekt-${widget.slug}'),
                     painter: _EffectPainter(tur, ak.value),
                     size: Size.infinite,
-                    child: tur == CosmeticEffect.goal ? _GoalText(t: ak.value) : null,
+                    child: switch (tur) {
+                      // Kutlama yazısı ve altında ürünün çizimi
+                      CosmeticEffect.goal => Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CosmeticArtPop(slug: widget.slug, t: ak.value, alignment: const Alignment(0, 0.05)),
+                          _GoalText(t: ak.value),
+                        ],
+                      ),
+                      CosmeticEffect.intro => CosmeticArtPop(slug: widget.slug, t: ak.value),
+                      // Açılışta görsel YOK: açılan kartın üstünü örtmez
+                      CosmeticEffect.reveal => null,
+                    },
                   ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Kozmetiğin çizimini ekranda kısa süre gösterir: [t] 0..1 ilerleme.
+/// İlk %22'de yaylanarak büyür, ortada durur, son %40'ta söner.
+/// Görseli olmayan kimlik ya da animasyon tamamlandıysa hiçbir şey çizmez.
+class CosmeticArtPop extends StatelessWidget {
+  final String? slug;
+  final double t;
+  final Alignment alignment;
+
+  /// Kısa kenara oranla görsel boyutu
+  final double sizeFactor;
+
+  const CosmeticArtPop({
+    super.key,
+    required this.slug,
+    required this.t,
+    this.alignment = Alignment.center,
+    this.sizeFactor = 0.42,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final yol = itemArtAsset(slug);
+    if (yol == null || t >= 1) return const SizedBox.shrink();
+    final buyume = Curves.easeOutBack.transform((t / 0.22).clamp(0.0, 1.0));
+    final sonme = t < 0.6 ? 1.0 : (1 - (t - 0.6) / 0.4).clamp(0.0, 1.0);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final boy = box.biggest.shortestSide * sizeFactor;
+        return Align(
+          alignment: alignment,
+          child: Opacity(
+            opacity: sonme,
+            child: Transform.scale(
+              scale: 0.4 + buyume * 0.6,
+              child: Image.asset(yol, key: Key('efekt-gorsel-$slug'), width: boy, height: boy, fit: BoxFit.contain),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -181,7 +237,7 @@ class _EffectPainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 8 * (1 - y) + 1
-              ..color = const Color(0xFF9EE7FF).withValues(alpha: (1 - y) * 0.9),
+              ..color = (i.isEven ? const Color(0xFF9EE7FF) : const Color(0xFFC77BFF)).withValues(alpha: (1 - y) * 0.9),
           );
         }
     }

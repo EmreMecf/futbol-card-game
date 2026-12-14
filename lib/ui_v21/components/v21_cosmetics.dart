@@ -75,10 +75,61 @@ bool cosmeticVictoryDrawable(String? slug) => slug == 'victory_fireworks' || slu
 
 /// Giyilen zafer animasyonunu çizer (bilinmeyen slug: hiçbir şey)
 Widget cosmeticVictoryOverlay(String? slug, {required bool active}) => switch (slug) {
-  'victory_fireworks' => FireworksOverlay(active: active),
-  'victory_star_rain' => StarRainOverlay(active: active),
+  'victory_fireworks' => Stack(
+    fit: StackFit.expand,
+    children: [FireworksOverlay(active: active), _VictoryArtPop(slug: slug, active: active)],
+  ),
+  'victory_star_rain' => Stack(
+    fit: StackFit.expand,
+    children: [StarRainOverlay(active: active), _VictoryArtPop(slug: slug, active: active)],
+  ),
   _ => const SizedBox.shrink(),
 };
+
+/// Zafer anında ürünün çizimi (kupa) üst bölgede kısa süre belirir;
+/// sonuç içeriğini örtmemek için 2,4 sn'de söner, dokunuşu engellemez.
+class _VictoryArtPop extends StatefulWidget {
+  final String? slug;
+  final bool active;
+  const _VictoryArtPop({required this.slug, required this.active});
+
+  @override
+  State<_VictoryArtPop> createState() => _VictoryArtPopState();
+}
+
+class _VictoryArtPopState extends State<_VictoryArtPop> with SingleTickerProviderStateMixin {
+  late final AnimationController _ak = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active && GameFeedback.cardAnimationsEnabled) _ak.forward();
+  }
+
+  @override
+  void dispose() {
+    _ak.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ak.isAnimating) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _ak,
+          builder: (context, _) => CosmeticArtPop(
+            slug: widget.slug,
+            t: _ak.value,
+            alignment: const Alignment(0, -0.55),
+            sizeFactor: 0.5,
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Avatarın çevresine sezon halkası çizer. [slug] null ise yalnız
 /// [fallbackBorder] ile düz çerçeve (eski görünüm).
@@ -282,7 +333,10 @@ class SeasonBadgeChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.military_tech_rounded, size: 14, color: renk),
+          if (itemArtAsset(slug) case final gorsel?)
+            Image.asset(gorsel, width: 20, height: 20, fit: BoxFit.contain)
+          else
+            Icon(Icons.military_tech_rounded, size: 14, color: renk),
           const SizedBox(width: 4),
           Text(
             ad,
