@@ -91,6 +91,10 @@ q "UPDATE app_environment SET stage='production' WHERE stage='unset'" >/dev/null
 GAME_SQL="${GAME_SQL:-/app/production-enable-game.sql}"
 [ -f "$GAME_SQL" ] || fail "oyun ozellikleri betigi yok: $GAME_SQL"
 psql -X -v ON_ERROR_STOP=1 -q -f "$GAME_SQL" || fail "oyun ozellikleri acilamadi"
+# Kozmetik magazasi BIR KEZ acilir; gercek para ve reklam acilmaz.
+SHOP_SQL="${SHOP_SQL:-/app/production-enable-shop.sql}"
+[ -f "$SHOP_SQL" ] || fail "magaza betigi yok: $SHOP_SQL"
+psql -X -v ON_ERROR_STOP=1 -q -f "$SHOP_SQL" || fail "magaza acilamadi"
 
 q "SELECT (to_regprocedure('public.advance_simultaneous_matches()') IS NOT NULL AND to_regprocedure('public.sweep_timed_out_matches()') IS NOT NULL AND to_regclass('public.users') IS NOT NULL)" | grep -qx t \
   || fail "kritik sema eksik"
