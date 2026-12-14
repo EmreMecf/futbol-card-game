@@ -10,6 +10,7 @@
 #   4b. Oyun ozelliklerini bir kez acar (production-enable-game.sql)
 #   4c. Kozmetik magazasini ve gercek parayla satin almayi bir kez acar
 #       (production-enable-shop.sql, production-enable-iap.sql)
+#   4d. Odullu reklamlari bir kez acar (production-enable-ads.sql)
 #   5. Dart sunucusunu baslatir
 #
 # Staging'e ozel hicbir ayar (test satin alma, beta, cuzdan birlestirme)
@@ -101,6 +102,10 @@ psql -X -v ON_ERROR_STOP=1 -q -f "$SHOP_SQL" || fail "magaza acilamadi"
 IAP_SQL="${IAP_SQL:-/app/production-enable-iap.sql}"
 [ -f "$IAP_SQL" ] || fail "satin alma betigi yok: $IAP_SQL"
 psql -X -v ON_ERROR_STOP=1 -q -f "$IAP_SQL" || fail "satin alma acilamadi"
+# Odullu reklamlar BIR KEZ acilir (orta duzey).
+ADS_SQL="${ADS_SQL:-/app/production-enable-ads.sql}"
+[ -f "$ADS_SQL" ] || fail "reklam betigi yok: $ADS_SQL"
+psql -X -v ON_ERROR_STOP=1 -q -f "$ADS_SQL" || fail "reklamlar acilamadi"
 
 q "SELECT (to_regprocedure('public.advance_simultaneous_matches()') IS NOT NULL AND to_regprocedure('public.sweep_timed_out_matches()') IS NOT NULL AND to_regclass('public.users') IS NOT NULL)" | grep -qx t \
   || fail "kritik sema eksik"
