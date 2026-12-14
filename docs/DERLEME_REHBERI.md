@@ -73,8 +73,12 @@ Settings → Environments → `android-play`:
 | Variable | `ANDROID_UPLOAD_CERT_SHA256` (Play Console'daki yükleme sertifikası; ilk yüklemeden sonra ekle), `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID` |
 
 Actions → **Android Play - AAB** → Run workflow → `build_number` (daha önce
-yüklenen en büyük versionCode'dan büyük). İş akışı imzayı, paket kimliğini,
-sürümü, targetSdk ≥ 36'yı, INTERNET iznini, 16 KB sayfa hizasını ve pakette
+yüklenen en büyük versionCode'dan büyük), `server` (varsayılan `production`:
+`api.futbolcardarena.com`, gerçek AdMob kimlikleri; `staging`: staging sunucusu ve
+Google'ın test reklam kimlikleri) ve `test_monetization` (yalnız staging: sahte
+satın alma, gerçek tahsilat yok). iOS TestFlight ile aynı seçeneklerdir.
+İş akışı imzayı, paket kimliğini, sürümü, targetSdk ≥ 36'yı, INTERNET iznini,
+AdMob uygulama kimliğini, Play Billing iznini, 16 KB sayfa hizasını ve pakette
 gizli dosya olmadığını denetler; AAB ve `aab-raporu.txt` artifact olarak iner.
 Play Console'a yükleme **elle** yapılır.
 

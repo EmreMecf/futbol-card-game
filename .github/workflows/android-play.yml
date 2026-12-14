@@ -22,11 +22,17 @@ on:
         description: "versionCode (Play'e daha once yuklenen en buyukten BUYUK olmali)"
         required: true
         type: string
-      api_url:
-        description: "API adresi (https)"
+      server:
+        description: "Uygulamanin baglanacagi sunucu (production: api.futbolcardarena.com)"
         required: true
-        default: "https://api.futbolcardarena.com"
-        type: string
+        type: choice
+        options: [production, staging]
+        default: production
+      test_monetization:
+        description: "Yalniz staging: sahte satin alma ve test AdMob odulu (gercek tahsilat yok)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,6 +47,13 @@ env:
   MIN_TARGET_SDK: "36"
   BUNDLETOOL_VERSION: "1.18.3"
   BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+  # iOS TestFlight ile ayni kural: varsayilan URETIM sunucusu. Test satin alma
+  # (STAGING_MONETIZATION_TEST) uygulamada yalniz staging adresinde acilir.
+  API_URL: ${{ inputs.server == 'staging' && 'https://futbol-card-staging-api-lzq3.onrender.com' || 'https://api.futbolcardarena.com' }}
+  # AdMob (herkese acik kimlikler). Uretim derlemesi gercek, staging Google'in
+  # resmi test kimlikleri. Reklamin acik olup olmadigina sunucu karar verir.
+  ADMOB_APP_ID_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544~3347511713' || 'ca-app-pub-7303040925743177~7656661878' }}
+  ADMOB_REWARDED_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544/5224354917' || 'ca-app-pub-7303040925743177/2703572304' }}
 
 jobs:
   aab:
@@ -54,7 +67,6 @@ jobs:
       - name: Girdiler ve gizli degerler
         env:
           BUILD_NUMBER: ${{ inputs.build_number }}
-          API_URL: ${{ inputs.api_url }}
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
@@ -66,8 +78,9 @@ jobs:
             if [ -z "${!v}" ]; then echo "::error::Eksik secret: $v"; eksik=1; fi
           done
           [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::build_number pozitif tam sayi olmali"; eksik=1; }
-          [[ "$API_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { echo "::error::api_url https://alan-adi biciminde olmali"; eksik=1; }
-          [[ "$API_URL" =~ ://(localhost|127\.|10\.) ]] && { echo "::error::Yerel adresle yayin derlenmez"; eksik=1; }
+          if [ "${{ inputs.test_monetization }}" = "true" ] && [ "${{ inputs.server }}" != "staging" ]; then
+            echo "::error::test_monetization yalniz staging sunucusuyla secilebilir"; eksik=1
+          fi
           exit $eksik
 
       - uses: actions/setup-java@v4
@@ -146,17 +159,16 @@ jobs:
       - name: Imzali AAB
         env:
           BUILD_NUMBER: ${{ inputs.build_number }}
-          API_URL: ${{ inputs.api_url }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
-          # AdMob gerçek kimlikleri (herkese açık). Gradle uygulama kimliğini
-          # ortamdan okur; reklamın açık olup olmadığına sunucu karar verir.
-          ADMOB_APP_ID_ANDROID: ca-app-pub-7303040925743177~7656661878
-          ADMOB_REWARDED_ANDROID: ca-app-pub-7303040925743177/2703572304
+          # Gradle AdMob uygulama kimligini ADMOB_APP_ID_ANDROID ortamindan okur
+          # (is akisi duzeyinde: uretim gercek, staging test kimligi)
         run: |
           SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
           echo "SURUM=$SURUM" >> "$GITHUB_ENV"
-          TANIM=(--dart-define=API_BASE_URL="$API_URL" --dart-define=APP_VERSION="$SURUM" --dart-define=ADMOB_REWARDED_ANDROID="$ADMOB_REWARDED_ANDROID")
+          TANIM=(--dart-define=API_BASE_URL="$API_URL" --dart-define=APP_VERSION="$SURUM"
+                 --dart-define=ADMOB_REWARDED_ANDROID="$ADMOB_REWARDED_ANDROID"
+                 --dart-define=STAGING_MONETIZATION_TEST=${{ inputs.test_monetization }})
           [ -n "$GOOGLE_WEB_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID")
           [ -n "$GOOGLE_IOS_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID")
           [ -n "$GOOGLE_WEB_CLIENT_ID" ] || echo "::warning::GOOGLE_WEB_CLIENT_ID yok: Google ile giris dugmesi gorunmez"
@@ -196,6 +208,9 @@ jobs:
           [ "$TSDK" -ge "$MIN_TARGET_SDK" ] || hata "targetSdk $TSDK < $MIN_TARGET_SDK"
           bt dump manifest --bundle="$AAB" > manifest.xml
           grep -q 'android.permission.INTERNET' manifest.xml || hata "INTERNET izni yok"
+          # Reklam ve satin alma: dogru AdMob uygulama kimligi ve Play Billing izni
+          grep -q "android:value=\"$ADMOB_APP_ID_ANDROID\"" manifest.xml || hata "AdMob uygulama kimligi beklenen degil"
+          grep -q 'com.android.vending.BILLING' manifest.xml || hata "Play Billing izni yok"
           grep -q 'android:debuggable="true"' manifest.xml && hata "Paket debuggable"
 
           # 3) 16 KB sayfa boyutu: paket ayari ve 64 bit kutuphaneler
@@ -229,6 +244,9 @@ jobs:
             echo "yukleme_sertifikasi_sha256=$PAKET_SHA"
             echo "sertifika_durumu=$CERT_DURUMU"
             echo "yerel_kutuphane_64bit=$KUTUPHANE (hepsi 16 KB hizali)"
+            echo "sunucu=${{ inputs.server }} ($API_URL)"
+            echo "admob_uygulama=$ADMOB_APP_ID_ANDROID"
+            echo "test_satin_alma=${{ inputs.test_monetization }}"
             echo "commit=$GITHUB_SHA"
             echo "aab_sha256=$(sha256sum "$AAB" | cut -d' ' -f1)"
           } | tee aab-raporu.txt

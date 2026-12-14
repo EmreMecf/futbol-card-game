@@ -56,7 +56,7 @@ ortam, test sağlayıcı, tablolu ama geçmişsiz veritabanı. Docker imajı CI'
    - Render "Verified" ve sertifika "Issued" olunca:
      `https://api.futbolcardarena.com/api/health` → 200.
 6. Uygulama paketini üretim adresiyle derle (`android-play.yml`
-   `api_url = https://api.futbolcardarena.com`).
+   `server = production`: https://api.futbolcardarena.com).
 
 ## Neden "DNS only"?
 
