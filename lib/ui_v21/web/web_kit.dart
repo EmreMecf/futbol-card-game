@@ -16,8 +16,15 @@ import '../../core/l10n/app_language.dart';
 /// korunur, hiçbir öğe kaymaz ya da taşmaz. Ölçüler `design-reference/web`.
 const Size kWebCanvas = Size(1672, 941);
 
+/// Ayrı geniş web düzeni açık mı? KAPALI: web oyunu telefondakiyle birebir
+/// aynı arayüzü kullanır (geniş pencerede telefonun tablet/yatay düzeni).
+/// Ayrı düzen eski görselleri kullanıyor ve kozmetik mağazası içermiyordu;
+/// yeniden açılacaksa önce telefon ekranlarıyla eşitlenmeli.
+const bool kV21WideWebLayout = false;
+
 /// Web tasarımı kullanılacak kadar geniş pencere mi?
 bool v21IsWeb(BuildContext context) {
+  if (!kV21WideWebLayout) return false;
   final s = MediaQuery.sizeOf(context);
   return s.width >= 1100 && s.height >= 600;
 }

@@ -70,7 +70,9 @@ jobs:
       - run: flutter pub get
 
       - name: Web derle (uretim sunucusu)
-        run: flutter build web --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
+        run: |
+          SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+          flutter build web --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} --dart-define=APP_VERSION="$SURUM"
 
       - name: Derleme uretim adresine bagli mi
         run: |

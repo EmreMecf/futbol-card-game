@@ -22,6 +22,7 @@ import 'package:futbol_card/features/monetization/rewarded_ad_controller.dart';
 import '../goldens/sahte_veri.dart';
 import 'v21_compare.dart';
 import 'v21_test_support.dart';
+import 'package:futbol_card/ui_v21/web/web_kit.dart' show kV21WideWebLayout;
 
 /// V2.1 ANA SAYFA — gerçek ViewModel'ler + sahte depolar.
 ///
@@ -165,7 +166,7 @@ void main() {
         await pumpHome(t, size);
         expect(t.takeException(), isNull, reason: 'RenderFlex taşması olmamalı');
         // Web tasarımı ayrı yerleşimdir: burada yalnız taşma denetlenir
-        if (size.width >= 1100 && size.height >= 600) {
+        if (kV21WideWebLayout && size.width >= 1100 && size.height >= 600) {
           expect(find.text('SANDIKLAR'), findsOneWidget);
           await unmount(t);
           return;

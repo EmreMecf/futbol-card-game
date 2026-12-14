@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../goldens/sahte_sezon.dart';
 import '../goldens/sahte_veri.dart';
 import 'v21_test_support.dart';
+import 'package:futbol_card/ui_v21/web/web_kit.dart' show kV21WideWebLayout;
 
 /// Sunucuya gitmeyen günlük döngü servisi
 class _SahteGunluk implements DailyLoopService {
@@ -93,7 +94,7 @@ void main() {
       await kur(t, boyut);
       expect(t.takeException(), isNull);
       // Web tasarımında günlük sandık Sandıklar başlığındadır
-      final web = boyut.width >= 1100 && boyut.height >= 600;
+      final web = kV21WideWebLayout && boyut.width >= 1100 && boyut.height >= 600;
       expect(find.text(web ? 'GÜNLÜK SANDIK AL' : 'Gümüş sandık hazır · Seri 2'), findsOneWidget);
       if (!web) expect(find.text('MAÇA BAŞLA'), findsOneWidget);
       await expectLater(

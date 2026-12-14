@@ -39,8 +39,12 @@ BEGIN
   IF (cosmetic_shop(b, 'android', '1.0.0') ->> 'enabled')::boolean THEN
     RAISE EXCEPTION '062: B (yuzde 0, listede degil) kapali gormeli';
   END IF;
-  IF (cosmetic_shop(a, 'web', '1.0.0') ->> 'enabled')::boolean THEN
-    RAISE EXCEPTION '062: web platformu kapali olmali';
+  -- 082: web oyunu mobil gibi kozmetik magazayi gorur (reklam ve IAP webde kapali)
+  IF NOT (cosmetic_shop(a, 'web', '1.0.0') ->> 'enabled')::boolean THEN
+    RAISE EXCEPTION '062/082: web platformunda kozmetik magaza acik olmali';
+  END IF;
+  IF (cosmetic_shop(a, 'desktop', '1.0.0') ->> 'enabled')::boolean THEN
+    RAISE EXCEPTION '062: bilinmeyen platform kapali olmali';
   END IF;
 
   -- ---------- YETERSİZ ELMAS ----------

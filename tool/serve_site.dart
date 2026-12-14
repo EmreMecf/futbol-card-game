@@ -19,6 +19,11 @@ Future<void> main(List<String> args) async {
     if (!inside || !file.existsSync()) {
       file = File('$root/404.html');
       status = HttpStatus.notFound;
+      if (!file.existsSync()) {
+        req.response.statusCode = status;
+        await req.response.close();
+        continue;
+      }
     }
     final p = file.path;
     req.response
