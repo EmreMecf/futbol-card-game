@@ -6,7 +6,6 @@ import '../../../features/monetization/purchase/purchase_controller.dart';
 import '../../../features/monetization/monetization_models.dart';
 import '../../ui_v21.dart';
 import '../season/v21_season_art.dart';
-import '../../../features/items/cosmetics/item_art.dart';
 import 'v21_cosmetic_shop.dart';
 
 /// 061 — Mağazada ELMAS PAKETLERİ.
@@ -396,12 +395,7 @@ class _PackCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Image.asset(
-            itemArtAsset('gems')!,
-            width: 44 * k,
-            height: 44 * k,
-            errorBuilder: (_, _, _) => V21GemIcon(size: 40 * k),
-          ),
+          V21GemIcon(size: 44 * k),
           SizedBox(height: 4 * k),
           FittedBox(
             fit: BoxFit.scaleDown,

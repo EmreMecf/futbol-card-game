@@ -660,15 +660,26 @@ class _EmblemPainter extends CustomPainter {
 // ELMAS (nadir para birimi simgesi)
 // =====================================================================
 
-/// Elmas simgesi: yüzeyli yeşil-camgöbeği mücevher, mürekkep konturlu.
-/// Altın simgesinin ([V21CoinIcon]) elmas karşılığı.
+/// Elmas simgesi: oyunun her yerinde aynı mor elmas görseli (`gems`).
+/// Altın simgesinin ([V21CoinIcon]) elmas karşılığı. Görsel yüklenemezse
+/// çizimle yapılmış taş gösterilir.
 class V21GemIcon extends StatelessWidget {
   final double size;
   const V21GemIcon({super.key, this.size = 24});
 
   @override
-  Widget build(BuildContext context) =>
-      ExcludeSemantics(child: SizedBox.square(dimension: size, child: const CustomPaint(painter: _GemPainter())));
+  Widget build(BuildContext context) {
+    const cizim = CustomPaint(painter: _GemPainter());
+    final yol = itemArtAsset('gems');
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: yol == null
+            ? cizim
+            : Image.asset(yol, width: size, height: size, fit: BoxFit.contain, errorBuilder: (_, _, _) => cizim),
+      ),
+    );
+  }
 }
 
 class _GemPainter extends CustomPainter {
