@@ -22,6 +22,7 @@ COPY --chown=65532:65532 assets/v21/emotes/ /app/assets/emotes/
 COPY --chown=65532:65532 assets/v21/items/ /app/assets/items/
 ENV ADMIN_ASSET_DIR=/app/assets
 COPY --chown=65532:65532 scripts/production-db-migrate.sh /app/production-db-migrate.sh
+COPY --chown=65532:65532 scripts/production-enable-game.sql /app/production-enable-game.sql
 USER 65532:65532
 ENV ENVIRONMENT=production
 ENV DEPLOY_STAGE=production

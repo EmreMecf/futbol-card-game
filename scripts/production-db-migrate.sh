@@ -7,6 +7,7 @@
 #   2. Yeni migration'lari sirayla, her biri TEK islemde uygular
 #   3. Uygulanmis bir migration dosyasi sonradan degistiyse DURUR
 #   4. Veritabanini 'production' olarak damgalar (073; geri alinamaz)
+#   4b. Oyun ozelliklerini bir kez acar (production-enable-game.sql)
 #   5. Dart sunucusunu baslatir
 #
 # Staging'e ozel hicbir ayar (test satin alma, beta, cuzdan birlestirme)
@@ -84,6 +85,12 @@ done
 q "UPDATE app_environment SET stage='production' WHERE stage='unset'" >/dev/null
 [ "$(q "SELECT stage FROM app_environment")" = "production" ] || fail "uretim damgasi yazilamadi"
 [ "$(q "SELECT test_providers_permitted()")" = "f" ] || fail "test saglayici kapali degil"
+
+# Oyun ozellikleri (sezon yolu, ekonomi V2, duello V4...) BIR KEZ acilir;
+# para ve reklam ayarlari bu adimda acilmaz.
+GAME_SQL="${GAME_SQL:-/app/production-enable-game.sql}"
+[ -f "$GAME_SQL" ] || fail "oyun ozellikleri betigi yok: $GAME_SQL"
+psql -X -v ON_ERROR_STOP=1 -q -f "$GAME_SQL" || fail "oyun ozellikleri acilamadi"
 
 q "SELECT (to_regprocedure('public.advance_simultaneous_matches()') IS NOT NULL AND to_regprocedure('public.sweep_timed_out_matches()') IS NOT NULL AND to_regclass('public.users') IS NOT NULL)" | grep -qx t \
   || fail "kritik sema eksik"
