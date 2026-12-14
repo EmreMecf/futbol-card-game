@@ -54,6 +54,10 @@ env:
   # alma (STAGING_MONETIZATION_TEST) uygulamada yalniz staging adresinde acilir.
   API_URL: ${{ inputs.server == 'staging' && 'https://futbol-card-staging-api-lzq3.onrender.com' || 'https://api.futbolcardarena.com' }}
   EXPECTED_IOS_BUNDLE_ID: "com.futbolcard.futbolCard"
+  # AdMob (herkese açık kimlikler). Üretim derlemesi gerçek, staging Google'ın
+  # resmi test kimlikleri. Reklamın açık olup olmadığına sunucu karar verir.
+  ADMOB_APP_ID_IOS: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544~1458002511' || 'ca-app-pub-7303040925743177~7521105511' }}
+  ADMOB_REWARDED_IOS: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544/1712485313' || 'ca-app-pub-7303040925743177/8035101676' }}
 
 jobs:
   # This does not sign, upload, or need Apple credentials. Run on PR.
@@ -296,8 +300,12 @@ jobs:
           set -eo pipefail
           SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
           echo "SURUM=$SURUM" >> "$GITHUB_ENV"
+          # AdMob uygulama kimliği Info.plist'e xcconfig'den gelir
+          sed -i '' "s|^ADMOB_APP_ID_IOS = .*|ADMOB_APP_ID_IOS = $ADMOB_APP_ID_IOS|" ios/Flutter/Release.xcconfig
+          grep -qx "ADMOB_APP_ID_IOS = $ADMOB_APP_ID_IOS" ios/Flutter/Release.xcconfig
           flutter build ipa --release \
             --build-name="$SURUM" --build-number="$BUILD_NUMBER" \
+            --dart-define=ADMOB_REWARDED_IOS="$ADMOB_REWARDED_IOS" \
             --dart-define=APP_VERSION="$SURUM" \
             --dart-define=STAGING_MONETIZATION_TEST=${{ inputs.test_monetization }} \
             --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \

@@ -149,10 +149,14 @@ jobs:
           API_URL: ${{ inputs.api_url }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          # AdMob gerçek kimlikleri (herkese açık). Gradle uygulama kimliğini
+          # ortamdan okur; reklamın açık olup olmadığına sunucu karar verir.
+          ADMOB_APP_ID_ANDROID: ca-app-pub-7303040925743177~7656661878
+          ADMOB_REWARDED_ANDROID: ca-app-pub-7303040925743177/2703572304
         run: |
           SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
           echo "SURUM=$SURUM" >> "$GITHUB_ENV"
-          TANIM=(--dart-define=API_BASE_URL="$API_URL" --dart-define=APP_VERSION="$SURUM")
+          TANIM=(--dart-define=API_BASE_URL="$API_URL" --dart-define=APP_VERSION="$SURUM" --dart-define=ADMOB_REWARDED_ANDROID="$ADMOB_REWARDED_ANDROID")
           [ -n "$GOOGLE_WEB_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID")
           [ -n "$GOOGLE_IOS_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID")
           [ -n "$GOOGLE_WEB_CLIENT_ID" ] || echo "::warning::GOOGLE_WEB_CLIENT_ID yok: Google ile giris dugmesi gorunmez"
