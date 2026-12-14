@@ -1,4 +1,4 @@
-name: iOS Staging - TestFlight
+name: iOS - TestFlight
 
 on:
   # main'e gelen iOS'u etkileyen degisiklik imzasiz derlenir (gizli deger yok)
@@ -30,6 +30,12 @@ on:
         required: true
         type: boolean
         default: true
+      server:
+        description: "Uygulamanin baglanacagi sunucu (production: api.futbolcardarena.com)"
+        required: true
+        type: choice
+        options: [production, staging]
+        default: production
       build_number:
         description: "iOS yapi numarasi (bos: is akisi calisma numarasi). Onceki yuklemelerden buyuk olmali"
         required: false
@@ -44,7 +50,9 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.50.1"
-  STAGING_API_URL: "https://futbol-card-staging-api-lzq3.onrender.com"
+  # Varsayilan URETIM sunucusu; staging yalniz elle secilirse. Test satin
+  # alma (STAGING_MONETIZATION_TEST) uygulamada yalniz staging adresinde acilir.
+  API_URL: ${{ inputs.server == 'staging' && 'https://futbol-card-staging-api-lzq3.onrender.com' || 'https://api.futbolcardarena.com' }}
   EXPECTED_IOS_BUNDLE_ID: "com.futbolcard.futbolCard"
 
 jobs:
@@ -80,7 +88,7 @@ jobs:
       - name: Compile iOS without code signing
         run: |
           flutter build ios --release --no-codesign \
-            --dart-define=API_BASE_URL="$STAGING_API_URL"
+            --dart-define=API_BASE_URL="$API_URL"
       - name: Confirm unsigned app bundle
         run: |
           test -d build/ios/iphoneos/Runner.app
@@ -293,7 +301,7 @@ jobs:
             --dart-define=APP_VERSION="$SURUM" \
             --dart-define=STAGING_MONETIZATION_TEST=${{ inputs.test_monetization }} \
             --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
-            --dart-define=API_BASE_URL="$STAGING_API_URL" \
+            --dart-define=API_BASE_URL="$API_URL" \
             --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" \
             --dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID" \
             --dart-define=APPLE_SIGN_IN_IOS="${APPLE_SIGN_IN_IOS:-false}"

@@ -25,7 +25,7 @@ on:
       api_url:
         description: "API adresi (https)"
         required: true
-        default: "https://futbol-card-staging-api-lzq3.onrender.com"
+        default: "https://api.futbolcardarena.com"
         type: string
 
 permissions:
