@@ -40,6 +40,12 @@ on:
         description: "iOS yapi numarasi (bos: is akisi calisma numarasi). Onceki yuklemelerden buyuk olmali"
         required: false
         type: string
+      runner:
+        description: "macOS makinesi. macos-26 kuyrugu dolu ise baska birini sec (hepsinde Xcode 26 var)"
+        required: true
+        type: choice
+        options: [macos-26, macos-15, macos-26-intel, macos-15-intel]
+        default: macos-26
 
 permissions:
   contents: read
@@ -64,7 +70,8 @@ jobs:
   ios_compile:
     name: iOS unsigned compile (macOS)
     if: github.event_name == 'pull_request' || !inputs.publish_testflight
-    runs-on: macos-26
+    # Push'ta girdi yok: macos-26. Elle calistirmada secilen makine.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -102,7 +109,8 @@ jobs:
   testflight:
     name: Signed IPA and manual TestFlight upload
     if: github.event_name == 'workflow_dispatch' && inputs.publish_testflight && github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    # Push'ta girdi yok: macos-26. Elle calistirmada secilen makine.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     environment: ios-testflight
     env:
