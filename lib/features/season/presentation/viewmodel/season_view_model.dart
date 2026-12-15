@@ -117,7 +117,8 @@ String rewardLabel(SeasonReward r) {
 String _baseRewardLabel(SeasonReward r) {
   if (r.isCoins) return '{amount} altın'.trArgs({'amount': r.amount});
   // 063: güçsüz premium yol
-  if (r.isPaidGems) return '{amount} elmas'.trArgs({'amount': r.amount});
+  // Premium yoldan gelen elmas satın alınmış sayılır: yalnız kozmetikte harcanır
+  if (r.isPaidGems) return '{amount} kozmetik elmas'.trArgs({'amount': r.amount});
   if (r.isStylePoints) return '{n} stil puanı'.trArgs({'n': r.amount});
   if (r.isChest) {
     final ad = switch (r.chestType) {

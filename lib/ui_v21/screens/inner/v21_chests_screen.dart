@@ -333,6 +333,8 @@ Future<void> _options(BuildContext context, ChestsViewModel vm, Chest c, bool un
   final reklamVar = adE != null && !adE.featureOff && adE.eligible && c.isUnlocking &&
       (vm.remaining(c)?.inSeconds ?? 0) > 60;
   final krediVar = c.isUnlocking && (ads?.status?.creditSessionIds.isNotEmpty ?? false);
+  final bedel = vm.gemCost(c);
+  final kozmetikUyari = vm.canOpenWithGems(c) && bedel != null && vm.gems < bedel && vm.cosmeticOnlyGems > 0;
   if (!context.mounted) {
     ads?.dispose();
     return;
@@ -345,11 +347,28 @@ Future<void> _options(BuildContext context, ChestsViewModel vm, Chest c, bool un
     message: c.isUnlocking
         ? 'Sayaç çalışıyor. Beklemeden açmak için elmas ya da anahtar kullanabilirsin.'.tr
         : 'Sayacı başlatabilir ya da elmasla hemen açabilirsin.'.tr,
-    content: reklamVar
-        ? Text(
-            'Elmasla: sandık hemen açılır. Reklamla: süre {m} dk kısalır (isteğe bağlı).'.trArgs({'m': adE.reward.amount}),
-            textAlign: TextAlign.center,
-            style: V21Type.label(12, weight: FontWeight.w700, color: V21Colors.textMuted),
+    content: (reklamVar || kozmetikUyari)
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Toplam elmas yetiyor ama sandıkta harcanabilen yetmiyorsa nedeni
+              if (kozmetikUyari)
+                Text(
+                  // dart format off
+                  'Sandık için oyunda kazanılan elmas gerekir. {paid} elmasın satın alma ya da Premium yoldan geldi; onlar yalnız kozmetikte harcanır.'.trArgs({'paid': vm.cosmeticOnlyGems}),
+                  // dart format on
+                  key: const Key('sandik-kozmetik-elmas-uyarisi'),
+                  textAlign: TextAlign.center,
+                  style: V21Type.label(12, weight: FontWeight.w800, color: V21Colors.goldTop),
+                ),
+              if (kozmetikUyari && reklamVar) const SizedBox(height: 6),
+              if (reklamVar)
+                Text(
+                  'Elmasla: sandık hemen açılır. Reklamla: süre {m} dk kısalır (isteğe bağlı).'.trArgs({'m': adE.reward.amount}),
+                  textAlign: TextAlign.center,
+                  style: V21Type.label(12, weight: FontWeight.w700, color: V21Colors.textMuted),
+                ),
+            ],
           )
         : null,
     actions: [

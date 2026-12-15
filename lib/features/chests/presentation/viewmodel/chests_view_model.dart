@@ -62,7 +62,11 @@ class ChestsViewModel extends BaseViewModel {
   /// 056: elmasla hemen açma (kayıtlı değilse seçenek yok)
   final SocialApi? _gemApi;
 
+  /// Sandıkta harcanabilen (oyunda kazanılan) elmas
   int get gems => _session?.user?.gems ?? 0;
+
+  /// Satın alınan ve Premium yoldan gelen elmas: yalnız kozmetikte harcanır
+  int get cosmeticOnlyGems => _session?.user?.paidGems ?? 0;
 
   /// Yuvadaki sandığı elmasla hemen açmanın bedeli (sunucuyla aynı
   /// formül: kalan her 10 dakika 1 elmas, en az 1). Açılamıyorsa null.
@@ -80,7 +84,11 @@ class ChestsViewModel extends BaseViewModel {
     final bedel = gemCost(c);
     if (bedel == null) return Future.value(false);
     if (gems < bedel) {
-      _hata = 'Yeterli elmas yok ({bedel} gerekli, sende {gems}).'.trArgs({'bedel': bedel, 'gems': gems});
+      _hata = cosmeticOnlyGems > 0
+          // dart format off
+          ? 'Sandık için oyunda kazanılan elmas gerekir ({bedel} gerekli, sende {gems}). Satın alınan ve Premium yoldan gelen {paid} elmas yalnız kozmetikte harcanır.'.trArgs({'bedel': bedel, 'gems': gems, 'paid': cosmeticOnlyGems})
+          // dart format on
+          : 'Yeterli elmas yok ({bedel} gerekli, sende {gems}).'.trArgs({'bedel': bedel, 'gems': gems});
       safeNotify();
       return Future.value(false);
     }
