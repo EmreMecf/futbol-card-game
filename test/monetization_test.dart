@@ -77,6 +77,8 @@ class FakeMonetizationApi extends MonetizationApi {
 }
 
 class FakeProvider implements RewardedAdProvider {
+  @override
+  int? lastLoadErrorCode;
   bool consent = true;
   bool loads = true;
   AdShowResult result = AdShowResult.earned;
@@ -174,6 +176,16 @@ void main() {
     expect(api.events, ['failed']);
     expect(provider.calls.where((x) => x.startsWith('load')), hasLength(1));
     expect(c.message, contains('Hakkın düşmedi'));
+    expect(c.message, isNot(contains('kod')));
+  });
+
+  test('yükleme hatasının ağ kodu mesajda görünür (teşhis)', () async {
+    provider
+      ..loads = false
+      ..lastLoadErrorCode = 3;
+    final c = ctrl();
+    expect(await c.watch(AdPlacement.dailyReward), AdLifecycleState.failed);
+    expect(c.message, endsWith('(kod 3)'));
   });
 
   test('yarıda kapatılan reklam ödül vermez, rezervasyon bırakılır', () async {

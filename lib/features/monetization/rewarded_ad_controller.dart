@@ -166,9 +166,12 @@ class RewardedAdController extends ChangeNotifier {
       return _durum;
     }
     if (!yuklendi) {
+      // Hata kodu bırakılmadan önce okunur (teşhis: 3 = dolum yok, 1 = kimlik)
+      final kod = _provider.lastLoadErrorCode;
       _provider.discard();
       await Result.guard(() => _api.event(s.sessionId, 'failed'));
-      _git(AdLifecycleState.failed, 'Şu an reklam yok, birazdan tekrar dene. Hakkın düşmedi.'.tr);
+      final mesaj = 'Şu an reklam yok, birazdan tekrar dene. Hakkın düşmedi.'.tr;
+      _git(AdLifecycleState.failed, kod == null ? mesaj : '$mesaj (${'kod'.tr} $kod)');
       await refreshStatus();
       return _durum;
     }

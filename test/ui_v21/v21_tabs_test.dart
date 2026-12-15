@@ -153,6 +153,26 @@ void main() {
       await unmount(t);
     });
 
+    testWidgets('premium yoksa premium sıra soluk; sahipse taç ve PREMIUM AÇIK şeridi', (t) async {
+      await pump(t, const V21SeasonScreen(), const Size(390, 844));
+      expect(find.byKey(const Key('premium-kilit-perdesi')), findsOneWidget);
+      expect(find.byKey(const Key('premium-acik')), findsNothing);
+      expect(find.byKey(const Key('premium-tac')), findsNothing);
+      await unmount(t);
+
+      season.sezon = goldenSeason(premium: true);
+      await pump(t, const V21SeasonScreen(), const Size(390, 844));
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const Key('premium-kilit-perdesi')), findsNothing);
+      expect(find.byKey(const Key('premium-tac')), findsOneWidget);
+      expect(find.byKey(const Key('premium-acik')), findsOneWidget);
+      expect(find.text('PREMIUM AÇIK'), findsOneWidget);
+      // Kademe 1-7'ye ulaşıldı, premium ödüllerin hiçbiri alınmadı
+      expect(find.text('7 premium ödül alınabilir'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Premium kademe 6: .*alınabilir')), findsOneWidget);
+      await unmount(t);
+    });
+
     testWidgets('TÜMÜNÜ AL sunucuya gider (idempotency anahtarıyla)', (t) async {
       await pump(t, const V21SeasonScreen(), const Size(390, 844));
       await t.tap(find.text('TÜMÜNÜ AL (3)'));

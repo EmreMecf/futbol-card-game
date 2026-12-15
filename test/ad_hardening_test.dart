@@ -51,6 +51,8 @@ class _Api extends MonetizationApi {
 }
 
 class _Provider implements RewardedAdProvider {
+  @override
+  int? lastLoadErrorCode;
   Completer<bool>? holdLoad;
   Completer<AdShowResult>? holdShow;
   bool? personalized;

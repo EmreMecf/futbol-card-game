@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../../../core/audio/game_audio.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/season/presentation/viewmodel/season_view_model.dart';
@@ -134,8 +135,12 @@ class _Body extends StatelessWidget {
         SizedBox(height: 8 * k),
         _RewardRoad(s: s, vm: vm, scale: k, boost: boost),
         SizedBox(height: 6 * k),
-        // 063: güçsüz premium yol satışı (sunucu satmıyorsa görünmez)
-        if (!s.premium) kenar(V21SeasonPremiumOffer(scale: k, onPremium: vm.load)),
+        // 063: güçsüz premium yol satışı (sunucu satmıyorsa görünmez).
+        // Sahipse satış yerine "PREMIUM AÇIK" şeridi: farkı oyuncu görür.
+        if (s.premium)
+          kenar(_PremiumActive(s: s, vm: vm, scale: k))
+        else
+          kenar(V21SeasonPremiumOffer(scale: k, onPremium: () => _premiumAlindi(context, vm))),
         if (missions != null && missions.enabled && missions.missions.isNotEmpty) ...[
           kenar(_Missions(missions: missions, scale: k)),
         ],
@@ -170,6 +175,96 @@ class _Body extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Satın alma bitti: sezonu yenile, premium açıldıysa kutlama penceresi
+Future<void> _premiumAlindi(BuildContext context, SeasonViewModel vm) async {
+  await vm.load();
+  final s = vm.overview;
+  if (s == null || !s.premium || !context.mounted) return;
+  final n = _premiumClaimable(s, vm);
+  GameAudio.sfx(Sfx.seasonClaim);
+  final secim = await V21GameDialog.show<String>(
+    context,
+    subtitle: 'SEZON YOLU'.tr,
+    title: 'PREMIUM AÇILDI!'.tr,
+    icon: const V21CrownIcon(size: 72),
+    // dart format off
+    message: n > 0
+        ? 'Premium yol artık senin. Ulaştığın kademelerdeki {n} premium ödül hemen alınabilir; yeni kademelerde iki ödül birden kazanırsın.'.trArgs({'n': n})
+        : 'Premium yol artık senin. Bundan sonra her kademede ücretsiz ödülün yanında premium ödülü de kazanırsın.'.tr,
+    // dart format on
+    actions: [
+      if (n > 0) V21DialogAction('ÖDÜLLERİ AL'.tr, tone: V21ButtonTone.green, result: 'al'),
+      V21DialogAction('HARİKA'.tr, tone: V21ButtonTone.blue),
+    ],
+  );
+  if (secim == 'al') await vm.claimAll();
+}
+
+/// Ulaşılmış ve alınmamış premium ödül sayısı
+int _premiumClaimable(SeasonOverview s, SeasonViewModel vm) =>
+    s.tiers.where((t) => vm.canClaim(t, 'premium')).length;
+
+/// Premium sahibine satış düğmesi yerine durum şeridi
+class _PremiumActive extends StatelessWidget {
+  final SeasonOverview s;
+  final SeasonViewModel vm;
+  final double scale;
+  const _PremiumActive({required this.s, required this.vm, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final n = _premiumClaimable(s, vm);
+    return Container(
+      key: const Key('premium-acik'),
+      margin: EdgeInsets.only(top: 3 * k, bottom: 4 * k),
+      padding: EdgeInsets.fromLTRB(10 * k, 8 * k, 10 * k, 8 * k),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16 * k),
+        border: Border.all(color: const Color(0xFF7A3E00), width: 2.5 * k),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE15A), Color(0xFFF5A300)],
+        ),
+        boxShadow: [BoxShadow(color: const Color(0x66000000), offset: Offset(0, 3 * k))],
+      ),
+      child: Row(
+        children: [
+          V21CrownIcon(size: 34 * k),
+          SizedBox(width: 10 * k),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('PREMIUM AÇIK'.tr, style: V21Type.title(19 * k, shadows: V21Type.inkShadow(k))),
+                SizedBox(height: 2 * k),
+                Text(
+                  n > 0
+                      ? '{n} premium ödül alınabilir'.trArgs({'n': n})
+                      : 'Her kademede iki ödül kazanıyorsun'.tr,
+                  style: V21Type.label(12 * k, weight: FontWeight.w900, color: const Color(0xFF4A2400)),
+                ),
+              ],
+            ),
+          ),
+          if (n > 0)
+            _GreenButton(
+              label: 'AL'.tr,
+              width: 64 * k,
+              height: 30 * k,
+              fontSize: 17 * k,
+              scale: k,
+              busy: vm.busyAction == 'all',
+              onTap: vm.busyAction != null ? null : vm.claimAll,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -236,6 +331,9 @@ class _TierCard extends StatelessWidget {
               children: [
                 V21SeasonRays(size: 112 * k),
                 V21SeasonStar(size: 96 * k),
+                // Premium sahibi: yıldızın üstünde taç
+                if (s.premium)
+                  Positioned(top: -14 * k, child: V21CrownIcon(key: const Key('premium-tac'), size: 38 * k)),
                 Padding(
                   padding: EdgeInsets.only(top: 8 * k),
                   child: Text('${s.tier}', style: V21Type.title(42 * k, shadows: V21Type.inkShadow(k * 1.6))),
@@ -413,6 +511,23 @@ class _RewardRoadState extends State<_RewardRoad> {
               },
             ),
           ),
+          // Premium alınmamışsa premium sıra soluk: satın alınınca parlar
+          if (!s.premium)
+            Positioned(
+              left: -4 * k,
+              right: 6 * k,
+              top: premiumTop * k,
+              height: premiumYukseklik * k,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: const Key('premium-kilit-perdesi'),
+                  decoration: BoxDecoration(
+                    color: const Color(0x800A0426),
+                    borderRadius: BorderRadius.horizontal(right: Radius.circular(20 * k)),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: 8 * k,
             top: 0,

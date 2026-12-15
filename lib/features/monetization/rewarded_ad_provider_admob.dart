@@ -31,6 +31,9 @@ abstract final class AdUnitIds {
 
 class AdMobRewardedProvider implements RewardedAdProvider {
   RewardedAd? _reklam;
+
+  @override
+  int? lastLoadErrorCode;
   bool _baslatildi = false;
 
   /// Her yükleme/bırakma yeni bir kuşak: geç gelen (zaman aşımına uğramış ya
@@ -68,6 +71,7 @@ class AdMobRewardedProvider implements RewardedAdProvider {
     await _baslat();
     discard();
     final kusak = _kusak;
+    lastLoadErrorCode = null;
     final sonuc = Completer<RewardedAd?>();
     await RewardedAd.load(
       adUnitId: AdUnitIds.rewarded,
@@ -80,7 +84,9 @@ class AdMobRewardedProvider implements RewardedAdProvider {
             sonuc.complete(ad);
           }
         },
-        onAdFailedToLoad: (_) {
+        onAdFailedToLoad: (hata) {
+          // Kod yalnız teşhis için (hassas bilgi içermez)
+          if (kusak == _kusak) lastLoadErrorCode = hata.code;
           if (!sonuc.isCompleted) sonuc.complete(null);
         },
       ),
