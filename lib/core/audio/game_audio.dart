@@ -156,6 +156,16 @@ class GameAudio with WidgetsBindingObserver {
   AudioPlayer? _musicPlayer;
   AudioPlayer? _jinglePlayer;
 
+  /// Android'de her oyuncu varsayılan olarak ses odağını (audio focus)
+  /// TAMAMEN ister. Bir efekt çaldığında müzik oyuncusu odağı kalıcı
+  /// kaybedip duruyordu (menü müziği ilk dokunuşta susuyordu). Efekt ve
+  /// jingle odak istemez, müzikle karışır; odağı yalnız müzik tutar.
+  /// iOS ayarı varsayılanla aynı kalır (oturum uygulama genelinde ortak).
+  static final AudioContext _noFocus = AudioContext(
+    android: AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build().android,
+    iOS: AudioContextConfig().build().iOS,
+  );
+
   Music? _wanted;
   Music? _playing;
   bool _paused = false;
@@ -170,9 +180,11 @@ class GameAudio with WidgetsBindingObserver {
       await _musicPlayer!.setReleaseMode(ReleaseMode.loop);
       _jinglePlayer = AudioPlayer(playerId: 'jingle');
       await _jinglePlayer!.setReleaseMode(ReleaseMode.stop);
+      await _jinglePlayer!.setAudioContext(_noFocus);
       for (var i = 0; i < _sfxVoices; i++) {
         final v = AudioPlayer(playerId: 'efekt_$i');
         await v.setReleaseMode(ReleaseMode.stop);
+        await v.setAudioContext(_noFocus);
         _voices.add(v);
       }
       _settings.addListener(_onSettings);
@@ -250,6 +262,12 @@ class GameAudio with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed || background) {
       _paused = background;
       _applyMusic();
+      // Telefon araması gibi başka bir uygulama odağı aldıysa müzik
+      // duraklamış kalır; öne gelince kaldığı yerden sürdür
+      final p = _musicPlayer;
+      if (!background && _playing != null && p != null && p.state != PlayerState.playing) {
+        _safe(p.resume);
+      }
     }
   }
 

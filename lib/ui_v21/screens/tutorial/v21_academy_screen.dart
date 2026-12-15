@@ -110,6 +110,30 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     });
   }
 
+  /// Yanlış hamlenin NEDENİ (oyuncu genel bir uyarıyla takılıp kalıyordu):
+  /// önce taktik hedefi, sonra güç karşılaştırması.
+  String _whyFailed(AcademyLesson lesson) {
+    final card = _card;
+    if (card == null) return 'Bir kart seç ve KARTI OYNA düğmesine bas.'.tr;
+    if (!lesson.freeTactic && _tactic != lesson.expectedTactic) {
+      return lesson.expectedTactic.isNone
+          ? 'Bu alıştırmada taktik seçme: taktiği kaldırıp yalnız kartı oyna. Kart veya enerji kaybetmezsin.'.tr
+          // dart format off
+          : 'Bu alıştırmada {t} taktiğini seç. Kart veya enerji kaybetmezsin.'.trArgs({'t': lesson.expectedTactic.label});
+          // dart format on
+    }
+    final mine = lesson.myPower(card, _tactic);
+    final theirs = lesson.opponentPower(_tactic);
+    if (lesson.expectedResult == CardDuelResult.draw) {
+      // dart format off
+      return 'Kartının gücü {a}, rakibin {b}. Beraberlik için rakiple eşit güçte kartı seç.'.trArgs({'a': mine, 'b': theirs});
+      // dart format on
+    }
+    // dart format off
+    return 'Kartının gücü {a}, rakibin {b}: rakibi geçemedin. Elindeki daha güçlü kartı seç.'.trArgs({'a': mine, 'b': theirs});
+    // dart format on
+  }
+
   void _retry() => setState(() {
     _correct = false;
     _card = null;
@@ -298,7 +322,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
             const SizedBox(height: 8),
             V21GameButton(label: 'SONRAKİ'.tr, onPressed: _advance, status: _busy ? V21ButtonStatus.loading : V21ButtonStatus.normal),
           ] else ...[
-            _coach('BİR DAHA DENE'.tr, 'Kartın mevkisini, toplam gücünü ve bu alıştırmadaki taktik hedefini kontrol et. Burada kart veya enerji kaybetmezsin.'.tr),
+            _coach('BİR DAHA DENE'.tr, _whyFailed(lesson)),
             const SizedBox(height: 8),
             V21GameButton(label: 'TEKRAR DENE'.tr, tone: V21ButtonTone.blue, onPressed: _retry),
           ],
