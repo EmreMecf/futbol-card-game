@@ -13,23 +13,11 @@ BEGIN
   IF (select gems from users where id=a)<>510 OR (select cosmetic_only_gems from users where id=a)<>500
   THEN RAISE EXCEPTION '081 merge must mark purchased gems cosmetic-only'; END IF;
   r:=gem_status(a);
-  IF (r->>'gems')::int<>510 OR (r->>'spendable_gems')::int<>10 OR (r->>'cosmetic_only_gems')::int<>500
+  -- 084: hepsi harcanabilir; kozmetige ayrilmis kisim durumda gosterilmez
+  IF (r->>'gems')::int<>510 OR (r->>'spendable_gems')::int<>510 OR (r->>'cosmetic_only_gems')::int<>0
   THEN RAISE EXCEPTION '081 status: %',r; END IF;
 
-  -- Altin takasi ve sandik acma satin alinan elmasa dokunamaz
   select count(*) into v_satir from gem_ledger where user_id=a;
-  BEGIN
-    perform buy_coins_with_gems(a,'gold_large','081-gold-1');
-    RAISE EXCEPTION '081 gold exchange used purchased gems';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE 'paid_gems_cosmetic_only:%' THEN RAISE; END IF;
-  END;
-  BEGIN
-    perform _gem_add(a,-20,'chest_instant_open','081c1','081-chest-1');
-    RAISE EXCEPTION '081 chest open used purchased gems';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE 'paid_gems_cosmetic_only:%' THEN RAISE; END IF;
-  END;
   BEGIN
     perform _gem_add(a,-600,'chest_instant_open','081c9','081-chest-9');
     RAISE EXCEPTION '081 overspend accepted';

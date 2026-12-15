@@ -745,6 +745,11 @@ const Map<String, String> kEnStrings = {
   'Sandık alınamadı. Tekrar dene.': 'Couldn\'t claim the chest. Try again.',
   'Sandık alındı{seri}': 'Chest claimed{seri}',
   'Sandık anahtarı': 'Chest key',
+  'Ustalık kitabı': 'Mastery book',
+  'Elmas: {min}–{max} (her miktar eşit olasılıkta).': 'Gems: {min}–{max} (each amount equally likely).',
+  'Ek ödül ihtimali: {p}': 'Extra reward chance: {p}',
+  'Sandık içerik olasılıkları ›': 'Chest content odds ›',
+  'İÇERİK OLASILIKLARI': 'CONTENT ODDS',
   'Sandık bulunamadı.': 'Chest not found.',
   'Sandık hakkı {energy} / {max}. Her {refillMinutes} dakikada bir hak yenilenir{nextText}': 'Chest passes {energy} / {max}. One pass refills every {refillMinutes} minutes{nextText}',
   'Sandık hakkın yoktu: Bronz sandık (hemen açılır)': 'You had no chest pass: Bronze chest (opens instantly)',
@@ -1159,7 +1164,7 @@ const Map<String, String> kEnStrings = {
   'Satın alma şu an doğrulanamadı; ödemen kaybolmaz, uygulama açılınca yeniden denenecek.':
       'The purchase could not be verified right now; your payment is safe and will be retried when the app opens.',
   'ELMAS PAKETLERİ': 'GEM PACKS',
-  'Elmas kozmetik ürünlerde kullanılır; maç gücü vermez.': 'Gems are used for cosmetics; they give no match power.',
+  'Elmas sandık açma, altın ve kozmetikte kullanılır.': 'Gems can be used to open chests, buy gold and buy cosmetics.',
   'SATIN ALIMLARI GERİ YÜKLE': 'RESTORE PURCHASES',
   'SATIN AL': 'BUY',
   '{gems} elmas · {price}': '{gems} gems · {price}',
@@ -1200,8 +1205,6 @@ const Map<String, String> kEnStrings = {
   'ENVANTERİM': 'MY INVENTORY',
   // 063 — güçsüz premium sezon yolu
   '{amount} elmas': '{amount} gems',
-  'Yeterli elmas yok ({bedel} gerekli, sende {gems}). Mağazadan satın alınan {paid} elmas yalnız kozmetikte harcanır.':'Not enough gems ({bedel} needed, you have {gems}). The {paid} gems bought in the store can only be spent on cosmetics.',
-  '{paid} elmasın mağazadan satın alındı; o elmaslar yalnız kozmetikte harcanır, sandık açmaz.':'{paid} of your gems were bought in the store; those can only be spent on cosmetics, not on chests.',
   'PREMIUM YOL': 'PREMIUM TRACK',
   'Elmas ve sezona özel çerçeveler; ulaştığın kademeler hemen açılır. Güç vermez.':
       'Gems and season-exclusive frames; tiers you already reached unlock at once. No power.',
@@ -1331,7 +1334,15 @@ const Map<String, String> kEnStrings = {
   "Doğru hamle! Sonraki tur enerjin: {n}/5.": "Correct move! Your energy next round: {n}/5.",
   "SONRAKİ": "NEXT",
   "BİR DAHA DENE": "TRY AGAIN",
-  "Kartın mevkisini, toplam gücünü ve bu alıştırmadaki taktik hedefini kontrol et. Burada kart veya enerji kaybetmezsin.": "Check the card position, total power and the tactic objective. You do not lose cards or energy here.",
+  'Bir kart seç ve KARTI OYNA düğmesine bas.': 'Pick a card and tap PLAY CARD.',
+  'Bu alıştırmada taktik seçme: taktiği kaldırıp yalnız kartı oyna. Kart veya enerji kaybetmezsin.':
+      'Do not pick a tactic in this drill: clear it and play only the card. You do not lose cards or energy.',
+  'Bu alıştırmada {t} taktiğini seç. Kart veya enerji kaybetmezsin.':
+      'Pick the {t} tactic in this drill. You do not lose cards or energy.',
+  'Kartının gücü {a}, rakibin {b}. Beraberlik için rakiple eşit güçte kartı seç.':
+      'Your card has {a} power, the rival {b}. For a draw, pick the card with equal power.',
+  'Kartının gücü {a}, rakibin {b}: rakibi geçemedin. Elindeki daha güçlü kartı seç.':
+      'Your card has {a} power, the rival {b}: not enough. Pick the stronger card in your hand.',
   "ANTRENMAN TAMAMLANDI!": "PRACTICE COMPLETE!",
   "Artık kart seçmeyi, kimyayı, enerji yönetimini ve taktikleri biliyorsun. Şimdi Maça Hazırlan ekranında hazır kadronla bot öğreticisine geçebilirsin; açıksa üç kısa maç seni bekliyor.": "You now know card selection, chemistry, energy and tactics. On Match Preparation, you can enter the bot tutorial with your starter squad; three short matches are available when enabled.",
   "ARENA REHBERİ": "ARENA GUIDE",

@@ -21,12 +21,14 @@ import '../../../core/l10n/app_language.dart';
 /// VERİ: sunucudaki AKTİF sürümün tabloları (`ChestsViewModel.loadOdds` →
 /// `/api/chests/odds`). İstemci hiçbir oranı kendisi tutmaz.
 class V21ChestOddsScreen extends StatelessWidget {
-  const V21ChestOddsScreen({super.key});
+  /// 085: belirli kural sürümü (null: aktif sürüm)
+  final int? version;
+  const V21ChestOddsScreen({super.key, this.version});
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider<ChestsViewModel>(
-    create: (_) => getIt<ChestsViewModel>()..loadOdds(),
-    child: const _Body(),
+    create: (_) => getIt<ChestsViewModel>()..loadOdds(version: version),
+    child: _Body(version: version),
   );
 }
 
@@ -42,7 +44,8 @@ const _tierColor = {
 Map<String, String> get _tierShort => {'bronze': 'BRZ'.tr, 'silver': 'GMŞ'.tr, 'gold': 'ALT'.tr, 'diamond': 'ELM'.tr, 'legend': 'EFS'.tr};
 
 class _Body extends StatelessWidget {
-  const _Body();
+  final int? version;
+  const _Body({this.version});
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +58,7 @@ class _Body extends StatelessWidget {
       fallbackRoute: AppRoutes.chests,
       state: o == null ? (vm.hasError ? V21PageState.error : V21PageState.loading) : V21PageState.ready,
       errorMessage: vm.errorMessage,
-      onRetry: () => vm.loadOdds(),
+      onRetry: () => vm.loadOdds(version: version),
       trailing: o == null
           ? null
           : (context, k) => V21Tag(
@@ -170,10 +173,30 @@ class _TypePanel extends StatelessWidget {
             '{p}Yuvalar ve posta kutusu doluysa: {compensation} altın telafi.'.trArgs({'p': type != ChestTypes.bronze ? 'Garanti yuvası daha yüksek nadirlik verir. '.tr : '', 'compensation': rule.compensation}),
             style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textMuted),
           ),
+          // 085: sandıktan çıkabilecek diğer her şey (elmas ve ek item'lar)
+          if (gemRange.length == 2) ...[
+            SizedBox(height: 4 * k),
+            Text(
+              'Elmas: {min}–{max} (her miktar eşit olasılıkta).'.trArgs({'min': gemRange.first, 'max': gemRange.last}),
+              key: Key('olasilik-elmas-$type'),
+              style: V21Type.label(11 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
+            ),
+          ],
+          if (ekstra.isNotEmpty) ...[
+            SizedBox(height: 4 * k),
+            Text(
+              'Ek ödül ihtimali: {p}'.trArgs({'p': ekstra}),
+              key: Key('olasilik-ek-$type'),
+              style: V21Type.label(11 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
+            ),
+          ],
         ],
       ),
     );
   }
+
+  List<int> get gemRange => odds.gems[type] ?? const [];
+  String get ekstra => extrasOddsSummary(odds.extras[type] ?? const {}, odds.extrasBookTiers);
 }
 
 /// Eşit sütunlu, taşmayan tablo (sığmayan metin küçülür)

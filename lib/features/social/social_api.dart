@@ -317,8 +317,13 @@ class GemStatus {
   final int openSecondsPerGem;
   const GemStatus({required this.gems, this.paidGems, this.unifiedWallet = false, this.cosmeticOnlyGems = 0, this.exchange = const [], this.openCosts = const {}, this.openSecondsPerGem = 600});
 
-  /// Altın takası ve sandık açmada kullanılabilir elmas
-  int get spendableGems => (gems - cosmeticOnlyGems).clamp(0, gems < 0 ? 0 : gems);
+  /// Altın takası ve sandık açmada kullanılabilir elmas. 084: satın alınan
+  /// elmas ([paidGems], ayrı cüzdan) da harcanır; sunucu hâlâ kozmetiğe
+  /// ayrılmış kısım bildirirse (084 öncesi sunucu) o kısım düşülür.
+  int get spendableGems {
+    final toplam = gems + (paidGems ?? 0);
+    return (toplam - cosmeticOnlyGems).clamp(0, toplam < 0 ? 0 : toplam);
+  }
 
   factory GemStatus.fromJson(Map<String, dynamic> j) => GemStatus(
     gems: _i(j['gems']),

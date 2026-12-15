@@ -1,7 +1,9 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../features/monetization/purchase/purchase_controller.dart';
 import '../../../features/monetization/monetization_models.dart';
 import '../../ui_v21.dart';
@@ -81,8 +83,17 @@ class _V21GemPacksSectionState extends State<V21GemPacksSection> {
             if (kStagingMonetizationTest) Text('TEST MODU — Gerçek ödeme alınmaz.'.tr, style: V21Type.label(13 * k, color: V21Colors.textMuted)),
             SizedBox(height: 4 * k),
             Text(
-              'Elmas kozmetik ürünlerde kullanılır; maç gücü vermez.'.tr,
+              'Elmas sandık açma, altın ve kozmetikte kullanılır.'.tr,
               style: V21Type.label(12 * k, weight: FontWeight.w600, color: V21Colors.textMuted),
+            ),
+            // 085: elmasla rastgele içerikli sandık açılabildiği için olasılıklar satın almadan önce
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('elmas-sandik-olasiliklari'),
+                onPressed: () => context.push(AppRoutes.chestOdds),
+                child: Text('Sandık içerik olasılıkları ›'.tr, style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop)),
+              ),
             ),
             SizedBox(height: 10 * k),
             Wrap(

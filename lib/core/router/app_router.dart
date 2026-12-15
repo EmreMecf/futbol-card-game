@@ -113,7 +113,7 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.chestOdds,
-        builder: (context, state) => const V21ChestOddsScreen(),
+        builder: (context, state) => V21ChestOddsScreen(version: int.tryParse(state.uri.queryParameters['version'] ?? '')),
       ),
       GoRoute(
         path: AppRoutes.progress,

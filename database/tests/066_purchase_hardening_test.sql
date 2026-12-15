@@ -123,7 +123,8 @@ BEGIN
       '_season_grant', '_season_premium_power_free', 'admin_list',   -- admin_list yalniz okur (069)
       'account_deletion_info',  -- yalniz okur: silmeden once uyari (072)
       '_unified_gem_add', 'enable_unified_gem_wallet', 'gem_status', -- 079: explicit activation, audited merge, status read
-      'season_paid_gems_to_free'); -- 083: eski sezon elmasini elle, onayla cevirir
+      'season_paid_gems_to_free', -- 083: eski sezon elmasini elle, onayla cevirir
+      '_gem_add'); -- 084: sandik/altin harcamasinda ucretsiz yetmezse ucretliden
   IF v_kotu IS NOT NULL THEN
     RAISE EXCEPTION '066: ucretli elmasa dokunan beklenmeyen fonksiyon(lar): %', v_kotu;
   END IF;
@@ -131,7 +132,8 @@ BEGIN
   select string_agg(p.proname, ', ' order by p.proname) into v_kotu
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosrc ~* '_paid_gem_add\s*\([^;]*,\s*-'
-    and p.proname not in ('buy_cosmetic', 'purchase_refund', 'purchase_partial_refund');
+    and p.proname not in ('buy_cosmetic', 'purchase_refund', 'purchase_partial_refund',
+      '_gem_add');  -- 084: urun karari, satin alinan elmas sandik ve altinda da harcanir
   IF v_kotu IS NOT NULL THEN RAISE EXCEPTION '066: beklenmeyen ucretli elmas harcamasi: %', v_kotu; END IF;
 END
 $test$;

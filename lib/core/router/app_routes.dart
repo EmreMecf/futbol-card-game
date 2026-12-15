@@ -53,6 +53,9 @@ class AppRoutes {
   static const String chests = '/sandiklar';
   static const String chestOdds = '/sandiklar/olasiliklar';
 
+  /// 085: belirli bir kural sürümünün olasılıkları (sandık o sürümle açılır)
+  static String chestOddsFor(int version) => '$chestOdds?version=$version';
+
   /// Ekonomi V2 (FAZ 2): futbolcu seviyeleri
   static const String progress = '/gelisim';
 

@@ -239,6 +239,15 @@ abstract class ChestOdds with _$ChestOdds {
     @Default({}) Map<String, List<Map<String, int>>> slotOdds,
     @Default({}) Map<String, int> pity,
     @Default(1000) int weightTotal,
+
+    /// 085: sandık türü -> ek item (chest_key, mastery_book) -> binde ihtimal
+    @Default({}) Map<String, Map<String, int>> extras,
+
+    /// 085: ustalık kitabı çıkarsa nadirlik -> yüzde ağırlık
+    @Default({}) Map<String, int> extrasBookTiers,
+
+    /// 085: sandık türü -> [en az, en çok] elmas (aralıkta eşit olasılık)
+    @Default({}) Map<String, List<int>> gems,
   }) = _ChestOdds;
 
   factory ChestOdds.fromJson(Map<String, dynamic> json) => _$ChestOddsFromJson(json);

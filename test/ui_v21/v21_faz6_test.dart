@@ -192,6 +192,20 @@ void main() {
       expect(find.textContaining('Şanssızlık koruması'), findsOneWidget);
       await unmount(t);
     });
+
+    testWidgets('085: sandıktan çıkan elmas ve ek item ihtimalleri de gösterilir', (t) async {
+      await pump(t, const V21ChestOddsScreen(version: 2), const Size(390, 844));
+      expect(t.takeException(), isNull);
+      expect(find.text('SÜRÜM 2'), findsOneWidget);
+      final elmas = find.byKey(const Key('olasilik-elmas-gold'));
+      await t.scrollUntilVisible(elmas, 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Elmas: 5–10 (her miktar eşit olasılıkta).'), findsOneWidget);
+      expect(
+        find.text('Ek ödül ihtimali: Sandık anahtarı %10 · Ustalık kitabı %30 (Bronz %35 · Gümüş %35 · Elmas %25 · Efsane %5)'),
+        findsOneWidget,
+      );
+      await unmount(t);
+    });
   });
 
   group('Kadro kurma', () {

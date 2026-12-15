@@ -225,10 +225,10 @@ class GemStoreViewModel extends BaseViewModel {
     safeNotify();
   }
 
-  /// 081: satın alınan elmas yalnız kozmetikte; takas kalanla yapılır
+  /// 084: satın alınan elmas da takasta harcanır (önce oyun elması)
   int get spendableGems {
     final d = _durum;
-    return d == null ? gems : (gems - d.cosmeticOnlyGems).clamp(0, gems < 0 ? 0 : gems);
+    return d == null ? gems + (_session?.user?.paidGems ?? 0) : d.spendableGems;
   }
 
   bool canBuy(GemOffer o) => spendableGems >= o.gems;
@@ -261,10 +261,16 @@ class GemStoreViewModel extends BaseViewModel {
     final r = s.dataOrNull!;
     final yeniElmas = (r['gems_after'] as num?)?.toInt();
     final yeniAltin = (r['coins_after'] as num?)?.toInt();
+    // 084: sunucu önce oyun elmasını harcar, eksik kalanı satın alınandan
+    final oyunOnce = _durum?.gems ?? gems;
+    final ucretliOnce = _durum?.paidGems ?? _session?.user?.paidGems;
+    final yeniUcretli = (yeniElmas == null || ucretliOnce == null)
+        ? null
+        : (ucretliOnce - (o.gems - oyunOnce).clamp(0, o.gems)).clamp(0, ucretliOnce);
     if (_durum != null && yeniElmas != null) {
       _durum = GemStatus(
         gems: yeniElmas,
-        paidGems: _durum!.paidGems,
+        paidGems: yeniUcretli ?? _durum!.paidGems,
         unifiedWallet: _durum!.unifiedWallet,
         cosmeticOnlyGems: _durum!.cosmeticOnlyGems,
         exchange: _durum!.exchange,
@@ -272,7 +278,7 @@ class GemStoreViewModel extends BaseViewModel {
         openSecondsPerGem: _durum!.openSecondsPerGem,
       );
     }
-    await _oturum(gems: yeniElmas, coins: yeniAltin);
+    await _oturum(gems: yeniElmas, coins: yeniAltin, paid: yeniUcretli);
     _bilgi = '+{coins} altın hesabına eklendi.'.trArgs({'coins': o.coins});
     safeNotify();
     return true;

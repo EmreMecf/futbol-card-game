@@ -545,7 +545,15 @@ class GoldenChestRepo implements ChestRepository {
   @override
   Future<Result<ChestInventory>> fetchInventory() async => Success(inventory);
   @override
-  Future<Result<ChestOdds>> fetchOdds({int? version}) async => Success(kGoldenChestOdds);
+  /// 085: sürüm 2 istenirse elmas ve ek item ihtimalleriyle (golden sürüm 1 aynı kalır)
+  Future<Result<ChestOdds>> fetchOdds({int? version}) async => Success(version == 2
+      ? kGoldenChestOdds.copyWith(
+          version: 2,
+          gems: {'gold': [5, 10]},
+          extras: {'gold': {'chest_key': 100, 'mastery_book': 300}},
+          extrasBookTiers: {'bronze': 35, 'silver': 35, 'diamond': 25, 'legend': 5},
+        )
+      : kGoldenChestOdds);
   @override
   Future<Result<SourceChest>> fetchMatchChest(String matchId) async => Success(matchChest);
   @override

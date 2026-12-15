@@ -33,6 +33,9 @@ class FakeSocialApi extends SocialApi {
   final calls = <String>[];
   int bakiye = 40;
   int kozmetikElmas = 0;
+
+  /// 084: ayrı cüzdandaki satın alınan elmas (null: sunucu bildirmiyor)
+  int? ucretliElmas;
   int coins = 1000;
   String? failCode;
 
@@ -94,7 +97,7 @@ class FakeSocialApi extends SocialApi {
   });
 
   @override
-  Future<GemStatus> gems() async => GemStatus(gems: bakiye, cosmeticOnlyGems: kozmetikElmas, exchange: const [
+  Future<GemStatus> gems() async => GemStatus(gems: bakiye, paidGems: ucretliElmas, cosmeticOnlyGems: kozmetikElmas, exchange: const [
     GemOffer(slug: 'gold_small', gems: 10, coins: 250),
     GemOffer(slug: 'gold_medium', gems: 50, coins: 1400),
   ]);
@@ -103,7 +106,10 @@ class FakeSocialApi extends SocialApi {
   Future<Map<String, dynamic>> exchange(String offer, {required String key}) async {
     calls.add('exchange:$offer:$key');
     final o = offer == 'gold_small' ? (10, 250) : (50, 1400);
-    bakiye -= o.$1;
+    // 084: önce oyun elması, eksik kalan satın alınandan
+    final oyun = o.$1 < bakiye ? o.$1 : bakiye;
+    bakiye -= oyun;
+    if (ucretliElmas != null) ucretliElmas = ucretliElmas! - (o.$1 - oyun);
     coins += o.$2;
     return {'gems_after': bakiye, 'coins_after': coins};
   }
@@ -297,14 +303,26 @@ void main() {
       expect(find.text('2.930'), findsOneWidget);
       expect(session.user!.coins, 1250);
       expect(find.text('+250 altın hesabına eklendi.'), findsOneWidget);
-      // 50 elmas yok: sunucuya gitmeden uyarı
+      // 084: 30 oyun elması yetmez, eksik 20 satın alınandan düşer
       await t.tap(find.byKey(const Key('elmas-gold_medium')));
       await settle(t);
-      expect(api.calls.where((c) => c.startsWith('exchange:gold_medium')), isEmpty);
-      expect(find.text('Yeterli elmas yok (50 gerekli).'), findsOneWidget);
+      expect(api.calls.where((c) => c.startsWith('exchange:gold_medium')), hasLength(1));
+      expect(session.user!.gems, 0);
+      expect(session.user!.paidGems, 2880);
     });
 
-    testWidgets('mağaza: satın alınan elmas altın takasında kullanılmaz', (t) async {
+    testWidgets('mağaza: satın alınan elmas altın takasında kullanılır (084)', (t) async {
+      api.ucretliElmas = 100;
+      await session.updateUser(session.user!.copyWith(gems: 0, paidGems: 100));
+      api.bakiye = 0;
+      await pump(t, const SingleChildScrollView(child: V21GemStoreSection()));
+      await t.tap(find.byKey(const Key('elmas-gold_small')));
+      await settle(t);
+      expect(api.calls.where((c) => c.startsWith('exchange:gold_small')), hasLength(1));
+      expect(session.user!.paidGems, 90, reason: 'oyun elması 0: 10 elmas satın alınandan');
+    });
+
+    testWidgets('mağaza: eski sunucu kozmetik kısım bildirirse takas engellenir', (t) async {
       api.kozmetikElmas = 35;
       final altin = session.user!.coins;
       await pump(t, const SingleChildScrollView(child: V21GemStoreSection()));
@@ -346,15 +364,14 @@ void main() {
       expect(await vm.openWithGems(kapali), isFalse);
       expect(vm.actionError, startsWith('Yeterli elmas yok'));
 
-      // Mağaza elmasıyla toplam yetse de sandık açılmaz;
-      // neden açıkça söylenir ve sunucuya gidilmez
-      final cagri = api.calls.length;
-      await session.updateUser(session.user!.copyWith(gems: 0, paidGems: 500));
-      expect(vm.cosmeticOnlyGems, 500);
-      expect(await vm.openWithGems(kapali), isFalse);
-      expect(vm.actionError, startsWith('Yeterli elmas yok'));
-      expect(vm.actionError, contains('satın alınan 500 elmas yalnız kozmetikte'));
-      expect(api.calls.length, cagri);
+      // 084: satın alınan elmas da sandık açar; oyun elması önce harcanır,
+      // eksik kalan satın alınandan düşülür (sunucuyla aynı sıra)
+      await session.updateUser(session.user!.copyWith(gems: 2, paidGems: 500));
+      expect(vm.gems, 502);
+      final bedel2 = vm.gemCost(kapali)!;
+      expect(await vm.openWithGems(kapali), isTrue);
+      expect(api.calls.last, 'gemopen:${kapali.id}:$bedel2');
+      expect(session.user!.paidGems, 500 - (bedel2 - 2));
       vm.dispose();
     });
   });

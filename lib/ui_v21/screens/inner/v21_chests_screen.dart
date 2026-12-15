@@ -333,8 +333,6 @@ Future<void> _options(BuildContext context, ChestsViewModel vm, Chest c, bool un
   final reklamVar = adE != null && !adE.featureOff && adE.eligible && c.isUnlocking &&
       (vm.remaining(c)?.inSeconds ?? 0) > 60;
   final krediVar = c.isUnlocking && (ads?.status?.creditSessionIds.isNotEmpty ?? false);
-  final bedel = vm.gemCost(c);
-  final kozmetikUyari = vm.canOpenWithGems(c) && bedel != null && vm.gems < bedel && vm.cosmeticOnlyGems > 0;
   if (!context.mounted) {
     ads?.dispose();
     return;
@@ -347,28 +345,11 @@ Future<void> _options(BuildContext context, ChestsViewModel vm, Chest c, bool un
     message: c.isUnlocking
         ? 'Sayaç çalışıyor. Beklemeden açmak için elmas ya da anahtar kullanabilirsin.'.tr
         : 'Sayacı başlatabilir ya da elmasla hemen açabilirsin.'.tr,
-    content: (reklamVar || kozmetikUyari)
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Toplam elmas yetiyor ama sandıkta harcanabilen yetmiyorsa nedeni
-              if (kozmetikUyari)
-                Text(
-                  // dart format off
-                  '{paid} elmasın mağazadan satın alındı; o elmaslar yalnız kozmetikte harcanır, sandık açmaz.'.trArgs({'paid': vm.cosmeticOnlyGems}),
-                  // dart format on
-                  key: const Key('sandik-kozmetik-elmas-uyarisi'),
-                  textAlign: TextAlign.center,
-                  style: V21Type.label(12, weight: FontWeight.w800, color: V21Colors.goldTop),
-                ),
-              if (kozmetikUyari && reklamVar) const SizedBox(height: 6),
-              if (reklamVar)
-                Text(
-                  'Elmasla: sandık hemen açılır. Reklamla: süre {m} dk kısalır (isteğe bağlı).'.trArgs({'m': adE.reward.amount}),
-                  textAlign: TextAlign.center,
-                  style: V21Type.label(12, weight: FontWeight.w700, color: V21Colors.textMuted),
-                ),
-            ],
+    content: reklamVar
+        ? Text(
+            'Elmasla: sandık hemen açılır. Reklamla: süre {m} dk kısalır (isteğe bağlı).'.trArgs({'m': adE.reward.amount}),
+            textAlign: TextAlign.center,
+            style: V21Type.label(12, weight: FontWeight.w700, color: V21Colors.textMuted),
           )
         : null,
     actions: [
@@ -398,10 +379,14 @@ Future<void> _options(BuildContext context, ChestsViewModel vm, Chest c, bool un
           result: 'ad',
         ),
       if (krediVar) V21DialogAction('KAYITLI HIZLANDIRMAYI KULLAN'.tr, tone: V21ButtonTone.green, result: 'credit'),
+      // 085: elmas harcamadan önce bu sandığın olasılıkları (kendi kural sürümü)
+      if (vm.canOpenWithGems(c)) V21DialogAction('İÇERİK OLASILIKLARI'.tr, tone: V21ButtonTone.purple, result: 'odds'),
       V21DialogAction('VAZGEÇ'.tr, tone: V21ButtonTone.purple),
     ],
   );
   switch (choice) {
+    case 'odds':
+      if (context.mounted) await context.push(AppRoutes.chestOddsFor(c.rulesVersion));
     case 'ad':
       if (context.mounted) await runRewardedAd(context, ads!, AdPlacement.chestSpeedup, targetId: c.id);
       await vm.refresh();

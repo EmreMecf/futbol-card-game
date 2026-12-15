@@ -43,3 +43,25 @@ String extrasSummary(Map<String, int> extras) => extras.entries.where((e) => e.v
       };
       return e.value > 1 ? '$ad ×${e.value}' : ad;
     }).join(' · ');
+
+/// 085: olasılık ekranı için ek ödül ihtimalleri (binde ağırlık → yüzde).
+/// Ör. "Sandık anahtarı %10 · Ustalık kitabı %30 (Bronz %35 · …)"
+String extrasOddsSummary(Map<String, int> extras, Map<String, int> bookTiers) {
+  String yuzde(num v) {
+    final m = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+    return '%${m.replaceAll('.', ',')}';
+  }
+
+  return extras.entries.where((e) => e.value > 0).map((e) {
+    final oran = yuzde(e.value / 10);
+    if (e.key == 'mastery_book') {
+      final toplam = bookTiers.values.fold<int>(0, (a, b) => a + b);
+      final dagilim = toplam <= 0
+          ? ''
+          : ' (${bookTiers.entries.where((t) => t.value > 0).map((t) => '${tierNameTr(t.key)} ${yuzde(t.value * 100 / toplam)}').join(' · ')})';
+      return '${'Ustalık kitabı'.tr} $oran$dagilim';
+    }
+    final ad = e.key == 'chest_key' ? 'Sandık anahtarı'.tr : e.key;
+    return '$ad $oran';
+  }).join(' · ');
+}

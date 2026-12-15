@@ -62,11 +62,9 @@ class ChestsViewModel extends BaseViewModel {
   /// 056: elmasla hemen açma (kayıtlı değilse seçenek yok)
   final SocialApi? _gemApi;
 
-  /// Sandıkta harcanabilen (oyunda kazanılan) elmas
-  int get gems => _session?.user?.gems ?? 0;
-
-  /// Mağazadan satın alınan elmas: yalnız kozmetikte harcanır (083: sezon elması değil)
-  int get cosmeticOnlyGems => _session?.user?.paidGems ?? 0;
+  /// Sandıkta harcanabilen elmas. 084: satın alınan elmas da dahil
+  /// (sunucu önce oyunda kazanılanı, sonra satın alınanı harcar).
+  int get gems => (_session?.user?.gems ?? 0) + (_session?.user?.paidGems ?? 0);
 
   /// Yuvadaki sandığı elmasla hemen açmanın bedeli (sunucuyla aynı
   /// formül: kalan her 10 dakika 1 elmas, en az 1). Açılamıyorsa null.
@@ -84,28 +82,27 @@ class ChestsViewModel extends BaseViewModel {
     final bedel = gemCost(c);
     if (bedel == null) return Future.value(false);
     if (gems < bedel) {
-      _hata = cosmeticOnlyGems > 0
-          // dart format off
-          ? 'Yeterli elmas yok ({bedel} gerekli, sende {gems}). Mağazadan satın alınan {paid} elmas yalnız kozmetikte harcanır.'.trArgs({'bedel': bedel, 'gems': gems, 'paid': cosmeticOnlyGems})
-          // dart format on
-          : 'Yeterli elmas yok ({bedel} gerekli, sende {gems}).'.trArgs({'bedel': bedel, 'gems': gems});
+      _hata = 'Yeterli elmas yok ({bedel} gerekli, sende {gems}).'.trArgs({'bedel': bedel, 'gems': gems});
       safeNotify();
       return Future.value(false);
     }
+    final oyunOnce = _session?.user?.gems ?? 0;
     return _eylem(c.id, 'gem:${c.id}',
         (k) => Result.guard(() => _gemApi!.openChestWithGems(c.id, bedel, key: k)), (sonuc) async {
       _sonAcilis = sonuc;
-      await _bakiyeGuncelle(sonuc);
+      await _bakiyeGuncelle(sonuc, ucretliHarcanan: (bedel - oyunOnce).clamp(0, bedel));
       await refresh();
     });
   }
 
-  Future<void> _bakiyeGuncelle(ChestOpenResult sonuc) async {
+  /// [ucretliHarcanan]: 084, oyun elması yetmeyince satın alınandan düşen kısım
+  Future<void> _bakiyeGuncelle(ChestOpenResult sonuc, {int ucretliHarcanan = 0}) async {
     final kullanici = _session?.user;
     if (kullanici == null) return;
     await _session!.updateUser(kullanici.copyWith(
       coins: sonuc.coinsAfter ?? kullanici.coins,
       gems: sonuc.gemsAfter ?? kullanici.gems,
+      paidGems: (kullanici.paidGems - ucretliHarcanan).clamp(0, kullanici.paidGems),
     ));
   }
 

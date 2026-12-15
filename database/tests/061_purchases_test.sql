@@ -87,15 +87,13 @@ BEGIN
     RAISE EXCEPTION '061: bilinmeyen iade';
   END IF;
 
-  -- ---------- ÜCRETLİ ELMAS GÜÇ SATMAZ ----------
+  -- ---------- 084: ÜCRETLİ ELMAS ALTINA DA ÇEVRİLİR ----------
   update users set gems = 0 where id = a;
-  BEGIN
-    perform buy_coins_with_gems(a, 'gold_small', 'k-ucretli');
-    RAISE EXCEPTION '061: ucretli elmas altina cevrilmemeli';
-  EXCEPTION WHEN raise_exception THEN
-    GET STACKED DIAGNOSTICS v_hata = MESSAGE_TEXT;
-    IF v_hata NOT LIKE 'not_enough_gems:%' THEN RAISE; END IF;
-  END;
+  perform buy_coins_with_gems(a, 'gold_small', 'k-ucretli');
+  IF (select paid_gems from users where id = a) <> 230 - (select (x ->> 'gems')::int
+        from jsonb_array_elements(_gem_rules() -> 'exchange') x where x ->> 'slug' = 'gold_small') THEN
+    RAISE EXCEPTION '084: ucretli elmas altin takasinda harcanmali';
+  END IF;
   BEGIN
     insert into product_catalog (id, category, product_type, name, contents)
     values ('kotu_paket', 'EVENT_OFFER', 'consumable', 'Altin', '{"coins": 1000}');
