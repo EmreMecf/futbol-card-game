@@ -48,9 +48,11 @@ beyandır**; sen doğrulamadan gönderilmez.
 | Görsel | Durum |
 |---|---|
 | Simge 512×512 | `docs/magaza/play-icon-512.png` (iOS simgesinden) |
-| Özellik görseli 1024×500 | **BLOCKED: tasarlanmadı** |
-| Telefon ekran görüntüleri (en az 2) | **BLOCKED: gerçek cihazdan alınmalı** |
-| 7" / 10" tablet görüntüleri | **BLOCKED** |
+| Özellik görseli 1024×500 | `docs/magaza/play/ozellik_gorseli_1024x500.jpg` (site görseli + logo) |
+| Telefon ekran görüntüleri (8 adet, 1080×1920) | `docs/magaza/play/01_home.jpg` … `08_store.jpg` (arayüz testlerinin 432×768 düzeninden 2,5 kat çözünürlükle) |
+| 7" / 10" tablet görüntüleri | İsteğe bağlı, yüklenmedi |
+
+Google Play mağaza kaydı 2026-12-15'te bu görsellerle dolduruldu.
 
 ## App Store Connect / TestFlight
 
