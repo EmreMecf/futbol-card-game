@@ -122,7 +122,8 @@ BEGIN
       'purchase_reinstate', 'cosmetic_shop', 'buy_cosmetic', 'buy_cosmetic_with_style', 'admin_monetization_metrics',
       '_season_grant', '_season_premium_power_free', 'admin_list',   -- admin_list yalniz okur (069)
       'account_deletion_info',  -- yalniz okur: silmeden once uyari (072)
-      '_unified_gem_add', 'enable_unified_gem_wallet', 'gem_status'); -- 079: explicit activation, audited merge, status read
+      '_unified_gem_add', 'enable_unified_gem_wallet', 'gem_status', -- 079: explicit activation, audited merge, status read
+      'season_paid_gems_to_free'); -- 083: eski sezon elmasini elle, onayla cevirir
   IF v_kotu IS NOT NULL THEN
     RAISE EXCEPTION '066: ucretli elmasa dokunan beklenmeyen fonksiyon(lar): %', v_kotu;
   END IF;

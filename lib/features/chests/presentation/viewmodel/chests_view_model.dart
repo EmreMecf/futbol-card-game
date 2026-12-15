@@ -65,7 +65,7 @@ class ChestsViewModel extends BaseViewModel {
   /// Sandıkta harcanabilen (oyunda kazanılan) elmas
   int get gems => _session?.user?.gems ?? 0;
 
-  /// Satın alınan ve Premium yoldan gelen elmas: yalnız kozmetikte harcanır
+  /// Mağazadan satın alınan elmas: yalnız kozmetikte harcanır (083: sezon elması değil)
   int get cosmeticOnlyGems => _session?.user?.paidGems ?? 0;
 
   /// Yuvadaki sandığı elmasla hemen açmanın bedeli (sunucuyla aynı
@@ -86,7 +86,7 @@ class ChestsViewModel extends BaseViewModel {
     if (gems < bedel) {
       _hata = cosmeticOnlyGems > 0
           // dart format off
-          ? 'Sandık için oyunda kazanılan elmas gerekir ({bedel} gerekli, sende {gems}). Satın alınan ve Premium yoldan gelen {paid} elmas yalnız kozmetikte harcanır.'.trArgs({'bedel': bedel, 'gems': gems, 'paid': cosmeticOnlyGems})
+          ? 'Yeterli elmas yok ({bedel} gerekli, sende {gems}). Mağazadan satın alınan {paid} elmas yalnız kozmetikte harcanır.'.trArgs({'bedel': bedel, 'gems': gems, 'paid': cosmeticOnlyGems})
           // dart format on
           : 'Yeterli elmas yok ({bedel} gerekli, sende {gems}).'.trArgs({'bedel': bedel, 'gems': gems});
       safeNotify();

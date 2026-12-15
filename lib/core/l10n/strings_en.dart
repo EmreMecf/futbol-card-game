@@ -1200,9 +1200,8 @@ const Map<String, String> kEnStrings = {
   'ENVANTERİM': 'MY INVENTORY',
   // 063 — güçsüz premium sezon yolu
   '{amount} elmas': '{amount} gems',
-  '{amount} kozmetik elmas': '{amount} cosmetic gems',
-  'Sandık için oyunda kazanılan elmas gerekir ({bedel} gerekli, sende {gems}). Satın alınan ve Premium yoldan gelen {paid} elmas yalnız kozmetikte harcanır.': 'Chests need gems earned in play ({bedel} needed, you have {gems}). The {paid} gems from purchases and the Premium track can only be spent on cosmetics.',
-  'Sandık için oyunda kazanılan elmas gerekir. {paid} elmasın satın alma ya da Premium yoldan geldi; onlar yalnız kozmetikte harcanır.': 'Chests need gems earned in play. {paid} of your gems came from purchases or the Premium track; those can only be spent on cosmetics.',
+  'Yeterli elmas yok ({bedel} gerekli, sende {gems}). Mağazadan satın alınan {paid} elmas yalnız kozmetikte harcanır.':'Not enough gems ({bedel} needed, you have {gems}). The {paid} gems bought in the store can only be spent on cosmetics.',
+  '{paid} elmasın mağazadan satın alındı; o elmaslar yalnız kozmetikte harcanır, sandık açmaz.':'{paid} of your gems were bought in the store; those can only be spent on cosmetics, not on chests.',
   'PREMIUM YOL': 'PREMIUM TRACK',
   'Elmas ve sezona özel çerçeveler; ulaştığın kademeler hemen açılır. Güç vermez.':
       'Gems and season-exclusive frames; tiers you already reached unlock at once. No power.',

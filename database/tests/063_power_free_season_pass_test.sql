@@ -59,7 +59,8 @@ BEGIN
     GET STACKED DIAGNOSTICS v_hata = MESSAGE_TEXT;
     IF v_hata NOT LIKE 'premium_required:%' THEN RAISE; END IF;
   END;
-  v_paid := (select paid_gems from users where id = a);
+  -- 083: sezon elmasi ucretsiz elmas olarak verilir (sandikta da harcanir)
+  v_paid := (select gems from users where id = a);
   v_coins := (select coins from users where id = a);
   r := purchase_grant_verified(a, 'android', 'season_pass_premium', 'GPA.SP1', 'hsp1', 'sandbox', 'purchased');
   IF r ->> 'status' <> 'granted' OR NOT _season_premium_owned(a, s.id) THEN
@@ -70,9 +71,9 @@ BEGIN
   r := claim_all_season_rewards(a);
   -- 12 ücretsiz + 12 premium
   IF (r ->> 'count')::int <> 24 THEN RAISE EXCEPTION '063: 24 odul (geriye donuk) alinmali: %', r ->> 'count'; END IF;
-  -- Premium: 1 çerçeve + 10. kademe 20 + 10 x 5 = 70 ücretli elmas
-  IF (select paid_gems from users where id = a) <> v_paid + 70 THEN
-    RAISE EXCEPTION '063: premium yoldan 70 ucretli elmas beklenir, gelen %', (select paid_gems from users where id = a) - v_paid;
+  -- Premium: 1 çerçeve + 10. kademe 20 + 10 x 5 = 70 elmas (083: ücretsiz cüzdana)
+  IF (select gems from users where id = a) <> v_paid + 70 OR (select paid_gems from users where id = a) <> 0 THEN
+    RAISE EXCEPTION '063: premium yoldan 70 elmas beklenir, gelen %', (select gems from users where id = a) - v_paid;
   END IF;
   IF _item_qty(a, 'frame_pass_ice') <> 1 THEN RAISE EXCEPTION '063: pas cercevesi verilmeli'; END IF;
   -- 078: bonus avatar does not replace the existing 70 gems.
@@ -101,7 +102,7 @@ BEGIN
   perform equip_cosmetic(a, 'frame_pass_ice');
   r := purchase_refund('android', 'GPA.SP1', 'refunded', 'test');
   IF _season_premium_owned(a, s.id) THEN RAISE EXCEPTION '063: iadede premium kalkmali'; END IF;
-  IF (select paid_gems from users where id = a) <> v_paid OR (select paid_gems_debt from users where id = a) <> 0 THEN
+  IF (select gems from users where id = a) <> v_paid OR (select paid_gems_debt from users where id = a) <> 0 THEN
     RAISE EXCEPTION '063: premium yoldan alinan 70 elmas geri alinmali';
   END IF;
   IF _item_qty(a, 'frame_pass_ice') <> 0

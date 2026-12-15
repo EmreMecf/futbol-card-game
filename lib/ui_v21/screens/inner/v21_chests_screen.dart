@@ -355,7 +355,7 @@ Future<void> _options(BuildContext context, ChestsViewModel vm, Chest c, bool un
               if (kozmetikUyari)
                 Text(
                   // dart format off
-                  'Sandık için oyunda kazanılan elmas gerekir. {paid} elmasın satın alma ya da Premium yoldan geldi; onlar yalnız kozmetikte harcanır.'.trArgs({'paid': vm.cosmeticOnlyGems}),
+                  '{paid} elmasın mağazadan satın alındı; o elmaslar yalnız kozmetikte harcanır, sandık açmaz.'.trArgs({'paid': vm.cosmeticOnlyGems}),
                   // dart format on
                   key: const Key('sandik-kozmetik-elmas-uyarisi'),
                   textAlign: TextAlign.center,

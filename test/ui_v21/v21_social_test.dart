@@ -346,14 +346,14 @@ void main() {
       expect(await vm.openWithGems(kapali), isFalse);
       expect(vm.actionError, startsWith('Yeterli elmas yok'));
 
-      // Premium yol / satın alma elmasıyla toplam yetse de sandık açılmaz;
+      // Mağaza elmasıyla toplam yetse de sandık açılmaz;
       // neden açıkça söylenir ve sunucuya gidilmez
       final cagri = api.calls.length;
       await session.updateUser(session.user!.copyWith(gems: 0, paidGems: 500));
       expect(vm.cosmeticOnlyGems, 500);
       expect(await vm.openWithGems(kapali), isFalse);
-      expect(vm.actionError, startsWith('Sandık için oyunda kazanılan elmas gerekir'));
-      expect(vm.actionError, contains('500 elmas yalnız kozmetikte'));
+      expect(vm.actionError, startsWith('Yeterli elmas yok'));
+      expect(vm.actionError, contains('satın alınan 500 elmas yalnız kozmetikte'));
       expect(api.calls.length, cagri);
       vm.dispose();
     });

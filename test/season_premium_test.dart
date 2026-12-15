@@ -80,7 +80,7 @@ void main() {
   test('premium yolun ücretli elmas ödülü etiketlenir', () {
     final r = SeasonReward.fromJson({'type': 'paid_gems', 'amount': 5});
     expect(r.isPaidGems, isTrue);
-    expect(rewardLabel(r), '5 kozmetik elmas');
+    expect(rewardLabel(r), '5 elmas');
   });
 
   testWidgets('sunucu satıyorsa premium yol teklifi görünür', (tester) async {
