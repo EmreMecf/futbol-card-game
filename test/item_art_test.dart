@@ -91,27 +91,35 @@ void main() {
     expect(find.text('?'), findsOneWidget);
   });
 
-  testWidgets('maç içi efektler ürünün çizimini gösterir; açılış efekti kartı örtmez', (t) async {
+  testWidgets('maç içi efektler ekranın ortasına görsel koymaz, kenardan oynar ve biter', (t) async {
     Future<void> kur(Widget w) => t.pumpWidget(MaterialApp(home: SizedBox(width: 400, height: 700, child: w)));
-    for (final slug in ['goal_flames', 'intro_lightning']) {
+    for (final slug in ['goal_flames', 'intro_lightning', 'reveal_shockwave']) {
       await kur(CosmeticEffectOverlay(key: ValueKey(slug), slug: slug));
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.byKey(Key('efekt-gorsel-$slug')), findsOneWidget, reason: slug);
+      expect(find.byKey(Key('efekt-$slug')), findsOneWidget, reason: slug);
+      expect(find.byType(Image), findsNothing, reason: slug);
       await t.pump(const Duration(seconds: 2));
-      expect(find.byKey(Key('efekt-gorsel-$slug')), findsNothing, reason: slug);
+      expect(find.byKey(Key('efekt-$slug')), findsNothing, reason: slug);
     }
-    await kur(const CosmeticEffectOverlay(slug: 'reveal_shockwave'));
+    // Gecikmeli gol: sonuç çıkana kadar hiçbir şey çizilmez
+    await kur(const CosmeticEffectOverlay(key: ValueKey('gec'), slug: 'goal_flames', delay: Duration(milliseconds: 600)));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.byType(Image), findsNothing);
+    expect(find.byKey(const Key('efekt-goal_flames')), findsNothing);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('efekt-goal_flames')), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    expect(find.byKey(const Key('efekt-goal_flames')), findsNothing);
   });
 
-  testWidgets('zafer animasyonu kupayı kısa süre gösterir, sonra söner', (t) async {
+  testWidgets('zafer animasyonu ortaya kupa koymaz; kenar parlar, sonra söner', (t) async {
     for (final slug in ['victory_fireworks', 'victory_star_rain']) {
       await t.pumpWidget(MaterialApp(home: SizedBox(width: 400, height: 700, child: cosmeticVictoryOverlay(slug, active: true))));
       await t.pump(const Duration(milliseconds: 500));
-      expect(find.byKey(Key('efekt-gorsel-$slug')), findsOneWidget, reason: slug);
+      expect(find.byType(Image), findsNothing, reason: slug);
+      expect(find.byKey(const Key('efekt-kenar-parlama')), findsOneWidget, reason: slug);
       await t.pump(const Duration(seconds: 4));
-      expect(find.byKey(Key('efekt-gorsel-$slug')), findsNothing, reason: slug);
+      expect(find.byKey(const Key('efekt-kenar-parlama')), findsNothing, reason: slug);
       await t.pumpWidget(const SizedBox());
     }
   });

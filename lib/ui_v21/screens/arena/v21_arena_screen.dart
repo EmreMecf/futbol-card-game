@@ -1388,7 +1388,12 @@ class _ClashLayer extends StatelessWidget {
           V21ClashScene(key: ValueKey('catisma-${e.roundNumber}'), event: e, onFinished: vm.finishCurrentClash),
           // 068: turu kazanınca giyilen gol kutlaması (dokunuşu engellemez)
           if (e.outcome == ClashOutcome.win)
-            CosmeticEffectOverlay(key: ValueKey('gol-${e.roundNumber}'), slug: EquippedCosmetics.current?.goal),
+            CosmeticEffectOverlay(
+              key: ValueKey('gol-${e.roundNumber}'),
+              slug: EquippedCosmetics.current?.goal,
+              // Kartlar çarpışıp sonuç şeridi çıkınca
+              delay: const Duration(milliseconds: 600),
+            ),
         ],
       ),
     );

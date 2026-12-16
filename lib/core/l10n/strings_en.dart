@@ -1212,7 +1212,6 @@ const Map<String, String> kEnStrings = {
   // 065 — stil puanı, maç sonu reklam, gizlilik
   '{n} stil puanı': '{n} style points',
   // 068 — yeni kozmetik türleri
-  'GOL!': 'GOAL!',
   'ÖRNEK': 'SAMPLE',
   'Kart görünümü': 'Card skin',
   'Kullanım analitiği': 'Usage analytics',

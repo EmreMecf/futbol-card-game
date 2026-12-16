@@ -73,63 +73,19 @@ List<Color>? cosmeticFramePalette(String? slug) => switch (slug) {
 /// Zafer animasyonu çizilebiliyor mu
 bool cosmeticVictoryDrawable(String? slug) => slug == 'victory_fireworks' || slug == 'victory_star_rain';
 
-/// Giyilen zafer animasyonunu çizer (bilinmeyen slug: hiçbir şey)
+/// Giyilen zafer animasyonunu çizer (bilinmeyen slug: hiçbir şey).
+/// Ekranın ortasına görsel konmaz; yağmur/fişek ve altın kenar parlaması.
 Widget cosmeticVictoryOverlay(String? slug, {required bool active}) => switch (slug) {
   'victory_fireworks' => Stack(
     fit: StackFit.expand,
-    children: [FireworksOverlay(active: active), _VictoryArtPop(slug: slug, active: active)],
+    children: [FireworksOverlay(active: active), if (active) const CosmeticEdgeGlow(color: V21Colors.goldTop, ms: 2200)],
   ),
   'victory_star_rain' => Stack(
     fit: StackFit.expand,
-    children: [StarRainOverlay(active: active), _VictoryArtPop(slug: slug, active: active)],
+    children: [StarRainOverlay(active: active), if (active) const CosmeticEdgeGlow(color: V21Colors.goldTop, ms: 2200)],
   ),
   _ => const SizedBox.shrink(),
 };
-
-/// Zafer anında ürünün çizimi (kupa) üst bölgede kısa süre belirir;
-/// sonuç içeriğini örtmemek için 2,4 sn'de söner, dokunuşu engellemez.
-class _VictoryArtPop extends StatefulWidget {
-  final String? slug;
-  final bool active;
-  const _VictoryArtPop({required this.slug, required this.active});
-
-  @override
-  State<_VictoryArtPop> createState() => _VictoryArtPopState();
-}
-
-class _VictoryArtPopState extends State<_VictoryArtPop> with SingleTickerProviderStateMixin {
-  late final AnimationController _ak = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active && GameFeedback.cardAnimationsEnabled) _ak.forward();
-  }
-
-  @override
-  void dispose() {
-    _ak.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_ak.isAnimating) return const SizedBox.shrink();
-    return IgnorePointer(
-      child: ExcludeSemantics(
-        child: AnimatedBuilder(
-          animation: _ak,
-          builder: (context, _) => CosmeticArtPop(
-            slug: widget.slug,
-            t: _ak.value,
-            alignment: const Alignment(0, -0.55),
-            sizeFactor: 0.5,
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Avatarın çevresine sezon halkası çizer. [slug] null ise yalnız
 /// [fallbackBorder] ile düz çerçeve (eski görünüm).

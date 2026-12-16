@@ -1,12 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/feedback/game_feedback.dart';
-import '../../core/l10n/app_language.dart';
-import '../../features/items/cosmetics/item_art.dart';
 import '../foundation/v21_colors.dart';
-import '../foundation/v21_typography.dart';
 
 /// 068 — YENİ KOZMETİK TÜRLERİ (kart arkası, stadyum teması, gol kutlaması,
 /// maç girişi, açılış efekti, forma).
@@ -49,11 +47,19 @@ CosmeticEffect? cosmeticEffectOf(String? slug) => switch (slug) {
   _ => null,
 };
 
-/// Tek seferlik (önizlemede döngülü) efekt katmanı
+/// Tek seferlik (önizlemede döngülü) efekt katmanı.
+///
+/// Ekranın ORTASINA hiçbir şey çizilmez: oyuncu kartları ve sonuç şeridi
+/// açık kalır. His kenarlardan gelir: alevler alttan ve yanlardan yükselir,
+/// ekran kenarı renkli parlar, telefon titrer (gol kutlaması).
 class CosmeticEffectOverlay extends StatefulWidget {
   final String? slug;
   final bool loop;
-  const CosmeticEffectOverlay({super.key, required this.slug, this.loop = false});
+
+  /// Başlamadan önce bekleme (ör. tur sonucunun kartlar çarpıştıktan
+  /// sonra görünmesi beklenir)
+  final Duration delay;
+  const CosmeticEffectOverlay({super.key, required this.slug, this.loop = false, this.delay = Duration.zero});
 
   @override
   State<CosmeticEffectOverlay> createState() => _CosmeticEffectOverlayState();
@@ -61,6 +67,7 @@ class CosmeticEffectOverlay extends StatefulWidget {
 
 class _CosmeticEffectOverlayState extends State<CosmeticEffectOverlay> with SingleTickerProviderStateMixin {
   AnimationController? _ak;
+  Timer? _bekle;
 
   @override
   void initState() {
@@ -69,13 +76,28 @@ class _CosmeticEffectOverlayState extends State<CosmeticEffectOverlay> with Sing
     if (tur == null || !GameFeedback.cardAnimationsEnabled) return;
     _ak = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: tur == CosmeticEffect.intro ? 1600 : 1300),
+      duration: Duration(milliseconds: tur == CosmeticEffect.goal ? 1700 : (tur == CosmeticEffect.intro ? 1600 : 1300)),
     );
-    widget.loop ? _ak!.repeat() : _ak!.forward();
+    if (widget.loop) {
+      _ak!.repeat();
+    } else if (widget.delay == Duration.zero) {
+      _basla(tur);
+    } else {
+      _bekle = Timer(widget.delay, () {
+        if (mounted) _basla(tur);
+      });
+    }
+  }
+
+  void _basla(CosmeticEffect tur) {
+    // Gol kutlaması elde hissedilsin: güçlü titreşim
+    if (tur == CosmeticEffect.goal) GameFeedback.haptic(HapticStrength.heavy);
+    _ak!.forward();
   }
 
   @override
   void dispose() {
+    _bekle?.cancel();
     _ak?.dispose();
     super.dispose();
   }
@@ -90,25 +112,12 @@ class _CosmeticEffectOverlayState extends State<CosmeticEffectOverlay> with Sing
         child: RepaintBoundary(
           child: AnimatedBuilder(
             animation: ak,
-            builder: (context, _) => ak.isCompleted
+            builder: (context, _) => ak.isCompleted || (ak.value == 0 && !ak.isAnimating)
                 ? const SizedBox.shrink()
                 : CustomPaint(
                     key: Key('efekt-${widget.slug}'),
                     painter: _EffectPainter(tur, ak.value),
                     size: Size.infinite,
-                    child: switch (tur) {
-                      // Kutlama yazısı ve altında ürünün çizimi
-                      CosmeticEffect.goal => Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          CosmeticArtPop(slug: widget.slug, t: ak.value, alignment: const Alignment(0, 0.05)),
-                          _GoalText(t: ak.value),
-                        ],
-                      ),
-                      CosmeticEffect.intro => CosmeticArtPop(slug: widget.slug, t: ak.value),
-                      // Açılışta görsel YOK: açılan kartın üstünü örtmez
-                      CosmeticEffect.reveal => null,
-                    },
                   ),
           ),
         ),
@@ -117,67 +126,82 @@ class _CosmeticEffectOverlayState extends State<CosmeticEffectOverlay> with Sing
   }
 }
 
-/// Kozmetiğin çizimini ekranda kısa süre gösterir: [t] 0..1 ilerleme.
-/// İlk %22'de yaylanarak büyür, ortada durur, son %40'ta söner.
-/// Görseli olmayan kimlik ya da animasyon tamamlandıysa hiçbir şey çizmez.
-class CosmeticArtPop extends StatelessWidget {
-  final String? slug;
-  final double t;
-  final Alignment alignment;
+/// Ekran kenarı parlaması: ortası boş, kenarlara doğru [renk] koyulaşır.
+/// [guc] 0..1 (0: görünmez). Zafer ve gol kutlamaları kullanır.
+void paintEdgeGlow(Canvas c, Size s, Color renk, double guc) {
+  if (guc <= 0) return;
+  final r = Offset.zero & s;
+  c.drawRect(
+    r,
+    Paint()
+      ..shader = RadialGradient(
+        radius: 0.95,
+        colors: [renk.withValues(alpha: 0), renk.withValues(alpha: 0), renk.withValues(alpha: 0.75 * guc)],
+        stops: const [0, 0.55, 1],
+      ).createShader(Rect.fromCenter(center: r.center, width: s.width * 1.15, height: s.height * 1.15)),
+  );
+}
 
-  /// Kısa kenara oranla görsel boyutu
-  final double sizeFactor;
+/// Kenar parlaması katmanı (tek sefer, [ms] sürede iki kez nabız atar)
+class CosmeticEdgeGlow extends StatefulWidget {
+  final Color color;
+  final int ms;
+  const CosmeticEdgeGlow({super.key, required this.color, this.ms = 1800});
 
-  const CosmeticArtPop({
-    super.key,
-    required this.slug,
-    required this.t,
-    this.alignment = Alignment.center,
-    this.sizeFactor = 0.42,
-  });
+  @override
+  State<CosmeticEdgeGlow> createState() => _CosmeticEdgeGlowState();
+}
+
+class _CosmeticEdgeGlowState extends State<CosmeticEdgeGlow> with SingleTickerProviderStateMixin {
+  late final AnimationController _ak = AnimationController(vsync: this, duration: Duration(milliseconds: widget.ms));
+
+  @override
+  void initState() {
+    super.initState();
+    if (GameFeedback.cardAnimationsEnabled) _ak.forward();
+  }
+
+  @override
+  void dispose() {
+    _ak.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final yol = itemArtAsset(slug);
-    if (yol == null || t >= 1) return const SizedBox.shrink();
-    final buyume = Curves.easeOutBack.transform((t / 0.22).clamp(0.0, 1.0));
-    final sonme = t < 0.6 ? 1.0 : (1 - (t - 0.6) / 0.4).clamp(0.0, 1.0);
-    return LayoutBuilder(
-      builder: (context, box) {
-        final boy = box.biggest.shortestSide * sizeFactor;
-        return Align(
-          alignment: alignment,
-          child: Opacity(
-            opacity: sonme,
-            child: Transform.scale(
-              scale: 0.4 + buyume * 0.6,
-              child: Image.asset(yol, key: Key('efekt-gorsel-$slug'), width: boy, height: boy, fit: BoxFit.contain),
-            ),
-          ),
-        );
-      },
+    if (!GameFeedback.cardAnimationsEnabled) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _ak,
+        builder: (context, _) => _ak.isCompleted
+            ? const SizedBox.shrink()
+            : CustomPaint(
+                key: const Key('efekt-kenar-parlama'),
+                painter: _EdgeGlowPainter(widget.color, _nabiz(_ak.value)),
+                size: Size.infinite,
+              ),
+      ),
     );
   }
 }
 
-class _GoalText extends StatelessWidget {
-  final double t;
-  const _GoalText({required this.t});
+/// İki nabız: hızlı yükselir, yavaş söner
+double _nabiz(double t) {
+  final a = math.sin(math.pi * (t * 2).clamp(0.0, 1.0));
+  final b = math.sin(math.pi * ((t - 0.4) / 0.6).clamp(0.0, 1.0)) * 0.7;
+  return math.max(a, b).clamp(0.0, 1.0);
+}
+
+class _EdgeGlowPainter extends CustomPainter {
+  final Color renk;
+  final double guc;
+  const _EdgeGlowPainter(this.renk, this.guc);
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: const Alignment(0, -0.55),
-    child: Opacity(
-      opacity: (1 - t).clamp(0.0, 1.0),
-      child: Transform.scale(
-        scale: 0.7 + Curves.easeOutBack.transform((t * 2).clamp(0.0, 1.0)) * 0.5,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text('GOL!'.tr, style: V21Type.title(44, color: V21Colors.goldTop, shadows: V21Type.inkShadow(1.4))),
-        ),
-      ),
-    ),
-  );
+  void paint(Canvas c, Size s) => paintEdgeGlow(c, s, renk, guc);
+
+  @override
+  bool shouldRepaint(_EdgeGlowPainter old) => old.guc != guc || old.renk != renk;
 }
 
 class _EffectPainter extends CustomPainter {
@@ -195,15 +219,27 @@ class _EffectPainter extends CustomPainter {
     final solma = (1 - t).clamp(0.0, 1.0);
     switch (tur) {
       case CosmeticEffect.goal:
-        // Alttan yükselen alevler
-        for (final (x, gecikme, hiz) in _r) {
-          final y = ((t * 1.6 - gecikme * 0.6) * hiz).clamp(0.0, 1.0);
+        // Turuncu kenar parlaması (iki nabız) ve kenarlardan yükselen
+        // alevler; ekranın ortası boş kalır
+        paintEdgeGlow(c, s, const Color(0xFFFF5A1F), _nabiz(t));
+        for (var i = 0; i < _r.length; i++) {
+          final (x0, gecikme, hiz) = _r[i];
+          final y = ((t * 1.5 - gecikme * 0.5) * hiz).clamp(0.0, 1.0);
           if (y <= 0 || y >= 1) continue;
-          final p = Offset(s.width * x, s.height * (1 - y * 0.8));
+          // Üçte biri alt kenardan, kalanı iki yan kenardan yükselir
+          final Offset p;
+          if (i % 3 == 0) {
+            p = Offset(s.width * x0, s.height * (1 - y * 0.32));
+          } else {
+            final sol = i.isEven;
+            final iceri = x0 * s.width * 0.14;
+            p = Offset(sol ? iceri : s.width - iceri, s.height * (1 - y * 0.95));
+          }
           c.drawCircle(
             p,
-            10 * (1 - y) + 2,
-            Paint()..color = Color.lerp(const Color(0xFFFFE08A), const Color(0xFFFF3B1F), y)!.withValues(alpha: solma),
+            (12 * (1 - y) + 2) * hiz,
+            Paint()
+              ..color = Color.lerp(const Color(0xFFFFE08A), const Color(0xFFFF3B1F), y)!.withValues(alpha: solma),
           );
         }
       case CosmeticEffect.intro:
@@ -211,6 +247,7 @@ class _EffectPainter extends CustomPainter {
         if (t < 0.25) {
           c.drawRect(Offset.zero & s, Paint()..color = Colors.white.withValues(alpha: 0.35 * (1 - t * 4)));
         }
+        paintEdgeGlow(c, s, const Color(0xFF5FB4FF), _nabiz(t) * 0.8);
         final boya = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
