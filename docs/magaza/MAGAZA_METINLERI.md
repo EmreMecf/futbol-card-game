@@ -121,3 +121,11 @@ Oyuncular kurgusal, ancak kartlarda gerçek **lig adları** (ör. La Liga, Serie
 A) ve gerçek kulüpleri çağrıştıran adlar (ör. "Madrid Real") var. Lisansın
 yoksa iki mağaza da fikri mülkiyet gerekçesiyle reddedebilir; yayından önce
 karar ver.
+
+## App Store ekran görüntüleri
+
+- `docs/magaza/appstore/iphone_6.9/` — iPhone 6,9" (1320x2868), 8 görsel
+- `docs/magaza/appstore/ipad_13/` — iPad 13" (2048x2732), 8 görsel
+
+Sıra Play ile aynı: ana sayfa, arena, maç zaferi, paket özeti, koleksiyon,
+kadro, sezon yolu, mağaza.
