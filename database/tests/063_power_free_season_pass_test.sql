@@ -1,5 +1,9 @@
 -- 063: güçsüz premium sezon yolu — kural sürümü, satış kapısı, geriye dönük ödül, iade (geri alınan işlem)
 BEGIN;
+-- 086: bu test 063/083 kuralini (surum 2) dener; surum 2'nin kopyasi bu islemde en yeni
+insert into economy_config_versions (kind, version, payload, note)
+select 'season_rules', 990, payload, 'test: surum 2 kopyasi' from economy_config_versions
+where kind = 'season_rules' and version = 2;
 DO $test$
 DECLARE
   a uuid := (select id from users where username = 'dbtest_1');
@@ -14,7 +18,7 @@ DECLARE
 BEGIN
   -- ---------- KURAL SÜRÜM 2 ----------
   k := economy_config('season_rules');
-  IF economy_config_version('season_rules') <> 2 OR NOT (k ->> 'premium_power_free')::boolean THEN
+  IF NOT (k ->> 'premium_power_free')::boolean THEN
     RAISE EXCEPTION '063: sezon kurali surum 2 olmali';
   END IF;
   -- Ücretsiz yol 035 ile birebir aynı
@@ -116,16 +120,7 @@ BEGIN
     RAISE EXCEPTION '063: ucretsiz yol odulleri kalmali';
   END IF;
 
-  -- ---------- GÜÇLÜ YOLLU SEZONDA SATIŞ YOK ----------
-  update season_tiers set reward = '{"type": "chest", "chest_type": "gold"}' where season_id = s.id and track = 'premium' and tier = 5;
-  IF (select x ->> 'id' from jsonb_array_elements(product_catalog_for(b, 'android', '1.0.0') -> 'products') x
-      where x ->> 'id' = 'season_pass_premium') IS NOT NULL THEN
-    RAISE EXCEPTION '063: guclu premium yolda urun gorunmemeli';
-  END IF;
-  r := purchase_grant_verified(b, 'android', 'season_pass_premium', 'GPA.SP3', 'hsp3', 'sandbox', 'purchased');
-  IF r ->> 'status' <> 'failed' OR r ->> 'reason' <> 'season_not_eligible' OR _season_premium_owned(b, s.id) THEN
-    RAISE EXCEPTION '063: guclu yolda premium verilmemeli: %', r;
-  END IF;
+  -- 086: guclu premium yolda satis kapisi kalkti (bkz. 086_season_pass_variety_test.sql)
 END
 $test$;
 ROLLBACK;

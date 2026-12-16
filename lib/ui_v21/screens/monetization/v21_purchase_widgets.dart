@@ -298,7 +298,7 @@ class _V21SeasonPremiumOfferState extends State<V21SeasonPremiumOffer> {
 }
 
 /// 062 — BAŞLANGIÇ PAKETİ afişi: içerik açıkça yazılır (mağazada
-/// satılmayan çerçeve + ücretli elmas), maç gücü vermez, tek seferlik.
+/// satılmayan çerçeve + elmas), tek seferlik.
 class _StarterPackBanner extends StatelessWidget {
   final ShopProduct p;
   final PurchaseController c;
@@ -349,10 +349,6 @@ class _StarterPackBanner extends StatelessWidget {
                     if (p.paidGems > 0) '{n} elmas'.trArgs({'n': p.paidGems}),
                   ].join(' + '),
                   style: V21Type.label(12 * k, weight: FontWeight.w700, color: const Color(0xFFDCE6FF)),
-                ),
-                Text(
-                  'Maç gücü vermez.'.tr,
-                  style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textMuted),
                 ),
                 SizedBox(height: 8 * k),
                 _BuyButton(p: p, c: c, scale: k),

@@ -135,7 +135,7 @@ class _Body extends StatelessWidget {
         SizedBox(height: 8 * k),
         _RewardRoad(s: s, vm: vm, scale: k, boost: boost),
         SizedBox(height: 6 * k),
-        // 063: güçsüz premium yol satışı (sunucu satmıyorsa görünmez).
+        // Premium yol satışı (sunucu satmıyorsa görünmez).
         // Sahipse satış yerine "PREMIUM AÇIK" şeridi: farkı oyuncu görür.
         if (s.premium)
           kenar(_PremiumActive(s: s, vm: vm, scale: k))
@@ -148,7 +148,7 @@ class _Body extends StatelessWidget {
         kenar(
           Text(
             // dart format off
-            'Sezon XP\'si ve ödüller dereceli maçta güç vermez. Kademe başına {p} XP. Sezon bitince ulaşıp almadığın ödüller otomatik verilir.'.trArgs({'p': V21Format.thousands(s.xpPerTier)}),
+            'Kademe başına {p} XP. Sezon bitince ulaşıp almadığın ödüller otomatik verilir.'.trArgs({'p': V21Format.thousands(s.xpPerTier)}),
             // dart format on
             textAlign: TextAlign.center,
             style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textDim, height: 1.4),

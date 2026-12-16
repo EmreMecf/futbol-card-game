@@ -1,5 +1,9 @@
 -- 083: sezon yolu elmasi ucretsiz elmas; sandikta harcanir, iade/geri alma, eski kayit cevirme
 BEGIN;
+-- 086: bu test 063/083 kuralini (surum 2) dener; surum 2'nin kopyasi bu islemde en yeni
+insert into economy_config_versions (kind, version, payload, note)
+select 'season_rules', 990, payload, 'test: surum 2 kopyasi' from economy_config_versions
+where kind = 'season_rules' and version = 2;
 DO $test$
 DECLARE
   a uuid := (select id from users where username = 'dbtest_1');

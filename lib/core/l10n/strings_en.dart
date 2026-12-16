@@ -801,7 +801,7 @@ const Map<String, String> kEnStrings = {
   'Sezon bilgisi yüklenemedi.': 'Couldn\'t load season info.',
   'Sezon kademesi': 'Season tier',
   'SEZON ROZETİ': 'SEASON BADGE',
-  'Sezon XP\'si ve ödüller dereceli maçta güç vermez. Kademe başına {p} XP. Sezon bitince ulaşıp almadığın ödüller otomatik verilir.': 'Season XP and rewards don\'t give power in ranked matches. {p} XP per tier. When the season ends, rewards you reached but didn\'t claim are given automatically.',
+  'Kademe başına {p} XP. Sezon bitince ulaşıp almadığın ödüller otomatik verilir.': '{p} XP per tier. When the season ends, rewards you reached but didn\'t claim are given automatically.',
   'SEZON YAKINDA': 'SEASON COMING SOON',
   'SEZON YOLU': 'SEASON ROAD',
   'Sezon yolu henüz açık değil.': 'The season road isn\'t open yet.',
