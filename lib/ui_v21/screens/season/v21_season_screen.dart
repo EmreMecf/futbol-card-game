@@ -864,6 +864,46 @@ class _RewardIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final icon = _icon();
+    final adet = _amountLabel();
+    if (adet == null) return icon;
+    // Miktar kartın köşesinde: dokunmadan görünsün
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          icon,
+          Positioned(
+            right: -size * .12,
+            top: -size * .08,
+            child: Container(
+              key: const Key('sezon-odul-miktar'),
+              padding: EdgeInsets.symmetric(horizontal: size * .07, vertical: size * .015),
+              decoration: BoxDecoration(
+                color: V21Colors.ink,
+                borderRadius: BorderRadius.circular(size * .14),
+                border: Border.all(color: Colors.white.withValues(alpha: .55), width: size * .02),
+              ),
+              child: Text(adet, style: V21Type.label(size * .22, weight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Altın, elmas, stil puanı: miktar; birden çok eşya: "x2"
+  String? _amountLabel() {
+    if (reward.isCoins || reward.isPaidGems || reward.isStylePoints) {
+      return reward.amount > 0 ? V21Format.thousands(reward.amount) : null;
+    }
+    if (reward.isItem && reward.qty > 1) return 'x${reward.qty}';
+    return null;
+  }
+
+  Widget _icon() {
     final bonus = reward.bonusAvatar;
     if (bonus != null) {
       final asset = v21ItemAsset(category: 'profile_avatar', slug: bonus);
