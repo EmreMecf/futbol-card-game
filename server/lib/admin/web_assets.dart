@@ -216,7 +216,8 @@ const PAGES = [
   ["dashboard", "Dashboard"], ["ads", "Reklam yönetimi"], ["catalog", "Ürün kataloğu"], ["gems", "Elmas paketleri"],
   ["cosmetics", "Kozmetik yönetimi"], ["items", "Kozmetik ürünleri"], ["starter", "Başlangıç paketleri"], ["season", "Premium sezon"],
   ["purchases", "Satın alma geçmişi"], ["errors", "İade ve hata kayıtları"], ["analytics", "Ekonomi analitiği"],
-  ["experiments", "A/B deneyleri"], ["segments", "Kullanıcı segmentleri"], ["roles", "Yönetici rolleri", "owner"],
+  ["experiments", "A/B deneyleri"], ["segments", "Kullanıcı segmentleri"], ["reports", "Oyuncu bildirimleri"],
+  ["roles", "Yönetici rolleri", "owner"],
   ["audit", "Denetim kayıtları"], ["settings", "Sistem ayarları"], ["kill", "Acil kapatma"],
 ];
 
@@ -594,9 +595,18 @@ const VIEWS = {
           }}),
           r.locked_until ? el("button", {class: "ghost", text: "Kilidi aç", onclick: () => act("Kilit aç: " + r.login, M + "/unlock", {login: r.login})}) : null)})];
   },
+  async reports() {
+    const islem = (r, a, ad, opts) => el("button", {class: "ghost", disabled: !can("operator") || r.status !== "open", text: ad,
+      onclick: () => act(ad + ": " + r.current_username, M + "/reports/" + r.id, {action: a}, opts)});
+    return [el("p", {class: "muted", text: "088: oyuncuların gönderdiği bildirimler. Açık bildirimleri 24 saat içinde incele. Yeniden adlandır: adı oyuncu_xxxx yapar; Askıya al: hesap giriş yapamaz ve maç arayamaz. Aynı oyuncunun diğer açık bildirimleri de kapanır."}),
+      liste("reports", [["created_at", "Tarih"], ["status", "Durum"], ["reason", "Neden"], ["reported_username", "Bildirilen ad"], ["current_username", "Şimdiki ad"], ["is_banned", "Askıda"], ["open_reports", "Açık"], ["reporter", "Bildiren"], ["details", "Açıklama"], ["resolution", "Sonuç"]],
+        {status: "open", statuses: ["open", "resolved", "dismissed", "offensive_username", "harassment", "cheating", "other"], actions: (r) => el("div", {class: "row"},
+          islem(r, "dismiss", "Yok say"), islem(r, "resolve", "Çözüldü"), islem(r, "rename", "Yeniden adlandır", {danger: true}),
+          islem(r, "ban", "Askıya al", {danger: true}))})];
+  },
   async audit() {
     return liste("audit", [["created_at", "Tarih"], ["actor", "Kim"], ["action", "İşlem"], ["to_version", "Sürüm"], ["patch", "Değişiklik"], ["reason", "Gerekçe"]],
-      {statuses: ["config_change", "product_status", "cosmetic_offer", "experiment_create", "experiment_status", "admin_role", "admin_unlock", "admin_credential"]});
+      {statuses: ["config_change", "product_status", "cosmetic_offer", "experiment_create", "experiment_status", "admin_role", "admin_unlock", "admin_credential", "player_report_dismiss", "player_report_resolve", "player_report_rename", "player_report_ban"]});
   },
   async settings() {
     const o = await api(M + "/overview");

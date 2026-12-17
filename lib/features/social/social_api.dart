@@ -53,6 +53,20 @@ class SocialApi implements FriendChallengeApi {
 
   Future<PublicProfile> profile(String id) async => PublicProfile.fromJson(await api.get('/social/players/$id'));
 
+  // 088: oyuncu güvenliği (engelle, engeli kaldır, bildir)
+  Future<void> block(String id) => api.post('/social/players/$id/block');
+  Future<void> unblock(String id) => api.delete('/social/players/$id/block');
+  Future<List<BlockedPlayer>> blocks() async {
+    final r = await api.get('/social/blocks');
+    return [for (final p in r['players'] as List? ?? const []) BlockedPlayer.fromJson(Map<String, dynamic>.from(p as Map))];
+  }
+
+  /// [reason]: offensive_username | harassment | cheating | other
+  Future<void> report(String id, String reason, {String? details, String? matchId}) => api.post(
+    '/social/players/$id/report',
+    govde: {'reason': reason, 'details': ?details, 'match_id': ?matchId},
+  );
+
   Future<GemStatus> gems() async => GemStatus.fromJson(await api.get('/gems'));
 
   Future<Map<String, dynamic>> exchange(String offer, {required String key}) =>
@@ -216,6 +230,9 @@ class PublicProfile {
   final List<String> recentForm;
   final HeadToHead headToHead;
 
+  /// 088: bu oyuncuyu ben engelledim (ENGELİ KALDIR gösterilir)
+  final bool blocked;
+
   const PublicProfile({
     required this.id,
     required this.username,
@@ -235,6 +252,7 @@ class PublicProfile {
     this.topCards = const [],
     this.recentForm = const [],
     this.headToHead = const HeadToHead(),
+    this.blocked = false,
   });
 
   int get totalMatches => wins + losses + draws;
@@ -269,10 +287,11 @@ class PublicProfile {
       ],
       recentForm: [for (final f in j['recent_form'] as List? ?? const []) f.toString()],
       headToHead: HeadToHead.fromJson(j['head_to_head'] is Map ? Map<String, dynamic>.from(j['head_to_head'] as Map) : null),
+      blocked: j['blocked'] == true,
     );
   }
 
-  PublicProfile withStatus(FriendStatus s) => PublicProfile(
+  PublicProfile withStatus(FriendStatus s, {bool? blocked}) => PublicProfile(
     id: id,
     username: username,
     mmr: mmr,
@@ -291,6 +310,7 @@ class PublicProfile {
     topCards: topCards,
     recentForm: recentForm,
     headToHead: headToHead,
+    blocked: blocked ?? this.blocked,
   );
 }
 
@@ -386,4 +406,17 @@ String lastSeenText(bool online, DateTime? at, {DateTime? now}) {
   if (d.inHours < 24) return '{inHours} sa önce'.trArgs({'inHours': d.inHours});
   if (d.inDays < 30) return '{inDays} gün önce'.trArgs({'inDays': d.inDays});
   return 'Uzun süredir yok'.tr;
+}
+
+/// 088: engellediğim oyuncu (Ayarlar → Engellenen oyuncular)
+class BlockedPlayer {
+  final String id;
+  final String username;
+  final DateTime? blockedAt;
+  const BlockedPlayer({required this.id, required this.username, this.blockedAt});
+  factory BlockedPlayer.fromJson(Map<String, dynamic> j) => BlockedPlayer(
+    id: j['id'].toString(),
+    username: j['username']?.toString() ?? 'Oyuncu'.tr,
+    blockedAt: _t(j['blocked_at']),
+  );
 }

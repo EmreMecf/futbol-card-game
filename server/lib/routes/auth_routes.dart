@@ -22,6 +22,16 @@ import '../utils/row_mappers.dart';
 ///   POST /api/auth/refresh   -> Access token yenile
 ///   POST /api/auth/logout    -> Cikis yap (refresh token iptal)
 ///   GET  /api/auth/me        -> Kendi profilini getir  [jeton gerekli]
+/// 088: uygunsuz kullanıcı adı (küfür, nefret, resmî görünen ad) kayıtta
+/// reddedilir. Kural veritabanında (`username_allowed`, tetikleyici de
+/// korur); burada kullanıcıya net mesaj vermek için önceden sorulur.
+Future<void> _usernameAllowed(Database db, String username) async {
+  final uygun = await db.scalar('select username_allowed(@u)', params: {'u': username});
+  if (uygun != true) {
+    throw const ApiException('Bu kullanici adi kullanilamaz. Lutfen baska bir ad sec.', code: 'username_not_allowed');
+  }
+}
+
 Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerifier}) {
   final router = Router();
   final social = socialVerifier ?? SocialTokenVerifier.fromEnv();
@@ -46,6 +56,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
     if (username.length < 3 || username.length > 20) {
       throw const ApiException('Kullanici adi 3-20 karakter arasinda olmali.');
     }
+    await _usernameAllowed(db, username);
 
     // ---- Cakisma kontrolu (kullaniciya net mesaj verebilmek icin) ----
     final mevcut = await db.queryOne(
@@ -209,6 +220,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
       if (username.length < 3 || username.length > 20) {
         throw const ApiException('Kullanici adi 3-20 karakter arasinda olmali.');
       }
+      await _usernameAllowed(db, username);
       final alinmis = await db.queryOne(
         'select 1 as var from users where username = @username limit 1',
         params: {'username': username},

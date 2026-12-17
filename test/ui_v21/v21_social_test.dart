@@ -36,6 +36,9 @@ class FakeSocialApi extends SocialApi {
 
   /// 084: ayrı cüzdandaki satın alınan elmas (null: sunucu bildirmiyor)
   int? ucretliElmas;
+
+  /// 088: engellenenler
+  final engelli = <String>{};
   int coins = 1000;
   String? failCode;
 
@@ -66,6 +69,26 @@ class FakeSocialApi extends SocialApi {
   Future<String> remove(String id) => _set(id, FriendStatus.none, 'remove');
 
   @override
+  Future<void> block(String id) async {
+    calls.add('block:$id');
+    engelli.add(id);
+    statuses[id] = FriendStatus.none;
+  }
+
+  @override
+  Future<void> unblock(String id) async {
+    calls.add('unblock:$id');
+    engelli.remove(id);
+  }
+
+  @override
+  Future<List<BlockedPlayer>> blocks() async => [for (final id in engelli) BlockedPlayer(id: id, username: 'oyuncu_$id')];
+
+  @override
+  Future<void> report(String id, String reason, {String? details, String? matchId}) async =>
+      calls.add('report:$id:$reason');
+
+  @override
   Future<List<PlayerSummary>> search(String q) async {
     calls.add('search:$q');
     return [_p('u2', 'oyuncu_u2')].where((p) => p.username.startsWith(q)).toList();
@@ -82,6 +105,7 @@ class FakeSocialApi extends SocialApi {
     'online': false,
     'last_seen_at': DateTime.now().subtract(const Duration(hours: 3)).toIso8601String(),
     'friend_status': statuses[id]?.name ?? 'none',
+    'blocked': engelli.contains(id),
     'friend_count': 4,
     'collection_count': 37,
     'equipped': {'frame': 'frame_season1'},
@@ -272,6 +296,55 @@ void main() {
       await settle(t);
       expect(api.calls, contains('request:u2'));
       expect(find.text('İSTEĞİ GERİ ÇEK'), findsOneWidget);
+    });
+
+    testWidgets('088: BİLDİR neden seçtirir, sonra engellemeyi önerir; ENGELİ KALDIR geri açar', (t) async {
+      await pump(t, const V21PlayerProfileScreen(playerId: 'u2'));
+      final bildir = find.byKey(const Key('profil-bildir'));
+      await t.ensureVisible(bildir);
+      await t.tap(bildir);
+      await settle(t);
+      expect(find.text('UYGUNSUZ KULLANICI ADI'), findsOneWidget);
+      await t.tap(find.text('UYGUNSUZ KULLANICI ADI'));
+      await settle(t);
+      expect(api.calls, contains('report:u2:offensive_username'));
+      expect(find.text('ENGELLEMEK İSTER MİSİN?'), findsOneWidget);
+      await t.tap(find.text('ENGELLE').last);
+      await settle(t);
+      expect(api.calls, contains('block:u2'));
+      expect(find.byKey(const Key('profil-engelli')), findsOneWidget);
+      expect(find.text('ARKADAŞ EKLE'), findsNothing, reason: 'engelliyken arkadaşlık düğmesi yok');
+      final kaldir = find.byKey(const Key('profil-engelle'));
+      await t.ensureVisible(kaldir);
+      expect(find.text('ENGELİ KALDIR'), findsOneWidget);
+      await t.tap(kaldir);
+      await settle(t);
+      expect(api.calls, contains('unblock:u2'));
+      expect(find.text('ARKADAŞ EKLE'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('088: ENGELLE onay ister; vazgeçince engellenmez', (t) async {
+      await pump(t, const V21PlayerProfileScreen(playerId: 'u2'));
+      final engelle = find.byKey(const Key('profil-engelle'));
+      await t.ensureVisible(engelle);
+      await t.tap(engelle);
+      await settle(t);
+      expect(find.text('ENGELLENSİN Mİ?'), findsOneWidget);
+      await t.tap(find.text('VAZGEÇ'));
+      await settle(t);
+      expect(api.calls.where((c) => c.startsWith('block:')), isEmpty);
+    });
+
+    test('088: engellenenler listesi ve engeli kaldırma', () async {
+      api.engelli.addAll(['u2', 'u3']);
+      final vm = BlockedPlayersViewModel(api);
+      await vm.load();
+      expect(vm.players.map((p) => p.id), containsAll(['u2', 'u3']));
+      await vm.unblock(vm.players.firstWhere((p) => p.id == 'u2'));
+      expect(api.calls, contains('unblock:u2'));
+      expect(vm.players.map((p) => p.id), ['u3']);
+      vm.dispose();
     });
   });
 

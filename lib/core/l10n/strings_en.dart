@@ -1443,4 +1443,38 @@ const Map<String, String> kEnStrings = {
   "Üçüncü öğretici maçın sona erdi. Eğitim durumunu ve sandık ödülünü sunucu doğrular.": "Your third tutorial match has ended. The server confirms completion and the chest reward.",
   "EĞİTİMİ KONTROL ET": "CHECK TUTORIAL",
   "Eğitimi tamamladıysan Sandıklar ekranındaki Gümüş sandığını kontrol et.": "If you completed the tutorial, check the Silver chest on the Chests screen.",
+  // 088 — oyuncu güvenliği: bildir, engelle
+  'BİLDİR': 'REPORT',
+  'ENGELLE': 'BLOCK',
+  'ENGELİ KALDIR': 'UNBLOCK',
+  'ENGELLENSİN Mİ?': 'BLOCK THIS PLAYER?',
+  '{name} seni arkadaş olarak ekleyemez, maça çağıramaz ve dereceli maçta karşına çıkmaz. Varsa arkadaşlığınız silinir.':
+      '{name} won\'t be able to add you as a friend, invite you to a match or meet you in ranked matches. Any friendship between you is removed.',
+  '{name} OYUNCUSUNU BİLDİR': 'REPORT {name}',
+  'Neden bildiriyorsun? Bildirimin gizlidir; ekibimiz 24 saat içinde inceler.':
+      'Why are you reporting? Your report is confidential; our team reviews it within 24 hours.',
+  'UYGUNSUZ KULLANICI ADI': 'OFFENSIVE USERNAME',
+  'TACİZ / KÖTÜ DAVRANIŞ': 'HARASSMENT / ABUSE',
+  'HİLE': 'CHEATING',
+  'DİĞER': 'OTHER',
+  'BİLDİRİM ALINDI': 'REPORT RECEIVED',
+  'ENGELLEMEK İSTER MİSİN?': 'BLOCK THIS PLAYER TOO?',
+  'Bildirimin alındı. {name} oyuncusunu engellersen seninle etkileşime giremez.':
+      'Your report was received. If you block {name}, they can\'t interact with you.',
+  'ŞİMDİLİK HAYIR': 'NOT NOW',
+  '{name} engellendi.': '{name} was blocked.',
+  'Engel kaldırıldı.': 'Player unblocked.',
+  'Bildirimin alındı. Ekibimiz 24 saat içinde inceleyecek.': 'Report received. Our team will review it within 24 hours.',
+  'Bu oyuncuyu engelledin: arkadaşlık, davet ve eşleşme kapalı.':
+      'You blocked this player: friendship, invites and matchmaking are off.',
+  'ENGELLENEN OYUNCULAR': 'BLOCKED PLAYERS',
+  'Engellediğin oyuncular seni ekleyemez, maça çağıramaz ve dereceli maçta karşına çıkmaz.':
+      'Players you block can\'t add you, invite you to a match or meet you in ranked matches.',
+  'Engellediğin oyuncu yok.': 'You haven\'t blocked anyone.',
+  'Bu oyuncuyla etkileşim kapalı (engellendi).': 'You can\'t interact with this player (blocked).',
+  'Kendini engelleyemezsin.': 'You can\'t block yourself.',
+  'En fazla 1000 oyuncu engellenebilir.': 'You can block up to 1000 players.',
+  'Kendini bildiremezsin.': 'You can\'t report yourself.',
+  'Bugün çok fazla bildirim gönderdin. Yarın tekrar dene.': 'You sent too many reports today. Try again tomorrow.',
+  'Bir bildirim nedeni seç.': 'Choose a reason for the report.',
 };

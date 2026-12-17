@@ -24,6 +24,13 @@ String socialErrorText(AppException e) => switch (e.technicalDetail) {
   'daily_limit' => 'Günlük elmas işlem sınırına ulaştın.'.tr,
   'offer_not_found' => 'Teklif bulunamadı.'.tr,
   'idempotency_in_progress' => 'İstek hâlâ işleniyor, birazdan tekrar dene.'.tr,
+  // 088: oyuncu güvenliği
+  'player_blocked' => 'Bu oyuncuyla etkileşim kapalı (engellendi).'.tr,
+  'block_self' => 'Kendini engelleyemezsin.'.tr,
+  'block_limit' => 'En fazla 1000 oyuncu engellenebilir.'.tr,
+  'report_self' => 'Kendini bildiremezsin.'.tr,
+  'report_limit' => 'Bugün çok fazla bildirim gönderdin. Yarın tekrar dene.'.tr,
+  'invalid_reason' => 'Bir bildirim nedeni seç.'.tr,
   _ => e.message,
 };
 
@@ -176,6 +183,88 @@ class PlayerProfileViewModel extends BaseViewModel {
   Future<void> accept() => _eylem(() => _api.accept(playerId));
   Future<void> decline() => _eylem(() => _api.decline(playerId));
   Future<void> removeFriend() => _eylem(() => _api.remove(playerId));
+
+  /// 088: bildirim gönderildi bilgisi (ekranda teşekkür)
+  String? _bilgi;
+  String? get info => _bilgi;
+
+  /// 088: engelle (arkadaşlık sunucuda silinir) / engeli kaldır
+  Future<bool> setBlocked(bool engelle) async {
+    final p = _profil;
+    if (p == null || _calisiyor) return false;
+    _calisiyor = true;
+    _hata = null;
+    _bilgi = null;
+    safeNotify();
+    final s = await Result.guard(() => engelle ? _api.block(playerId) : _api.unblock(playerId));
+    _calisiyor = false;
+    final h = s.errorOrNull;
+    if (h != null) {
+      _hata = socialErrorText(h);
+    } else {
+      _profil = p.withStatus(engelle ? FriendStatus.none : p.friendStatus, blocked: engelle);
+      _bilgi = engelle ? '{name} engellendi.'.trArgs({'name': p.username}) : 'Engel kaldırıldı.'.tr;
+    }
+    safeNotify();
+    return h == null;
+  }
+
+  /// 088: bildir; [reason]: offensive_username | harassment | cheating | other
+  Future<bool> report(String reason, {String? details, String? matchId}) async {
+    if (_profil == null || _calisiyor) return false;
+    _calisiyor = true;
+    _hata = null;
+    _bilgi = null;
+    safeNotify();
+    final metin = details?.trim();
+    final s = await Result.guard(
+      () => _api.report(playerId, reason, details: (metin == null || metin.isEmpty) ? null : metin, matchId: matchId),
+    );
+    _calisiyor = false;
+    final h = s.errorOrNull;
+    if (h != null) {
+      _hata = socialErrorText(h);
+    } else {
+      _bilgi = 'Bildirimin alındı. Ekibimiz 24 saat içinde inceleyecek.'.tr;
+    }
+    safeNotify();
+    return h == null;
+  }
+}
+
+/// 088: Ayarlar → Engellenen oyuncular
+class BlockedPlayersViewModel extends BaseViewModel {
+  final SocialApi _api;
+  BlockedPlayersViewModel(this._api);
+
+  List<BlockedPlayer> _liste = const [];
+  List<BlockedPlayer> get players => _liste;
+  String? _islenen;
+  String? get busyId => _islenen;
+  String? _hata;
+  String? get actionError => _hata;
+
+  Future<void> load() async {
+    final l = await run(() => Result.guard(_api.blocks), loadingState: ViewState.loading);
+    if (l != null) _liste = l;
+    safeNotify();
+  }
+
+  Future<void> unblock(BlockedPlayer p) async {
+    if (_islenen != null) return;
+    _islenen = p.id;
+    _hata = null;
+    safeNotify();
+    final s = await Result.guard(() => _api.unblock(p.id));
+    _islenen = null;
+    final h = s.errorOrNull;
+    if (h != null) {
+      _hata = socialErrorText(h);
+    } else {
+      _liste = [for (final x in _liste) if (x.id != p.id) x];
+    }
+    safeNotify();
+  }
 }
 
 /// Bitmiş maçta rakibin kadrosu

@@ -486,16 +486,32 @@ class _ProfileBody extends StatelessWidget {
           _Kimlik(p: pr, scale: k),
           SizedBox(height: 12 * k),
           if (!vm.isSelf) ...[
-            _ArkadaslikDugmesi(vm: vm, scale: k),
-            if (vm.actionError != null)
+            if (pr.blocked)
+              Text(
+                'Bu oyuncuyu engelledin: arkadaşlık, davet ve eşleşme kapalı.'.tr,
+                key: const Key('profil-engelli'),
+                textAlign: TextAlign.center,
+                style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.textMuted),
+              )
+            else
+              _ArkadaslikDugmesi(vm: vm, scale: k),
+            if (vm.actionError != null || vm.info != null)
               Padding(
                 padding: EdgeInsets.only(top: 8 * k),
                 child: Text(
-                  vm.actionError!,
+                  vm.actionError ?? vm.info!,
+                  key: const Key('profil-bilgi'),
                   textAlign: TextAlign.center,
-                  style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.danger),
+                  style: V21Type.label(
+                    13 * k,
+                    weight: FontWeight.w800,
+                    color: vm.actionError != null ? V21Colors.danger : V21Colors.successText,
+                  ),
                 ),
               ),
+            SizedBox(height: 8 * k),
+            // 088: bildir ve engelle (App Store 1.2)
+            _GuvenlikDugmeleri(vm: vm, scale: k),
             SizedBox(height: 12 * k),
           ],
           Row(
@@ -696,6 +712,101 @@ class _ArkadaslikDugmesi extends StatelessWidget {
       FriendStatus.self => const SizedBox.shrink(),
     };
   }
+}
+
+/// 088: BİLDİR ve ENGELLE / ENGELİ KALDIR (başka oyuncunun profilinde)
+class _GuvenlikDugmeleri extends StatelessWidget {
+  final PlayerProfileViewModel vm;
+  final double scale;
+  const _GuvenlikDugmeleri({required this.vm, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final p = vm.profile!;
+    final durum = vm.acting ? V21ButtonStatus.loading : V21ButtonStatus.normal;
+    return Row(
+      children: [
+        Expanded(
+          child: V21GameButton(
+            key: const Key('profil-bildir'),
+            label: 'BİLDİR'.tr,
+            tone: V21ButtonTone.purple,
+            size: V21ButtonSize.small,
+            leadingIcon: Icons.flag_rounded,
+            scale: k,
+            status: durum,
+            onPressed: () => playerReportFlow(context, vm),
+          ),
+        ),
+        SizedBox(width: 8 * k),
+        Expanded(
+          child: V21GameButton(
+            key: const Key('profil-engelle'),
+            label: p.blocked ? 'ENGELİ KALDIR'.tr : 'ENGELLE'.tr,
+            tone: p.blocked ? V21ButtonTone.blue : V21ButtonTone.red,
+            size: V21ButtonSize.small,
+            leadingIcon: p.blocked ? Icons.lock_open_rounded : Icons.block_rounded,
+            scale: k,
+            status: durum,
+            onPressed: () async {
+              if (p.blocked) {
+                await vm.setBlocked(false);
+                return;
+              }
+              final ok = await V21GameDialog.show<bool>(
+                context,
+                subtitle: 'OYUNCU'.tr,
+                title: 'ENGELLENSİN Mİ?'.tr,
+                // dart format off
+                message: '{name} seni arkadaş olarak ekleyemez, maça çağıramaz ve dereceli maçta karşına çıkmaz. Varsa arkadaşlığınız silinir.'.trArgs({'name': p.username}),
+                // dart format on
+                actions: [
+                  V21DialogAction('ENGELLE'.tr, tone: V21ButtonTone.red, result: true),
+                  V21DialogAction('VAZGEÇ'.tr, tone: V21ButtonTone.blue, result: false),
+                ],
+              );
+              if (ok == true) await vm.setBlocked(true);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 088: oyuncuyu bildir (neden seç → gönder → istersen engelle).
+/// Maç sonu ekranları da kullanır ([matchId] ile).
+Future<void> playerReportFlow(BuildContext context, PlayerProfileViewModel vm, {String? matchId}) async {
+  final p = vm.profile;
+  if (p == null) return;
+  final neden = await V21GameDialog.show<String>(
+    context,
+    subtitle: 'BİLDİR'.tr,
+    title: '{name} OYUNCUSUNU BİLDİR'.trArgs({'name': V21Format.upper(p.username)}),
+    message: 'Neden bildiriyorsun? Bildirimin gizlidir; ekibimiz 24 saat içinde inceler.'.tr,
+    actions: [
+      V21DialogAction('UYGUNSUZ KULLANICI ADI'.tr, tone: V21ButtonTone.purple, result: 'offensive_username'),
+      V21DialogAction('TACİZ / KÖTÜ DAVRANIŞ'.tr, tone: V21ButtonTone.purple, result: 'harassment'),
+      V21DialogAction('HİLE'.tr, tone: V21ButtonTone.purple, result: 'cheating'),
+      V21DialogAction('DİĞER'.tr, tone: V21ButtonTone.purple, result: 'other'),
+      V21DialogAction('VAZGEÇ'.tr, tone: V21ButtonTone.blue),
+    ],
+  );
+  if (neden == null || !context.mounted) return;
+  final gitti = await vm.report(neden, matchId: matchId);
+  if (!gitti || !context.mounted || vm.profile?.blocked == true) return;
+  final engel = await V21GameDialog.show<bool>(
+    context,
+    subtitle: 'BİLDİRİM ALINDI'.tr,
+    title: 'ENGELLEMEK İSTER MİSİN?'.tr,
+    message: 'Bildirimin alındı. {name} oyuncusunu engellersen seninle etkileşime giremez.'.trArgs({'name': p.username}),
+    actions: [
+      V21DialogAction('ENGELLE'.tr, tone: V21ButtonTone.red, result: true),
+      V21DialogAction('ŞİMDİLİK HAYIR'.tr, tone: V21ButtonTone.blue, result: false),
+    ],
+  );
+  if (engel == true) await vm.setBlocked(true);
 }
 
 /// Arkadaşlıktan çıkarma düğmesi (onaylı)
@@ -1127,6 +1238,71 @@ class _GemOfferCard extends StatelessWidget {
             semanticsLabel: '{gems} elmasa {coins} altın al'.trArgs({'gems': o.gems, 'coins': o.coins}),
             onPressed: () => vm.buy(o),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 088: Ayarlar → ENGELLENEN OYUNCULAR: liste ve ENGELİ KALDIR
+Future<void> showBlockedPlayers(BuildContext context) => V21GameDialog.show<void>(
+  context,
+  subtitle: 'AYARLAR'.tr,
+  title: 'ENGELLENEN OYUNCULAR'.tr,
+  message: 'Engellediğin oyuncular seni ekleyemez, maça çağıramaz ve dereceli maçta karşına çıkmaz.'.tr,
+  content: ChangeNotifierProvider<BlockedPlayersViewModel>(
+    create: (_) => BlockedPlayersViewModel(getIt<SocialApi>())..load(),
+    child: const _BlockedList(),
+  ),
+  actions: [V21DialogAction('KAPAT'.tr, tone: V21ButtonTone.blue)],
+);
+
+class _BlockedList extends StatelessWidget {
+  const _BlockedList();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<BlockedPlayersViewModel>();
+    if (vm.isLoading && vm.players.isEmpty) {
+      return const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()));
+    }
+    if (vm.error != null && vm.players.isEmpty) {
+      return Text(socialErrorText(vm.error!), textAlign: TextAlign.center, style: V21Type.label(13, color: V21Colors.danger));
+    }
+    if (vm.players.isEmpty) {
+      return Text(
+        'Engellediğin oyuncu yok.'.tr,
+        key: const Key('engellenen-yok'),
+        textAlign: TextAlign.center,
+        style: V21Type.label(13, weight: FontWeight.w700, color: V21Colors.textMuted),
+      );
+    }
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 260),
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (final p in vm.players)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(p.username, maxLines: 1, overflow: TextOverflow.ellipsis, style: V21Type.title(16)),
+                  ),
+                  V21GameButton(
+                    key: Key('engel-kaldir-${p.id}'),
+                    label: 'ENGELİ KALDIR'.tr,
+                    tone: V21ButtonTone.blue,
+                    size: V21ButtonSize.small,
+                    status: vm.busyId == p.id ? V21ButtonStatus.loading : V21ButtonStatus.normal,
+                    onPressed: () => vm.unblock(p),
+                  ),
+                ],
+              ),
+            ),
+          if (vm.actionError != null)
+            Text(vm.actionError!, textAlign: TextAlign.center, style: V21Type.label(12, color: V21Colors.danger)),
         ],
       ),
     );

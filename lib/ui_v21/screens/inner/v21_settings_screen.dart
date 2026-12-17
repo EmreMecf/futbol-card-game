@@ -12,6 +12,8 @@ import '../../ui_v21.dart';
 import '../../../features/auth/presentation/widgets/social_links_panel.dart';
 import '../../../core/l10n/app_language.dart';
 import '../monetization/v21_privacy_section.dart';
+import '../../../features/social/social_api.dart';
+import '../social/v21_social_screens.dart' show showBlockedPlayers;
 
 /// V2.1 AYARLAR (referans `assets/v21/screens/settings.png`; alt menü yok).
 ///
@@ -171,6 +173,19 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
+        // 088: engellenen oyuncular (engeli kaldır)
+        if (getIt.isRegistered<SocialApi>()) ...[
+          SizedBox(height: 10 * k),
+          V21GameButton(
+            key: const Key('engellenenler-ac'),
+            label: 'ENGELLENEN OYUNCULAR'.tr,
+            tone: V21ButtonTone.purple,
+            size: V21ButtonSize.medium,
+            leadingIcon: Icons.block_rounded,
+            scale: k,
+            onPressed: () => showBlockedPlayers(context),
+          ),
+        ],
         // 065: reklam ve gizlilik tercihleri (sunucu yoksa görünmez)
         V21PrivacySection(scale: k),
         SizedBox(height: 20 * k),

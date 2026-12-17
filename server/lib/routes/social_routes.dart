@@ -30,6 +30,10 @@ String _id(String v) {
 ///   GET    `/api/social/frames?ids=a,b`           oyuncuların çerçeveleri (070)
 ///   POST   `/api/social/challenges/<arkadaşId>`   arkadaşı dostluk maçına çağır (058)
 ///   GET    `/api/social/challenges`               bana gelen bekleyen davetler
+///   POST   `/api/social/players/<id>/block`       engelle (088; arkadaşlık silinir)
+///   DELETE `/api/social/players/<id>/block`       engeli kaldır
+///   GET    `/api/social/blocks`                   engellediklerim
+///   POST   `/api/social/players/<id>/report`      bildir `{reason, details?, match_id?}`
 ///   POST   `/api/social/challenges/<id>/accept`   kabul et (odaya katılır)
 ///   POST   `/api/social/challenges/<id>/decline`  reddet
 ///   POST   `/api/social/challenges/<id>/cancel`   çağıran geri çeker
@@ -96,7 +100,15 @@ Router socialRoutes(Database db) {
     final q = (request.url.queryParameters['q'] ?? '').trim();
     if (q.length > 20) return jsonOk({'players': const []});
     final ham = await db.scalar('select search_players(@u::uuid, @q)', params: {'u': userId, 'q': q});
-    return jsonOk({'players': ham is List ? ham : const []});
+    if (ham is! List || ham.isEmpty) return jsonOk({'players': const []});
+    // 088: engellediğin ya da seni engelleyen oyuncu aramada çıkmaz
+    final engelli = await db.scalar(
+      'select coalesce(array_agg(case when blocker_id = @u::uuid then blocked_id else blocker_id end::text), \'{}\') '
+      'from user_blocks where blocker_id = @u::uuid or blocked_id = @u::uuid',
+      params: {'u': userId},
+    );
+    final gizli = engelli is List ? engelli.map((e) => e.toString()).toSet() : const <String>{};
+    return jsonOk({'players': ham.where((p) => p is! Map || !gizli.contains(p['id']?.toString())).toList()});
   });
 
   // ---- 058: dostluk maçına çağırma ----
@@ -134,7 +146,49 @@ Router socialRoutes(Database db) {
     final userId = await kim(request);
     final ham = await db.scalar('select public_profile(@u::uuid, @t::uuid)', params: {'u': userId, 't': _id(id)});
     if (ham == null) throw const ApiException('Oyuncu bulunamadi.', status: 404, code: 'player_not_found');
-    return jsonOk(RowMappers.asMap(ham));
+    // 088: profili açan bu oyuncuyu engellemiş mi (ENGELİ KALDIR düğmesi)
+    final engel = await db.scalar(
+      'select exists (select 1 from user_blocks where blocker_id = @u::uuid and blocked_id = @t::uuid)',
+      params: {'u': userId, 't': id},
+    );
+    return jsonOk({...RowMappers.asMap(ham), 'blocked': engel == true});
+  });
+
+  // ---- 088: oyuncu güvenliği (App Store 1.2) ----
+  router.post('/players/<id>/block', (Request request, String id) async {
+    final userId = await kim(request);
+    return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(
+          'select block_player(@u::uuid, @t::uuid)',
+          params: {'u': userId, 't': _id(id)},
+        ))));
+  });
+
+  router.delete('/players/<id>/block', (Request request, String id) async {
+    final userId = await kim(request);
+    return jsonOk(RowMappers.asMap(
+      await db.scalar('select unblock_player(@u::uuid, @t::uuid)', params: {'u': userId, 't': _id(id)}),
+    ));
+  });
+
+  router.get('/blocks', (Request request) async {
+    final userId = await kim(request);
+    final ham = await db.scalar('select blocked_players(@u::uuid)', params: {'u': userId});
+    return jsonOk({'players': ham is List ? ham : const []});
+  });
+
+  router.post('/players/<id>/report', (Request request, String id) async {
+    final userId = await kim(request);
+    final govde = await readJsonBody(request);
+    final neden = (govde['reason'] ?? '').toString();
+    final aciklama = govde['details'] is String ? (govde['details'] as String) : null;
+    if (aciklama != null && aciklama.length > 500) {
+      throw const ApiException('Aciklama en fazla 500 karakter olabilir.', code: 'invalid_request');
+    }
+    final mac = govde['match_id'] is String && _uuid.hasMatch(govde['match_id'] as String) ? govde['match_id'] : null;
+    return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(
+          'select report_player(@u::uuid, @t::uuid, @r, @d, @m::uuid)',
+          params: {'u': userId, 't': _id(id), 'r': neden, 'd': aciklama, 'm': mac},
+        ))));
   });
 
   return router;

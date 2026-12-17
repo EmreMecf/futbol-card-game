@@ -261,6 +261,21 @@ Router monetizationAdminRoutes(SqlCall sql) {
     });
   });
 
+  // 088: oyuncu bildirimini çöz (dismiss | resolve | rename | ban); operator
+  router.post('/reports/<id>', (Request r, String id) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id)) {
+      throw const ApiException('Bildirim bulunamadi.', status: 404, code: 'report_not_found');
+    }
+    return cagir('select admin_resolve_report(@u::uuid, @i::uuid, @a, @g)', {
+      'u': u,
+      'i': id,
+      'a': (g['action'] ?? '').toString(),
+      'g': _gerekce(g),
+    });
+  });
+
   router.post('/unlock', (Request r) async {
     final u = requireUserId(r);
     final g = await readJsonBody(r);

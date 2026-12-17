@@ -226,6 +226,7 @@ const Map<String, String> kEnServerStrings = {
   'Klasik': 'Classic',
   'Korumaya aldiginiz kartlarin tamami kadronuzda olmali.': 'All the cards you protect must be in your squad.',
   'Kullanici adi 3-20 karakter arasinda olmali.': 'Username must be 3-20 characters.',
+  'Bu kullanici adi kullanilamaz. Lutfen baska bir ad sec.': 'This username isn\'t allowed. Please choose another one.',
   'Kullanici bulunamadi.': 'User not found.',
   'Legend çıkma ihtimali binde bir.': 'One-in-a-thousand chance of a Legend.',
   'Lig Uzmani': 'League Expert',
