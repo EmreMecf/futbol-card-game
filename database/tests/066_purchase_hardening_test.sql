@@ -124,7 +124,8 @@ BEGIN
       'account_deletion_info',  -- yalniz okur: silmeden once uyari (072)
       '_unified_gem_add', 'enable_unified_gem_wallet', 'gem_status', -- 079: explicit activation, audited merge, status read
       'season_paid_gems_to_free', -- 083: eski sezon elmasini elle, onayla cevirir
-      '_gem_add'); -- 084: sandik/altin harcamasinda ucretsiz yetmezse ucretliden
+      '_gem_add', -- 084: sandik/altin harcamasinda ucretsiz yetmezse ucretliden
+      'admin_players_overview', 'admin_players_list', 'admin_player_detail'); -- 089: yalniz okuma (yonetim paneli)
   IF v_kotu IS NOT NULL THEN
     RAISE EXCEPTION '066: ucretli elmasa dokunan beklenmeyen fonksiyon(lar): %', v_kotu;
   END IF;

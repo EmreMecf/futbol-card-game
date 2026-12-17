@@ -20,56 +20,134 @@ const adminHtml = r'''<!doctype html>
 ''';
 
 const adminCss = r'''
-:root{--bg:#f4f5fb;--panel:#fff;--text:#161a2b;--muted:#5d6480;--line:#dde0ee;--accent:#5533cc;--accent-text:#fff;
---ok:#12794a;--bad:#b3261e;--warn:#8a5a00;--chip:#eceaf9}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1020;--panel:#181a2e;--text:#eef0ff;
---muted:#a3a9c9;--line:#2c3050;--accent:#8f74ff;--accent-text:#10091f;--ok:#4fd48e;--bad:#ff8a80;--warn:#ffcc66;--chip:#262945}}
-:root[data-theme="dark"]{--bg:#0f1020;--panel:#181a2e;--text:#eef0ff;--muted:#a3a9c9;--line:#2c3050;--accent:#8f74ff;
---accent-text:#10091f;--ok:#4fd48e;--bad:#ff8a80;--warn:#ffcc66;--chip:#262945}
+:root{--bg:#0a0c18;--bg2:#0f1224;--panel:#14172c;--panel2:#1a1e38;--text:#eef0ff;--muted:#99a0c6;--line:#252a4a;
+--accent:#7c5cff;--accent2:#a78bfa;--accent-text:#fff;--gold:#ffc83d;--ok:#34d399;--bad:#ff6b7a;--warn:#ffb547;--info:#4cc9f0;
+--chip:#22264a;--shadow:0 10px 30px rgba(0,0,0,.35);--r:14px}
+:root[data-theme="light"]{--bg:#f3f4fb;--bg2:#eceefa;--panel:#fff;--panel2:#f6f6fd;--text:#151933;--muted:#5d6488;--line:#e1e3f1;
+--accent:#5b3fe0;--accent2:#7c5cff;--gold:#c98a00;--ok:#0f8a5a;--bad:#c62f3f;--warn:#9a6200;--info:#0b7ea6;--chip:#eeebfd;
+--shadow:0 6px 20px rgba(30,30,80,.08)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 100% -10%,rgba(124,92,255,.12),transparent 60%),var(--bg);
+color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-button{background:var(--accent);color:var(--accent-text);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-button.danger{background:var(--bad);color:#fff}
-button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}
+button{background:linear-gradient(180deg,var(--accent2),var(--accent));color:var(--accent-text);border:0;border-radius:10px;
+padding:8px 14px;cursor:pointer;font-weight:650;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:transform .08s,filter .15s}
+button:hover:not(:disabled){filter:brightness(1.08)}button:active:not(:disabled){transform:translateY(1px)}
+button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);box-shadow:none}
+button.danger{background:linear-gradient(180deg,#ff8591,#e0485a);color:#fff}
+button.gold{background:linear-gradient(180deg,#ffd76a,#f0a91c);color:#2a1a00}
+button.small{padding:5px 10px;font-size:12px;border-radius:8px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+input,select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent2);outline:none}
 .layout{display:flex;min-height:100vh}
-nav{width:230px;background:var(--panel);border-right:1px solid var(--line);padding:12px;flex-shrink:0}
-nav a{display:block;padding:8px 10px;border-radius:8px;color:var(--text);text-decoration:none}
-nav a[aria-current="page"]{background:var(--chip);font-weight:700}
+nav{width:248px;background:linear-gradient(180deg,var(--panel),var(--bg2));border-right:1px solid var(--line);padding:16px 12px;
+flex-shrink:0;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 16px}
+.brand .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#2a1a00;
+background:linear-gradient(135deg,#ffe08a,#f0a91c);box-shadow:0 4px 14px rgba(255,200,61,.35)}
+.brand b{display:block;font-size:14px;letter-spacing:.2px}.brand span{font-size:11px;color:var(--muted)}
+.nav-group{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:14px 10px 6px;font-weight:700}
+nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;color:var(--text);text-decoration:none;
+opacity:.86;margin:1px 0}
+nav a .ic{width:20px;text-align:center;opacity:.9}
+nav a:hover{background:var(--panel2);opacity:1}
+nav a[aria-current="page"]{background:linear-gradient(90deg,rgba(124,92,255,.28),rgba(124,92,255,.06));opacity:1;font-weight:700;
+box-shadow:inset 3px 0 0 var(--accent2)}
 nav a.kill{color:var(--bad);font-weight:700}
-main{flex:1;min-width:0;padding:16px}
-header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
-h1{font-size:20px;margin:0}h2{font-size:16px;margin:18px 0 8px}
+main{flex:1;min-width:0;padding:20px 24px 40px;max-width:1500px}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:24px;margin:0;letter-spacing:-.3px}h2{font-size:15px;margin:22px 0 10px;letter-spacing:.1px}
+h3{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
 .menu-btn{display:none}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-.card b{display:block;font-size:22px;overflow-wrap:anywhere}
-.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);
+padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.card>span{font-size:12px}
+.card b{display:block;font-size:24px;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere;margin:2px 0}
+.kpi{position:relative;overflow:hidden}
+.kpi .ic{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+background:var(--chip);font-size:17px}
+.kpi.t-ok .ic{background:rgba(52,211,153,.15)}.kpi.t-gold .ic{background:rgba(255,200,61,.15)}
+.kpi.t-info .ic{background:rgba(76,201,240,.15)}.kpi.t-bad .ic{background:rgba(255,107,122,.15)}
+.kpi.t-ok b{color:var(--ok)}.kpi.t-gold b{color:var(--gold)}.kpi.t-info b{color:var(--info)}.kpi.t-bad b{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px;align-items:start}
+a{color:var(--accent2);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.gold-t{color:var(--gold)}
+.chip{display:inline-flex;gap:4px;align-items:center;background:var(--chip);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.ok{background:rgba(52,211,153,.15)}.chip.bad{background:rgba(255,107,122,.15)}.chip.warn{background:rgba(255,181,71,.15)}
+.chip.info{background:rgba(76,201,240,.15);color:var(--info)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--muted)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+.live{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.live .dot{background:var(--ok);animation:nabiz 1.6s infinite}
+@keyframes nabiz{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}100%{box-shadow:0 0 0 8px rgba(52,211,153,0)}}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.filters input[type=search]{min-width:240px}
 .thumb{object-fit:contain;display:block;background:#1b0f45;border-radius:8px}
-.table-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+.table-wrap{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);max-height:70vh}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th{position:sticky;top:0;background:var(--panel2);z-index:1;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+tbody tr:hover td{background:rgba(124,92,255,.06)}
+tr.click{cursor:pointer}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 td.wrap{white-space:normal;max-width:340px;overflow-wrap:anywhere}
-.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px}
-.state{padding:24px;text-align:center;color:var(--muted)}
-.error-box{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:12px;margin:8px 0}
-.login{max-width:360px;margin:10vh auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:10px}
-.modal-bg{position:fixed;inset:0;background:rgba(5,5,20,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:460px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px}
+.state{padding:28px;text-align:center;color:var(--muted)}
+.skeleton{height:96px;border-radius:var(--r);background:linear-gradient(90deg,var(--panel),var(--panel2),var(--panel));
+background-size:200% 100%;animation:kayan 1.2s infinite}
+@keyframes kayan{to{background-position:-200% 0}}
+.error-box{border:1px solid var(--bad);color:var(--bad);border-radius:12px;padding:12px;margin:8px 0;background:rgba(255,107,122,.08)}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login{width:100%;max-width:380px;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+border-radius:18px;padding:26px;display:grid;gap:12px;box-shadow:var(--shadow)}
+.login .brand{padding:0 0 6px}
+.modal-bg{position:fixed;inset:0;background:rgba(4,4,16,.65);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:480px;display:grid;gap:12px;
+max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 4px;font-size:18px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row.end{justify-content:flex-end}
-label{display:grid;gap:4px;font-weight:600}
+.row.end{justify-content:flex-end}.row.between{justify-content:space-between}
+label{display:grid;gap:5px;font-weight:600;font-size:13px}
 svg{width:100%;height:auto;display:block}
-.bar{fill:var(--accent)}.axis{fill:var(--muted);font-size:10px}
-.setting{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar{fill:var(--accent2)}.axis{fill:var(--muted);font-size:10px}.gridline{stroke:var(--line);stroke-width:1}
+.line-a{fill:none;stroke:var(--accent2);stroke-width:2.5}.area-a{fill:rgba(124,92,255,.18)}
+.line-b{fill:none;stroke:var(--gold);stroke-width:2;stroke-dasharray:4 3}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend .a{background:var(--accent2)}.legend .b{background:var(--gold)}
+.setting{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.avatar{width:32px;height:32px;border-radius:10px;display:inline-grid;place-items:center;font-weight:800;font-size:13px;color:#fff;flex-shrink:0}
+.avatar.lg{width:56px;height:56px;border-radius:16px;font-size:22px}
+.who{display:flex;gap:10px;align-items:center}
+.who small{display:block;color:var(--muted);font-size:11px}
+.list{display:grid;gap:2px}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}
+.rank{width:22px;color:var(--muted);font-weight:800;text-align:right}
+.drawer-bg{position:fixed;inset:0;background:rgba(4,4,16,.55);z-index:20;display:flex;justify-content:flex-end}
+.drawer{width:min(760px,100%);height:100%;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:20px 22px 40px;
+box-shadow:var(--shadow);animation:kay .18s ease-out}
+@keyframes kay{from{transform:translateX(30px);opacity:0}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0 12px;overflow-x:auto}
+.tabs button{background:transparent;color:var(--muted);box-shadow:none;border-radius:8px 8px 0 0;padding:8px 12px;border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent2)}
+.toast-root{position:fixed;right:18px;bottom:18px;display:grid;gap:8px;z-index:40}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:10px 14px;
+box-shadow:var(--shadow);animation:kay .2s ease-out;max-width:360px}
+.toast.bad{border-left-color:var(--bad)}
+.delta.pos{color:var(--ok);font-weight:700}.delta.neg{color:var(--bad);font-weight:700}
+code{background:var(--chip);padding:1px 6px;border-radius:6px;font-size:12px}
+@media (max-width:1100px){.grid2,.grid3{grid-template-columns:1fr}}
 @media (max-width:800px){
-nav{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%);transition:transform .2s;overflow:auto}
-nav.open{transform:none}.menu-btn{display:inline-block}main{padding:12px}}
+nav{position:fixed;inset:0 auto 0 0;z-index:25;transform:translateX(-100%);transition:transform .2s}
+nav.open{transform:none;box-shadow:var(--shadow)}.menu-btn{display:inline-block}main{padding:14px}
+.filters input[type=search]{min-width:0;flex:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 ''';
 
 const adminJs = r'''
@@ -167,14 +245,20 @@ async function act(title, path, body, opts = {}) {
   const fields = [];
   if (opts.money) fields.push({note: "Bu işlem GERÇEK PARA tahsilatını açar. Onaylamak için " + MONEY_PHRASE + " yazın."},
     {name: "confirm", label: "Onay ifadesi", required: true});
+  if (opts.fields) fields.push(...opts.fields);
   fields.push({name: "reason", label: "Gerekçe (denetim kaydına yazılır)", required: true});
-  const v = await modal(title, fields, "Uygula", opts.danger || opts.money);
+  const v = await modal(title, fields, opts.okLabel || "Uygula", opts.danger || opts.money);
   if (!v) return false;
+  if (opts.check) {
+    const sorun = opts.check(v);
+    if (sorun) { await modal("Kontrol et", [{note: sorun}], "Tamam"); return false; }
+  }
   const payload = Object.assign({}, body, v);
   for (let deneme = 0; deneme < 2; deneme++) {
     try {
-      await api(path, {method: "POST", body: payload});
-      await render();
+      const sonuc = await api(path, {method: "POST", body: payload});
+      toast(opts.success ? opts.success(sonuc) : "İşlem uygulandı.");
+      if (opts.after) await opts.after(sonuc); else await render();
       return true;
     } catch (e) {
       if (e.code === "reauth_required" && deneme === 0) {
@@ -201,57 +285,88 @@ function showLogin(msg) {
   const hata = el("div", {class: "bad", role: "alert", text: msg || ""});
   const btn = el("button", {type: "submit", text: "Giriş yap"});
   document.getElementById("modal-root").replaceChildren();
-  document.getElementById("app").replaceChildren(el("form", {class: "login", onsubmit: async (ev) => {
+  const marka = el("div", {class: "brand"}, el("div", {class: "logo", text: "FC"}),
+    el("div", {}, el("b", {text: "Futbol Card Arena"}), el("span", {text: "Yönetim paneli"})));
+  document.getElementById("app").replaceChildren(el("div", {class: "login-wrap"}, el("form", {class: "login", onsubmit: async (ev) => {
     ev.preventDefault(); btn.disabled = true; hata.textContent = "";
     try {
       const r = await api("/auth/login", {method: "POST", body: {login: u.value, password: p.value, code: c.value}});
       csrf = r.csrf; role = r.role; login = r.login; shell();
     } catch (e) { hata.textContent = e.message; btn.disabled = false; p.value = ""; c.value = ""; }
-  }}, el("h1", {text: "Yönetim girişi"}),
-    el("label", {}, "Kullanıcı adı", u), el("label", {}, "Parola", p), el("label", {}, "Doğrulama kodu", c), hata, btn));
+  }}, marka, el("h1", {text: "Giriş yap"}), el("p", {class: "muted", text: "Parola ve doğrulama uygulamasındaki 6 haneli kod."}),
+    el("label", {}, "Kullanıcı adı", u), el("label", {}, "Parola", p), el("label", {}, "Doğrulama kodu", c), hata, btn)));
 }
 
 /* ---------- Kabuk ---------- */
+/* [kimlik, başlık, en düşük rol, grup, simge, alt başlık] */
 const PAGES = [
-  ["dashboard", "Dashboard"], ["ads", "Reklam yönetimi"], ["catalog", "Ürün kataloğu"], ["gems", "Elmas paketleri"],
-  ["cosmetics", "Kozmetik yönetimi"], ["items", "Kozmetik ürünleri"], ["starter", "Başlangıç paketleri"], ["season", "Premium sezon"],
-  ["purchases", "Satın alma geçmişi"], ["errors", "İade ve hata kayıtları"], ["analytics", "Ekonomi analitiği"],
-  ["experiments", "A/B deneyleri"], ["segments", "Kullanıcı segmentleri"], ["reports", "Oyuncu bildirimleri"],
-  ["roles", "Yönetici rolleri", "owner"],
-  ["audit", "Denetim kayıtları"], ["settings", "Sistem ayarları"], ["kill", "Acil kapatma"],
+  ["overview", "Genel bakış", null, "Genel", "◎", "Oyuncular, canlı durum ve ekonomi tek bakışta"],
+  ["players", "Oyuncular", null, "Genel", "☺", "Ara, incele, ödül ver, askıya al"],
+  ["reports", "Oyuncu bildirimleri", null, "Genel", "⚑", "Açık bildirimleri 24 saat içinde incele"],
+  ["dashboard", "Gelir ve elde tutma", null, "Analiz", "▤", "Tahmini gelir, günlük aktif, D1/D7/D30"],
+  ["analytics", "Ekonomi analitiği", null, "Analiz", "∿", "Dönüşüm, ARPDAU, segmentler"],
+  ["experiments", "A/B deneyleri", null, "Analiz", "⚗", ""],
+  ["segments", "Kullanıcı segmentleri", null, "Analiz", "◔", ""],
+  ["catalog", "Ürün kataloğu", null, "Mağaza", "▦", ""],
+  ["gems", "Elmas paketleri", null, "Mağaza", "◆", ""],
+  ["starter", "Başlangıç paketleri", null, "Mağaza", "★", ""],
+  ["season", "Premium sezon", null, "Mağaza", "♛", ""],
+  ["cosmetics", "Kozmetik yönetimi", null, "Mağaza", "✦", ""],
+  ["items", "Kozmetik ürünleri", null, "Mağaza", "❖", ""],
+  ["ads", "Reklam yönetimi", null, "Mağaza", "▶", ""],
+  ["purchases", "Satın alma geçmişi", null, "Kayıtlar", "₺", "Mağaza fiyatı; vergi ve komisyon dahil değil"],
+  ["errors", "İade ve hata kayıtları", null, "Kayıtlar", "↺", ""],
+  ["audit", "Denetim kayıtları", null, "Kayıtlar", "☰", "Panelde yapılan her değişiklik, gerekçesiyle"],
+  ["roles", "Yönetici rolleri", "owner", "Sistem", "⚿", ""],
+  ["settings", "Sistem ayarları", null, "Sistem", "⚙", ""],
+  ["kill", "Acil kapatma", null, "Sistem", "⏻", "Satın alma ve reklamları anında durdurur"],
 ];
 
 function shell() {
+  const gorunen = PAGES.filter((p) => !p[2] || can(p[2]));
+  const ogeler = [];
+  let grup = null;
+  for (const [id, ad, , g, ic] of gorunen) {
+    if (g !== grup) { grup = g; ogeler.push(el("div", {class: "nav-group", text: g})); }
+    ogeler.push(el("a", {href: "#" + id, "data-page": id, class: id === "kill" ? "kill" : "",
+      onclick: () => nav.classList.remove("open")}, el("span", {class: "ic", "aria-hidden": "true", text: ic}), ad));
+  }
   const nav = el("nav", {"aria-label": "Sayfalar"},
-    PAGES.filter((p) => !p[2] || can(p[2])).map(([id, ad]) => el("a", {href: "#" + id, "data-page": id,
-      class: id === "kill" ? "kill" : "", onclick: () => nav.classList.remove("open"), text: ad})));
+    el("div", {class: "brand"}, el("div", {class: "logo", text: "FC"}),
+      el("div", {}, el("b", {text: "Futbol Card Arena"}), el("span", {text: "Yönetim paneli"}))), ogeler);
   const main = el("main", {},
     el("header", {},
       el("div", {class: "row"},
         el("button", {class: "ghost menu-btn", type: "button", "aria-label": "Menü", onclick: () => nav.classList.toggle("open"), text: "☰"}),
-        el("h1", {id: "title"})),
+        el("div", {}, el("h1", {id: "title"}), el("div", {class: "sub", id: "subtitle"}))),
       el("div", {class: "row"},
         el("span", {class: "chip", text: (login || "") + " · " + role}),
-        el("button", {class: "ghost", type: "button", onclick: tema, text: "Tema"}),
+        el("button", {class: "ghost", type: "button", onclick: tema, text: "◐ Tema"}),
         el("button", {class: "ghost", type: "button", onclick: cikis, text: "Çıkış"}))),
     el("div", {id: "content"}));
-  document.getElementById("app").replaceChildren(el("div", {class: "layout"}, nav, main));
-  current = location.hash.slice(1) || "dashboard";
+  document.getElementById("app").replaceChildren(el("div", {class: "layout"}, nav, main),
+    el("div", {class: "toast-root", id: "toast-root", "aria-live": "polite"}));
+  current = location.hash.slice(1) || "overview";
   render();
 }
 function tema() {
   const kok = document.documentElement;
-  const koyu = kok.dataset.theme ? kok.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  kok.dataset.theme = koyu ? "light" : "dark";
+  kok.dataset.theme = kok.dataset.theme === "light" ? "dark" : "light";
   try { localStorage.setItem("fca-tema", kok.dataset.theme); } catch (_) {}
 }
 async function cikis() { try { await api("/auth/logout", {method: "POST", body: {}}); } catch (_) {} showLogin("Çıkış yapıldı."); }
 
+/* Sayfa değişince sayfanın canlı yenilemesi durur */
+let yenileme = null;
+function canli(is_, ms) { clearInterval(yenileme); yenileme = setInterval(() => { if (document.visibilityState === "visible") is_(); }, ms); }
+
 async function render() {
   if (!role) return;
+  clearInterval(yenileme);
   const sayfa = PAGES.find((p) => p[0] === current && (!p[2] || can(p[2]))) || PAGES[0];
   current = sayfa[0];
   document.getElementById("title").textContent = sayfa[1];
+  document.getElementById("subtitle").textContent = sayfa[5] || "";
   document.querySelectorAll("nav a").forEach((a) => a.dataset.page === current ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const kok = document.getElementById("content");
   const kutu = el("div", {}, el("p", {class: "state", role: "status", text: "Yükleniyor…"}));
@@ -264,7 +379,7 @@ async function render() {
       " ", el("button", {class: "ghost", onclick: render, text: "Tekrar dene"})));
   }
 }
-addEventListener("hashchange", () => { current = location.hash.slice(1) || "dashboard"; render(); });
+addEventListener("hashchange", () => { current = location.hash.slice(1) || "overview"; render(); });
 
 /* ---------- Ortak parçalar ---------- */
 const M = "/monetization";
@@ -410,6 +525,163 @@ const SATIS_SUTUN = [["created_at", "Tarih"], ["username", "Oyuncu"], ["product_
   ["environment", "Ortam"], ["status", "Durum"], ["quantity", "Adet"], ["price_micros", "Fiyat (mağaza)", (r) => para(r.price_micros, r.currency)],
   ["failure_reason", "Neden"], ["store_transaction_id", "Mağaza işlemi"]];
 
+/* ---------- 089: görsel parçalar ---------- */
+const sayi = (v) => v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("tr-TR");
+function once(t) {
+  if (!t) return "hiç";
+  const s = (Date.now() - new Date(t).getTime()) / 1000;
+  if (s < 60) return "az önce";
+  if (s < 3600) return Math.floor(s / 60) + " dk önce";
+  if (s < 86400) return Math.floor(s / 3600) + " sa önce";
+  if (s < 86400 * 30) return Math.floor(s / 86400) + " gün önce";
+  return new Date(t).toLocaleDateString("tr-TR");
+}
+function toast(metin, kotu) {
+  const kok = document.getElementById("toast-root");
+  if (!kok) return;
+  const t = el("div", {class: "toast" + (kotu ? " bad" : ""), role: "status", text: metin});
+  kok.append(t);
+  setTimeout(() => t.remove(), 4500);
+}
+const RENKLER = ["#7c5cff", "#e8590c", "#1c9fb8", "#d6336c", "#2f9e44", "#4c6ef5", "#ae3ec9", "#c08a00"];
+function avatar(ad, buyuk) {
+  let h = 0;
+  for (const ch of String(ad || "?")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const a = el("span", {class: "avatar" + (buyuk ? " lg" : ""), "aria-hidden": "true", text: String(ad || "?").slice(0, 1).toUpperCase()});
+  a.style.background = RENKLER[h % RENKLER.length];
+  return a;
+}
+function kpi(ad, deger, o = {}) {
+  return el("div", {class: "card kpi" + (o.tone ? " t-" + o.tone : "")},
+    o.ic ? el("div", {class: "ic", "aria-hidden": "true", text: o.ic}) : null,
+    el("span", {class: "muted", text: ad}), el("b", {text: typeof deger === "number" ? sayi(deger) : fmt(deger)}),
+    o.not ? el("span", {class: "muted", text: o.not}) : null);
+}
+/* Çizgi grafik: gunler [{day, ...}], seri [etiket, alan] */
+function cizgi(baslik, gunler, seri) {
+  const w = 720, h = 210, sol = 36, alt = 24, ust = 10;
+  const en = Math.max(4, Math.ceil(Math.max(0, ...gunler.map((d) => Number(d[seri[1]]) || 0)) / 4) * 4);
+  const x = (i) => sol + (gunler.length <= 1 ? 0 : i * (w - sol - 10) / (gunler.length - 1));
+  const y = (v) => ust + (h - alt - ust) * (1 - v / en);
+  const g = svg("svg", {viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": baslik + ", en yüksek " + en});
+  for (let k = 0; k <= 4; k++) {
+    const yy = ust + (h - alt - ust) * k / 4;
+    g.append(svg("line", {class: "gridline", x1: sol, x2: w - 10, y1: yy, y2: yy}),
+      svg("text", {class: "axis", x: 0, y: yy + 3}, String(Math.round(en * (1 - k / 4)))));
+  }
+  if (gunler.length) {
+    const yol = gunler.map((d, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(Number(d[seri[1]]) || 0).toFixed(1)).join(" ");
+    g.append(svg("path", {class: "area-a", d: yol + ` L ${x(gunler.length - 1)} ${h - alt} L ${x(0)} ${h - alt} Z`}),
+      svg("path", {class: "line-a", d: yol}));
+    const adim = Math.ceil(gunler.length / 7);
+    gunler.forEach((d, i) => {
+      if (i % adim === 0 || i === gunler.length - 1) g.append(svg("text", {class: "axis", x: x(i), y: h - 6, "text-anchor": i === gunler.length - 1 ? "end" : i === 0 ? "start" : "middle"}, String(d.day).slice(5)));
+      const n = svg("circle", {class: "bar", cx: x(i), cy: y(Number(d[seri[1]]) || 0), r: 3});
+      n.append(svg("title", {}, d.day + " · " + seri[0] + ": " + (d[seri[1]] || 0)));
+      g.append(n);
+    });
+  }
+  const toplam = gunler.reduce((t, d) => t + (Number(d[seri[1]]) || 0), 0);
+  return el("div", {class: "card"}, el("div", {class: "row between"}, el("h3", {text: baslik}),
+    el("span", {class: "chip", text: "Toplam " + sayi(toplam)})), g);
+}
+function durumCipleri(x) {
+  return el("div", {class: "row"},
+    x.online ? el("span", {class: "chip ok", text: "● çevrimiçi"}) : null,
+    x.is_banned ? el("span", {class: "chip bad", text: "askıda"}) : null,
+    x.is_bot ? el("span", {class: "chip info", text: "bot"}) : null,
+    x.deleted || x.deleted_at ? el("span", {class: "chip warn", text: "silindi"}) : null,
+    x.open_reports > 0 ? el("span", {class: "chip warn", text: x.open_reports + " bildirim"}) : null);
+}
+function anahtar() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16); crypto.getRandomValues(b);
+  return Array.from(b, (v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+/* Oyuncu detayı: sağdan açılan panel */
+async function oyuncuAc(id) {
+  let kok = document.getElementById("drawer-root");
+  if (!kok) { kok = el("div", {id: "drawer-root"}); document.body.append(kok); }
+  const esc = (ev) => { if (ev.key === "Escape" && !document.querySelector(".modal-bg")) kapat(); };
+  const kapat = () => { kok.replaceChildren(); removeEventListener("keydown", esc); };
+  addEventListener("keydown", esc);
+  const panel = el("aside", {class: "drawer", role: "dialog", "aria-modal": "true", "aria-label": "Oyuncu ayrıntısı"},
+    el("div", {class: "skeleton"}));
+  kok.replaceChildren(el("div", {class: "drawer-bg", onclick: (ev) => { if (ev.target === ev.currentTarget) kapat(); }}, panel));
+  let sekme = "matches";
+  async function ciz() {
+    let d;
+    try { d = await api(M + "/players/" + encodeURIComponent(id)); }
+    catch (e) {
+      panel.replaceChildren(el("div", {class: "error-box", role: "alert", text: e.message}),
+        el("button", {class: "ghost", onclick: kapat, text: "Kapat"}));
+      return;
+    }
+    const p = d.player;
+    const pasif = p.is_bot || !!p.deleted_at;
+    const islemler = el("div", {class: "row"},
+      el("button", {class: "gold", type: "button", disabled: !can("owner") || pasif, title: can("owner") ? "" : "Yalnız owner",
+        text: "◆ Altın / elmas gönder", onclick: () => act("Altın / elmas: " + p.username, M + "/players/" + p.id + "/grant", {key: anahtar()}, {
+          fields: [{note: "Şu an: " + sayi(p.coins) + " altın, " + sayi(p.gems) + " ücretsiz elmas. Eksi değer düzeltme yapar (ör. -100). Gönderilen elmas ücretsiz elmastır. Tek seferde en fazla 1.000.000 altın ve 100.000 elmas."},
+            {name: "coins", label: "Altın", type: "number", value: "0"}, {name: "gems", label: "Elmas", type: "number", value: "0"}],
+          check: (v) => {
+            const c = Number(v.coins || 0), g = Number(v.gems || 0);
+            if (!Number.isInteger(c) || !Number.isInteger(g)) return "Miktar tam sayı olmalı.";
+            if (!c && !g) return "Altın ya da elmas miktarı gir.";
+            return null;
+          },
+          okLabel: "Gönder",
+          success: (s) => s.replay ? "Bu istek zaten uygulanmıştı; bakiye değişmedi." : p.username + " · yeni bakiye: " + sayi(s.coins) + " altın, " + sayi(s.gems) + " elmas",
+          after: ciz})}),
+      el("button", {class: p.is_banned ? "ghost" : "danger", type: "button", disabled: !can("operator") || pasif,
+        text: p.is_banned ? "Askıyı kaldır" : "⛔ Askıya al",
+        onclick: () => act((p.is_banned ? "Askıyı kaldır: " : "Askıya al: ") + p.username, M + "/players/" + p.id + "/ban",
+          {banned: !p.is_banned}, {danger: !p.is_banned, after: ciz,
+            fields: p.is_banned ? [] : [{note: "Oyuncu giriş yapamaz ve maç arayamaz. Gerekçe oyuncunun hesabına askı nedeni olarak yazılır."}]})}),
+      el("button", {class: "ghost", type: "button", disabled: !can("operator") || pasif, text: "Adı sıfırla",
+        onclick: () => act("Adı oyuncu_xxxx yap: " + p.username, M + "/players/" + p.id + "/rename", {},
+          {danger: true, after: ciz, fields: [{note: "Uygunsuz kullanıcı adı için. Oyuncu adını sonra yeniden seçemez; yeni ad rastgele olur."}]})}));
+    const bilgi = (ad, deger) => el("div", {class: "it"}, el("span", {class: "muted", text: ad}), el("span", {}, deger));
+    const tablolar = {
+      matches: ["Maçlar", d.matches, [["created_at", "Tarih"], ["mode", "Mod"], ["opponent", "Rakip"], ["result", "Sonuç", (r) =>
+        el("span", {class: "chip " + ({win: "ok", loss: "bad", draw: ""}[r.result] || ""), text: ({win: "galibiyet", loss: "mağlubiyet", draw: "beraberlik"}[r.result] || r.status)})], ["status", "Durum"]]],
+      gems: ["Elmas defteri", d.gem_ledger, [["created_at", "Tarih"], ["delta", "Değişim", (r) => el("span", {class: "delta " + (r.delta >= 0 ? "pos" : "neg"), text: (r.delta > 0 ? "+" : "") + sayi(r.delta)})], ["gems_after", "Sonra"], ["reason", "Neden"], ["source_id", "Kaynak"]]],
+      coins: ["Altın defteri", d.coin_ledger, [["created_at", "Tarih"], ["coins_delta", "Değişim", (r) => el("span", {class: "delta " + (r.coins_delta >= 0 ? "pos" : "neg"), text: (r.coins_delta > 0 ? "+" : "") + sayi(r.coins_delta)})], ["coins_after", "Sonra"], ["entry_type", "Tür"], ["source_type", "Kaynak"]]],
+      purchases: ["Satın almalar", d.purchases, [["created_at", "Tarih"], ["product_id", "Ürün"], ["platform", "Platform"], ["environment", "Ortam"], ["status", "Durum"], ["price_micros", "Fiyat", (r) => para(r.price_micros, r.currency)]]],
+      reports: ["Bildirimler", d.reports, [["created_at", "Tarih"], ["reason", "Neden"], ["status", "Durum"], ["reporter", "Bildiren"], ["details", "Açıklama"], ["resolution", "Sonuç"]]],
+      admin: ["Yönetici işlemleri", d.admin_actions, [["created_at", "Tarih"], ["actor", "Kim"], ["action", "İşlem"], ["patch", "Ayrıntı"], ["reason", "Gerekçe"]]],
+    };
+    const icerik = el("div", {});
+    const sekmeler = el("div", {class: "tabs", role: "tablist"}, Object.entries(tablolar).map(([k, [ad, satirlar]]) =>
+      el("button", {type: "button", role: "tab", "aria-selected": String(k === sekme), text: ad + " (" + satirlar.length + ")", onclick: () => {
+        sekme = k;
+        sekmeler.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.textContent.startsWith(ad))));
+        icerik.replaceChildren(basitTablo(satirlar, tablolar[k][2]));
+      }})));
+    icerik.replaceChildren(basitTablo(tablolar[sekme][1], tablolar[sekme][2]));
+    panel.replaceChildren(
+      el("div", {class: "row between"},
+        el("div", {class: "who"}, avatar(p.username, true), el("div", {},
+          el("h1", {text: p.username}), el("div", {class: "row"}, durumCipleri(p), el("span", {class: "muted", text: "son görülme " + once(p.last_seen_at)})))),
+        el("button", {class: "ghost", type: "button", "aria-label": "Kapat", onclick: kapat, text: "✕"})),
+      el("div", {class: "cards"},
+        kpi("Altın", p.coins, {tone: "gold", ic: "●"}), kpi("Ücretsiz elmas", p.gems, {tone: "info", ic: "◆"}),
+        kpi("Ücretli elmas", p.paid_gems, {ic: "₺", not: p.paid_gems_debt ? "borç: " + sayi(p.paid_gems_debt) : null}),
+        kpi("Kupa", p.mmr, {ic: "♛"}), kpi("Maç", p.wins + p.losses + p.draws, {ic: "⚽", not: p.wins + "G · " + p.losses + "M · " + p.draws + "B"}),
+        kpi("Kart", p.cards, {ic: "▦", not: sayi(p.friends) + " arkadaş · " + sayi(p.blocked_by) + " engelleyen"})),
+      el("h2", {text: "İşlemler"}), islemler,
+      el("h2", {text: "Hesap"}),
+      el("div", {class: "card list"},
+        bilgi("E-posta", p.email || "—"), bilgi("Oyuncu kimliği", el("code", {text: p.id})),
+        bilgi("Katıldı", fmt(p.created_at)), bilgi("Son görülme", fmt(p.last_seen_at)),
+        p.is_banned ? bilgi("Askı nedeni", p.ban_reason || "—") : null,
+        p.deleted_at ? bilgi("Silindi", fmt(p.deleted_at)) : null),
+      sekmeler, icerik);
+  }
+  await ciz();
+}
+
 /* ---------- Sayfalar ---------- */
 /* 074: kozmetik kataloğu */
 const NADIRLIK = ["common", "rare", "epic", "legendary"];
@@ -481,6 +753,114 @@ async function emojiAyarlari() {
     }}));
 }
 const VIEWS = {
+  /* 089: genel bakış (30 sn'de bir kendini yeniler) */
+  async overview() {
+    const kutu = el("div", {});
+    async function ciz() {
+      const [p, o] = await Promise.all([api(M + "/players/overview"), api(M + "/overview")]);
+      const pl = p.players, c = o.config;
+      const kisi = (r, i, sag) => el("div", {class: "it"},
+        el("div", {class: "who"}, i === null ? null : el("span", {class: "rank", text: i + 1}), avatar(r.username),
+          el("a", {href: "#players", onclick: (ev) => { ev.preventDefault(); oyuncuAc(r.id); }, text: r.username})), sag);
+      kutu.replaceChildren(
+        el("span", {class: "live"}, el("span", {class: "dot"}), "Canlı · 30 sn'de bir yenilenir · son: " + new Date(p.generated_at).toLocaleTimeString("tr-TR")),
+        el("h2", {text: "Şu an"}),
+        el("div", {class: "cards"},
+          kpi("Çevrimiçi oyuncu", pl.online_now, {tone: "ok", ic: "●", not: "son 10 dakikada uygulamada"}),
+          kpi("Maçta", p.live.players_in_match, {tone: "info", ic: "⚽", not: sayi(p.live.matches_active) + " aktif maç"}),
+          kpi("Eşleşme kuyruğu", p.live.in_queue, {ic: "⏳", not: "rakip arayan"}),
+          kpi("Bugün oynanan maç", p.matches.today, {ic: "▣", not: "7 günde " + sayi(p.matches.last_7d)}),
+          kpi("Açık bildirim", p.open_reports, {tone: p.open_reports ? "bad" : "", ic: "⚑", not: "24 saat içinde incele"})),
+        el("h2", {text: "Topluluk"}),
+        el("div", {class: "cards"},
+          kpi("Toplam üye", pl.total, {tone: "gold", ic: "♛", not: "bot ve silinen hesaplar hariç"}),
+          kpi("Bugün katılan", pl.new_today, {tone: "ok", ic: "+", not: "7 gün: " + sayi(pl.new_7d) + " · 30 gün: " + sayi(pl.new_30d)}),
+          kpi("Son 24 saatte aktif", pl.active_24h, {ic: "☀", not: "7 gün: " + sayi(pl.active_7d) + " · 30 gün: " + sayi(pl.active_30d)}),
+          kpi("Askıdaki hesap", pl.banned, {tone: pl.banned ? "bad" : "", ic: "⛔", not: "silinen hesap: " + sayi(p.deleted)})),
+        el("div", {class: "grid2"},
+          cizgi("Yeni üye · son 30 gün", p.daily, ["Yeni üye", "signups"]),
+          el("div", {class: "card"}, el("h3", {text: "Son katılanlar"}),
+            el("div", {class: "list"}, p.recent_signups.map((r) => kisi(r, null, el("span", {class: "muted", text: once(r.created_at)})))))),
+        el("div", {class: "grid2"},
+          cizgi("Oynanan maç · son 30 gün", p.daily, ["Maç", "matches"]),
+          el("div", {class: "card"}, el("h3", {text: "En yüksek kupa"}),
+            el("div", {class: "list"}, p.top_players.map((r, i) => kisi(r, i, el("b", {class: "gold-t", text: sayi(r.mmr)})))))),
+        el("h2", {text: "Ekonomi"}),
+        el("div", {class: "cards"},
+          kpi("Dolaşımdaki altın", p.economy.coins, {tone: "gold", ic: "●"}),
+          kpi("Ücretsiz elmas", p.economy.gems, {tone: "info", ic: "◆"}),
+          kpi("Ücretli elmas", p.economy.paid_gems, {ic: "₺", not: "satın alınmış, harcanmamış"}),
+          kpi("Satış", c.iap_enabled ? "AÇIK" : "kapalı", {tone: c.iap_enabled ? "ok" : "", ic: "🛒"}),
+          kpi("Reklam", c.rewarded_ads_enabled ? "AÇIK" : "kapalı", {tone: c.rewarded_ads_enabled ? "ok" : "", ic: "▶"})));
+    }
+    kutu.replaceChildren(el("div", {class: "cards"}, [1, 2, 3, 4].map(() => el("div", {class: "skeleton"}))));
+    await ciz();
+    canli(() => ciz().catch(() => {}), 30000);
+    return kutu;
+  },
+  /* 089: oyuncu listesi; satıra tıklayınca ayrıntı paneli */
+  async players() {
+    const durum = {q: "", status: "", sort: "created", page: 1};
+    const govde = el("div", {});
+    const sorgu = (page, size) => M + "/players?" + new URLSearchParams({q: durum.q, status: durum.status, sort: durum.sort, page, size});
+    async function yukle() {
+      govde.replaceChildren(el("div", {class: "skeleton"}));
+      try {
+        const r = await api(sorgu(durum.page, 25));
+        const son = Math.max(1, Math.ceil(r.total / r.size));
+        const pager = el("div", {class: "pager"},
+          el("span", {class: "muted", text: sayi(r.total) + " oyuncu · sayfa " + r.page + "/" + son}),
+          el("button", {class: "ghost small", disabled: durum.page <= 1, onclick: () => { durum.page--; yukle(); }, text: "‹ Önceki"}),
+          el("button", {class: "ghost small", disabled: durum.page >= son, onclick: () => { durum.page++; yukle(); }, text: "Sonraki ›"}));
+        if (!r.rows.length) { govde.replaceChildren(el("p", {class: "state", text: "Bu filtreye uyan oyuncu yok."})); return; }
+        const basliklar = [["Oyuncu"], ["Durum"], ["Kupa", 1], ["Maç", 1], ["G / M / B", 1], ["Altın", 1], ["Elmas", 1], ["Katıldı"], ["Son görülme"]];
+        govde.replaceChildren(el("div", {class: "table-wrap"}, el("table", {},
+          el("thead", {}, el("tr", {}, basliklar.map(([t, n]) => el("th", {scope: "col", class: n ? "num" : "", text: t})))),
+          el("tbody", {}, r.rows.map((x) => el("tr", {class: "click", tabindex: "0", onclick: () => oyuncuAc(x.id),
+            onkeydown: (ev) => { if (ev.key === "Enter") oyuncuAc(x.id); }},
+            el("td", {}, el("div", {class: "who"}, avatar(x.username), el("div", {}, x.username, el("small", {text: x.email || ""})))),
+            el("td", {}, durumCipleri(x)),
+            el("td", {class: "num", text: sayi(x.mmr)}),
+            el("td", {class: "num", text: sayi(x.matches)}),
+            el("td", {class: "num muted", text: x.wins + " / " + x.losses + " / " + x.draws}),
+            el("td", {class: "num gold-t", text: sayi(x.coins)}),
+            el("td", {class: "num", text: sayi(x.gems) + (x.paid_gems ? " + " + sayi(x.paid_gems) + " ücretli" : "")}),
+            el("td", {text: new Date(x.created_at).toLocaleDateString("tr-TR")}),
+            el("td", {}, el("span", {class: "dot" + (x.online ? " on" : "")}), " ", once(x.last_seen_at))))))), pager);
+      } catch (e) {
+        govde.replaceChildren(el("div", {class: "error-box", role: "alert"}, e.message, " ",
+          el("button", {class: "ghost", onclick: yukle, text: "Tekrar dene"})));
+      }
+    }
+    const secim = (ad, secenekler, alan) => {
+      const s = el("select", {"aria-label": ad, onchange: () => { durum[alan] = s.value; durum.page = 1; yukle(); }},
+        secenekler.map(([v, t]) => el("option", {value: v, text: t, selected: v === durum[alan]})));
+      return s;
+    };
+    const q = el("input", {type: "search", placeholder: "Ad, e-posta ya da oyuncu kimliği", "aria-label": "Oyuncu ara"});
+    const form = el("form", {class: "filters", onsubmit: (ev) => { ev.preventDefault(); durum.q = q.value.trim(); durum.page = 1; yukle(); }},
+      q, el("button", {type: "submit", text: "Ara"}),
+      secim("Filtre", [["", "Gerçek oyuncular"], ["online", "● Çevrimiçi"], ["active7", "Son 7 gün aktif"], ["new7", "Son 7 gün katılan"],
+        ["banned", "Askıda"], ["bots", "Botlar"], ["deleted", "Silinen hesaplar"], ["all", "Hepsi"]], "status"),
+      secim("Sırala", [["created", "En yeni üye"], ["seen", "Son görülme"], ["mmr", "Kupa"], ["coins", "Altın"], ["gems", "Elmas"],
+        ["matches", "Maç sayısı"]], "sort"),
+      el("button", {type: "button", class: "ghost", text: "CSV indir", onclick: async (ev) => {
+        ev.target.disabled = true;
+        try {
+          let hepsi = [];
+          for (let p = 1; p <= 20; p++) {
+            const r = await api(sorgu(p, 500));
+            hepsi = hepsi.concat(r.rows);
+            if (hepsi.length >= r.total) break;
+          }
+          indir("oyuncular", hepsi);
+          if (!hepsi.length) toast("İndirilecek oyuncu yok.");
+        } catch (e) { toast(e.message, true); }
+        ev.target.disabled = false;
+      }}));
+    yukle();
+    return el("section", {}, form, govde);
+  },
   async dashboard() {
     const [m, a, o] = await Promise.all([api(M + "/metrics?days=30"), api(M + "/analytics?days=30"), api(M + "/overview")]);
     const gelir = (a.monetization || []).map((x) => para(x.revenue_micros, x.currency)).join(" + ") || "satış yok";
@@ -606,7 +986,7 @@ const VIEWS = {
   },
   async audit() {
     return liste("audit", [["created_at", "Tarih"], ["actor", "Kim"], ["action", "İşlem"], ["to_version", "Sürüm"], ["patch", "Değişiklik"], ["reason", "Gerekçe"]],
-      {statuses: ["config_change", "product_status", "cosmetic_offer", "experiment_create", "experiment_status", "admin_role", "admin_unlock", "admin_credential", "player_report_dismiss", "player_report_resolve", "player_report_rename", "player_report_ban"]});
+      {statuses: ["config_change", "product_status", "cosmetic_offer", "experiment_create", "experiment_status", "admin_role", "admin_unlock", "admin_credential", "player_grant", "player_ban", "player_unban", "player_rename", "player_report_dismiss", "player_report_resolve", "player_report_rename", "player_report_ban"]});
   },
   async settings() {
     const o = await api(M + "/overview");

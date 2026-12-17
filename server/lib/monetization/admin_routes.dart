@@ -25,6 +25,23 @@ Future<Response> _yetkili(Future<Response> Function() is_) async {
 
 String _gerekce(Map<String, dynamic> g) => (g['reason'] ?? '').toString();
 
+final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+String _oyuncu(String id) {
+  if (!_uuid.hasMatch(id)) throw const ApiException('Oyuncu bulunamadi.', status: 404, code: 'player_not_found');
+  return id;
+}
+
+/// Tam sayı değilse (ör. "12a", 1.5) 0 değil hata: yanlış miktar sessizce yutulmasın.
+int _tamsayi(Object? v) {
+  if (v == null || v == '') return 0;
+  final n = v is int ? v : int.tryParse(v.toString().trim());
+  if (n == null || n.abs() > 100000000) {
+    throw const ApiException('Miktar tam sayi olmali.', status: 400, code: 'invalid_amount');
+  }
+  return n;
+}
+
 String _kontrol(String v, String kod) {
   if (!_kimlik.hasMatch(v)) throw ApiException('Kayit bulunamadi.', status: 404, code: kod);
   return v;
@@ -48,6 +65,12 @@ String _kontrol(String v, String kod) {
 ///   POST `/api/admin/monetization/experiments`       `{key, description, variants, reason}`
 ///   POST `/api/admin/monetization/experiments/<key>` `{status, reason}`
 ///   GET  `/api/admin/monetization/experiments/<key>`  rapor
+///   GET  `/api/admin/monetization/players/overview`  089: üye, aktif, canlı, ekonomi
+///   GET  `/api/admin/monetization/players` (q, status, sort, page, size)
+///   GET  `/api/admin/monetization/players/<id>`
+///   POST `/api/admin/monetization/players/<id>/grant`  `{coins, gems, key, reason}` (owner)
+///   POST `/api/admin/monetization/players/<id>/ban`    `{banned, reason}` (operator)
+///   POST `/api/admin/monetization/players/<id>/rename` `{reason}` (operator)
 ///
 /// Her değişiklik değiştirilemez denetim kaydına (gerekçeyle) yazılır.
 /// Rol denetimi SQL'de: sunucu yalnız taşır.
@@ -246,6 +269,59 @@ Router monetizationAdminRoutes(SqlCall sql) {
       'p': (int.tryParse(q['page'] ?? '') ?? 1).clamp(1, 100000),
       's': (int.tryParse(q['size'] ?? '') ?? 25).clamp(1, 500),
     });
+  });
+
+  // ---- 089: OYUNCULAR ----
+  router.get('/players/overview', (Request r) {
+    final u = requireUserId(r);
+    return cagir('select admin_players_overview(@u::uuid)', {'u': u});
+  });
+
+  router.get('/players', (Request r) {
+    final u = requireUserId(r);
+    final q = r.url.queryParameters;
+    final ara = (q['q'] ?? '').trim();
+    return cagir('select admin_players_list(@u::uuid, @q, @d, @o, @p, @s)', {
+      'u': u,
+      'q': ara.length > 100 ? ara.substring(0, 100) : ara,
+      'd': q['status'] ?? '',
+      'o': q['sort'] ?? 'created',
+      'p': (int.tryParse(q['page'] ?? '') ?? 1).clamp(1, 100000),
+      's': (int.tryParse(q['size'] ?? '') ?? 25).clamp(1, 500),
+    });
+  });
+
+  router.get('/players/<id>', (Request r, String id) {
+    final u = requireUserId(r);
+    return cagir('select admin_player_detail(@u::uuid, @i::uuid)', {'u': u, 'i': _oyuncu(id)});
+  });
+
+  // Altın / elmas ver ya da düzelt (owner). `key` istemcide üretilir:
+  // aynı istek iki kez gelirse ikincisi bakiyeye dokunmaz.
+  router.post('/players/<id>/grant', (Request r, String id) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return cagir('select admin_grant(@u::uuid, @i::uuid, @c, @e, @g, @k)', {
+      'u': u,
+      'i': _oyuncu(id),
+      'c': _tamsayi(g['coins']),
+      'e': _tamsayi(g['gems']),
+      'g': _gerekce(g),
+      'k': (g['key'] ?? '').toString(),
+    });
+  });
+
+  router.post('/players/<id>/ban', (Request r, String id) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return cagir('select admin_set_ban(@u::uuid, @i::uuid, @b, @g)',
+        {'u': u, 'i': _oyuncu(id), 'b': g['banned'] == true, 'g': _gerekce(g)});
+  });
+
+  router.post('/players/<id>/rename', (Request r, String id) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return cagir('select admin_rename_player(@u::uuid, @i::uuid, @g)', {'u': u, 'i': _oyuncu(id), 'g': _gerekce(g)});
   });
 
   router.post('/roles', (Request r) async {
