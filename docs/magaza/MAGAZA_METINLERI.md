@@ -124,8 +124,10 @@ Eredivisie, Premier Lig, Süper Lig) ve gerçek kulüpleri çağrıştıran adla
 
 ## App Store ekran görüntüleri
 
-- `docs/magaza/appstore/iphone_6.9/` — iPhone 6,9" (1320x2868), 8 görsel
-- `docs/magaza/appstore/ipad_13/` — iPad 13" (2048x2732), 8 görsel
+App Store Connect'in istediği boyutlar, iki dilde (en: İngilizce, tr: Türkçe):
+
+- `docs/magaza/appstore/<dil>/iphone_6.3/` — iPhone 6,3" (1206x2622), 8 görsel
+- `docs/magaza/appstore/<dil>/ipad_13/` — iPad 13" (2064x2752), 8 görsel
 
 Sıra Play ile aynı: ana sayfa, arena, maç zaferi, paket özeti, koleksiyon,
 kadro, sezon yolu, mağaza.

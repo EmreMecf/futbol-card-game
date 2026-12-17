@@ -49,7 +49,7 @@ String extrasSummary(Map<String, int> extras) => extras.entries.where((e) => e.v
 String extrasOddsSummary(Map<String, int> extras, Map<String, int> bookTiers) {
   String yuzde(num v) {
     final m = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
-    return '%${m.replaceAll('.', ',')}';
+    return isEnglish ? '$m%' : '%${m.replaceAll('.', ',')}';
   }
 
   return extras.entries.where((e) => e.value > 0).map((e) {

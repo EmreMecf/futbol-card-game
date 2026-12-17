@@ -506,7 +506,7 @@ class _ProfileBody extends StatelessWidget {
               SizedBox(width: 8 * k),
               Expanded(
                 child: _Kutu(
-                  pr.totalMatches == 0 ? '—' : '%${(pr.winRate * 100).round()}',
+                  pr.totalMatches == 0 ? '—' : V21Format.percent((pr.winRate * 100).round()),
                   'KAZANMA'.tr,
                   V21Colors.successText,
                   k,

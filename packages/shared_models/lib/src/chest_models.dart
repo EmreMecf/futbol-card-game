@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'display_text.dart';
 import 'enums.dart';
 
 part 'chest_models.freezed.dart';
@@ -23,10 +24,10 @@ abstract final class ChestTypes {
 
   /// Türkçe ad (sunucu kuralları gelmeden önce de gösterilebilsin)
   static String name(String type) => switch (type) {
-        bronze => 'Bronz',
-        silver => 'Gümüş',
-        gold => 'Altın',
-        legend => 'Efsane',
+        bronze => 'Bronz'.dt,
+        silver => 'Gümüş'.dt,
+        gold => 'Altın'.dt,
+        legend => 'Efsane'.dt,
         _ => type,
       };
 }

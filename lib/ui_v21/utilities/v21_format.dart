@@ -1,13 +1,16 @@
 import '../../core/l10n/app_language.dart';
-/// V2.1 metin biçimleri (Türkçe).
+/// V2.1 metin biçimleri (Türkçe; İngilizcede ayraç ve yüzde yeri değişir).
 abstract final class V21Format {
-  /// 2450 → "2.450"
+  /// Yüzde: Türkçe "%25", İngilizce "25%"
+  static String percent(Object value) => isEnglish ? '$value%' : '%$value';
+
+  /// 2450 → "2.450" (İngilizce "2,450")
   static String thousands(int value) {
     final negative = value < 0;
     final digits = value.abs().toString();
     final buffer = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(isEnglish ? ',' : '.');
       buffer.write(digits[i]);
     }
     return negative ? '-$buffer' : buffer.toString();

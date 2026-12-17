@@ -353,7 +353,7 @@ class _DailyOffer extends StatelessWidget {
                   color: const Color(0xFFE5294B),
                   border: Border.all(color: V21Colors.ink, width: 3 * k),
                 ),
-                child: Text('%${t.discountPct}', style: V21Type.title(21 * k, shadows: V21Type.inkShadow(k * 0.7))),
+                child: Text(V21Format.percent(t.discountPct), style: V21Type.title(21 * k, shadows: V21Type.inkShadow(k * 0.7))),
               ),
             ),
             Positioned(
@@ -553,7 +553,7 @@ class _PackCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '${pack.cardCount} kart',
+                '{n} kart'.trArgs({'n': pack.cardCount}),
                 style: V21Type.label(12 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
               ),
               SizedBox(height: 6 * k),

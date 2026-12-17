@@ -43,7 +43,7 @@ class _OfferBadge extends StatelessWidget {
       color: const Color(0xFFC81E3C),
       border: Border.all(color: const Color(0xFF3A0A2A), width: 5),
     ),
-    child: Text(percent == null ? '–' : '%$percent', style: wTitle(40)),
+    child: Text(percent == null ? '–' : V21Format.percent(percent!), style: wTitle(40)),
   );
 }
 

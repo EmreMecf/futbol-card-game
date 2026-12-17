@@ -1,3 +1,4 @@
+import '../utilities/v21_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../animations/v21_motion.dart';
@@ -35,7 +36,7 @@ class V21ProgressBar extends StatelessWidget {
     final reduced = V21Motion.reduced(context);
     return Semantics(
       label: semanticsLabel,
-      value: '%${(v * 100).round()}',
+      value: V21Format.percent((v * 100).round()),
       child: SizedBox(
         height: height,
         child: DecoratedBox(

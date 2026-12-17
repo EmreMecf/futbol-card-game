@@ -60,6 +60,8 @@ const Map<String, String> kEnStrings = {
   'ALTIN': 'GOLD',
   'altın': 'gold',
   'Altın': 'Gold',
+  // Yüzde biçimi (paket olasılıkları): Türkçe "%25", İngilizce "25%"
+  '%{p}': '{p}%',
   'Altın al: mağaza': 'Get gold: store',
   'Altın Bedeli': 'Gold Cost',
   'alınabilir': 'claimable',

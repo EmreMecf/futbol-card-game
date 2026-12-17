@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'card_model.dart';
+import 'display_text.dart';
 import 'enums.dart';
 
 import 'chest_models.dart';
@@ -43,9 +44,12 @@ abstract class TierOdds with _$TierOdds {
   /// bu, cikma ihtimali gibi bir sayida ciddi bir yanlis anlama.
   String get displayPercent {
     final yuzde = percent;
+    // Uygulama Ingilizceyse "%{p}" -> "{p}%" ve ondalik ayraci nokta
+    final ingilizce = displayText('%{p}') == '{p}%';
+    String bicim(String sayi) => ingilizce ? '$sayi%' : '%$sayi';
 
     // Tam sayiysa ondalik hic yazilmaz: "%55"
-    if (yuzde == yuzde.roundToDouble()) return '%${yuzde.round()}';
+    if (yuzde == yuzde.roundToDouble()) return bicim('${yuzde.round()}');
 
     // Tek ondalik yeter: "%1,9". Daha kucukler icin iki basamak: "%0,05"
     final basamak = yuzde >= 1 ? 1 : 2;
@@ -55,7 +59,7 @@ abstract class TierOdds with _$TierOdds {
         .replaceFirst(RegExp(r'0+$'), '')
         .replaceFirst(RegExp(r'\.$'), '');
 
-    return '%${metin.replaceAll('.', ',')}';
+    return bicim(ingilizce ? metin : metin.replaceAll('.', ','));
   }
 }
 
