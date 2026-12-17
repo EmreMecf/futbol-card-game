@@ -117,10 +117,10 @@ beyanlarıyla karşılaştırılmalıdır.
 
 ## İncelemede risk
 
-Oyuncular kurgusal, ancak kartlarda gerçek **lig adları** (ör. La Liga, Serie
-A) ve gerçek kulüpleri çağrıştıran adlar (ör. "Madrid Real") var. Lisansın
-yoksa iki mağaza da fikri mülkiyet gerekçesiyle reddedebilir; yayından önce
-karar ver.
+087 ile çözüldü: gerçek lig adları (La Liga, Serie A, Bundesliga, Ligue 1,
+Eredivisie, Premier Lig, Süper Lig) ve gerçek kulüpleri çağrıştıran adlar
+(ör. "Madrid Real") kurgusal adlarla değişti. Antrenman modu (bota karşı,
+ödülsüz) açık: incelemeci rakip beklemeden maç oynayabilir.
 
 ## App Store ekran görüntüleri
 

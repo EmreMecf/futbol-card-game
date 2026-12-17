@@ -145,7 +145,7 @@ void main() {
     test('kimya kaldırıldı (055): aynı kulüpten kadro bile 0 kimya', () {
       // Sunucu kimya şartlarını sildi; istemci de kimyayı 0 hesaplar
       final slotlar = tamKadro(envanter(
-        ulke: 'TUR', lig: 'Super Lig', kulup: 'Anadolu SK',
+        ulke: 'TUR', lig: 'Anadolu Ligi', kulup: 'Anadolu SK',
       ));
 
       final sonuc = SbcEvaluation.calculate(
@@ -213,7 +213,7 @@ void main() {
     test('birden fazla şart: hepsi karşılanmalı', () {
       final slotlar = tamKadro(envanter(
         seviye: CardTier.silver, guc: 70,
-        ulke: 'TUR', lig: 'Super Lig', kulup: 'Anadolu SK',
+        ulke: 'TUR', lig: 'Anadolu Ligi', kulup: 'Anadolu SK',
       ));
 
       final sonuc = SbcEvaluation.calculate(

@@ -212,7 +212,7 @@ void main() {
       test('ayni kulupten kartlar da kimya kazandirmaz', () async {
         repo.envanter = [
           for (var i = 0; i < 4; i++)
-            kart('d$i', CardPosition.defender, 60, ulke: 'TUR', lig: 'Super Lig', kulup: 'Anadolu SK'),
+            kart('d$i', CardPosition.defender, 60, ulke: 'TUR', lig: 'Anadolu Ligi', kulup: 'Anadolu SK'),
         ];
         await vm.load();
         for (var i = 0; i < 4; i++) {
@@ -230,7 +230,7 @@ void main() {
         var no = 0;
         for (final p in CardPosition.values) {
           for (var i = 0; i < p.requiredCount; i++) {
-            liste.add(kart('uyum${no++}', p, 50, ulke: 'TUR', lig: 'Super Lig', kulup: 'Anadolu SK'));
+            liste.add(kart('uyum${no++}', p, 50, ulke: 'TUR', lig: 'Anadolu Ligi', kulup: 'Anadolu SK'));
             liste.add(kart('guc$no', p, 54, ulke: 'U$no', lig: 'L$no', kulup: 'K$no'));
             no++;
           }
