@@ -27,4 +27,4 @@ bu metinler ve mağaza veri beyanları da güncellenmelidir.
 - App Store bağlantısı uygulama onaylanınca `landing.js` başındaki `APP_STORE_URL` değişkenine yazılır; boşken düğme "Çok yakında" görünür.
 - Telefonda ziyaretçinin cihazına uygun mağaza düğmesi öne çıkar.
 - "Hareketi azalt" ayarı açık cihazlarda animasyonlar durur.
-- Açılış filmi `video/fragman-1080.mp4` (geniş ekran) ve `video/fragman-720.mp4` (telefon); 25,5 sn'ye kesildi, sonundaki "YAKINDA SAHADA" yerine sayfanın kendi logo finali oynar. Aynı oturumda bir kez kendiliğinden oynar, sonra "Fragmanı izle" düğmesiyle açılır. Tarayıcılar sesli otomatik oynatmaya izin vermediği için film sessiz başlar, "Sesi aç" düğmesi vardır.
+- Sayfanın en üstünde film bölümü var: `video/fragman-1080.mp4` (geniş ekran) ve `video/fragman-720.mp4` (telefon), 25,5 sn, sessiz ve döngüde oynar ("Sesi aç" düğmesi var; tarayıcılar sesli otomatik oynatmaya izin vermez). Kaydırdıkça film kararıp çerçeveye küçülür, logo ve "ŞİMDİ SAHADA" belirir, sonra stadyum bölümü gelir. Film ekrandan çıkınca durur.

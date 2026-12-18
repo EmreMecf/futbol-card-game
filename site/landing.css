@@ -428,108 +428,88 @@ footer a { color: var(--soluk); text-decoration: none; } footer a:hover { color:
 .uyku *, .uyku *::before, .uyku *::after { animation-play-state: paused !important; }
 
 /* =====================================================================
-   AÇILIŞ FİLMİ (sinema)
-   Sayfa açılınca tam ekran film oynar. Bitince ya da "Geç" basılınca:
-   beyaz flaş, logo patlaması, "ŞİMDİ SAHADA", sonra perde ikiye ayrılıp
-   stadyum sahnesi görünür. O ana kadar stadyum animasyonları bekler.
+   FİLM (sayfanın en üstü)
+   .film kaydırma payı bırakan uzun bir kap; içindeki .film-sahne ekrana
+   yapışır (sticky). Kaydırma ilerledikçe (--p: 0..1, landing.js yazar):
+   film yavaşça yaklaşır, kararır, kenarları yuvarlanan bir çerçeveye
+   küçülür; sinema bantları çekilir; ortada logo ve "ŞİMDİ SAHADA" belirir.
+   Sonra stadyum bölümü alttan gelir.
    ===================================================================== */
-.sinemada { overflow: hidden; }
-.sinemada .stad, .sinemada .stad * { animation-play-state: paused !important; }
-
-.sinema { position: fixed; inset: 0; z-index: 100; background: #000; overflow: hidden; color: #fff; }
-.sinema-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;
-  transition: transform 1.2s cubic-bezier(.3, 0, .2, 1), filter 1.2s; }
-/* Dik ekranda filmin tamamı görünsün, kenarlar mor ışıkla dolsun */
-@media (orientation: portrait) {
-  .sinema { background: radial-gradient(60rem 40rem at 50% 50%, #3a1585, #0a0420 70%); }
-  .sinema-video { object-fit: contain; filter: drop-shadow(0 0 3rem #a35bea88); }
-  .bant { display: none; }
-  .sinema-ilerleme { bottom: 0; }
-  .sinema-kontrol { bottom: 1.5rem; }
+.film { position: relative; height: 220svh; background: #000; --p: 0; }
+.film-sahne { position: sticky; top: 0; height: 100svh; overflow: hidden;
+  background: radial-gradient(70rem 40rem at 50% 50%, #2e1675, #0a0420 70%); }
+.film-cerceve {
+  position: absolute; inset: 0; overflow: hidden;
+  transform: scale(calc(1 - var(--p) * .16)) translateY(calc(var(--p) * -3vh));
+  border-radius: calc(var(--p) * 2.2rem);
+  box-shadow: 0 0 0 calc(var(--p) * 3px) #ffd25a66, 0 2rem 5rem #000c, 0 0 calc(var(--p) * 6rem) #a35bea88;
+  will-change: transform;
 }
-.sinema-vinyet { position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 55%, #000a 100%); }
+.film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transform: scale(calc(1.06 + var(--p) * .1)); filter: saturate(calc(1 + var(--p) * .3)); }
+.film-karartma { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, #0a042055 0%, #0a0420f2 100%);
+  opacity: calc(.25 + var(--p) * .75); }
 
-/* Sinema bantları: açılışta içeri kayar, finalde dışarı çekilir */
-.bant { position: absolute; left: 0; right: 0; height: 7vh; background: #000; z-index: 3; transition: transform .8s cubic-bezier(.6, 0, .2, 1); }
-.bant.ust { top: 0; transform: translateY(-100%); }
-.bant.alt { bottom: 0; transform: translateY(100%); }
-.sinema.basladi .bant { transform: none; }
+/* Sinema bantları: başta ekranda, kaydırınca çekilir */
+.bant { position: absolute; left: 0; right: 0; height: 9vh; background: #000; z-index: 3; pointer-events: none; opacity: clamp(0, 1 - var(--p) * 2.2, 1); }
+.bant-ust { top: 0; transform: translateY(calc(var(--p) * -180%)); }
+.bant-alt { bottom: 0; transform: translateY(calc(var(--p) * 180%)); }
 
-/* Perde: finalde ortadan ikiye açılır */
-.perde { position: absolute; top: 0; bottom: 0; width: 50.5%; z-index: 4; opacity: 0;
-  background: radial-gradient(70rem 50rem at 100% 50%, #4b22b8, #160845 60%, #07021a); }
-.perde.sol { left: 0; }
-.perde.sag { right: 0; background: radial-gradient(70rem 50rem at 0 50%, #4b22b8, #160845 60%, #07021a); }
-.perde.sol::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 3px;
-  background: linear-gradient(transparent, #ffd25a, #fff, #ffd25a, transparent); box-shadow: 0 0 2rem 6px #ffd25a99; opacity: 0; }
-.sinema.final .perde { opacity: 1; transition: opacity .15s; }
-.sinema.aciliyor .perde.sol { transform: translateX(-102%); transition: transform 1.1s cubic-bezier(.7, 0, .2, 1); }
-.sinema.aciliyor .perde.sag { transform: translateX(102%); transition: transform 1.1s cubic-bezier(.7, 0, .2, 1); }
-.sinema.aciliyor .perde.sol::after { opacity: 1; }
-.sinema.aciliyor { background: transparent; pointer-events: none; }
-.sinema.aciliyor .bant.ust { transform: translateY(-100%); }
-.sinema.aciliyor .bant.alt { transform: translateY(100%); }
+/* Sol altta film künyesi */
+.film-acilis { position: absolute; z-index: 4; left: clamp(1rem, 4vw, 3rem); bottom: calc(9vh + 1.4rem);
+  opacity: calc(1 - var(--p) * 3); animation: belir 1.2s .6s backwards; }
+.film-etiket { margin: 0; display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: .78rem;
+  letter-spacing: .2em; text-transform: uppercase; color: #ffffffcc; }
+.kayit { width: .6rem; height: .6rem; border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 .6rem #ff3b5c; animation: nabiz-k 1.4s infinite; }
+@keyframes nabiz-k { 50% { opacity: .3; } }
+.film-baslik { margin: .2rem 0 0; font: 900 clamp(1.8rem, 4vw, 3rem)/1 var(--baslik); text-transform: uppercase;
+  color: #fff; text-shadow: 0 .2rem 1rem #000c; letter-spacing: .02em; }
 
-.sinema-flas { position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none; }
-.sinema.final .sinema-flas { animation: flas .7s ease-out; }
-@keyframes flas { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-
-/* Final: logo ve yazı */
-.sinema-final { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center;
-  pointer-events: none; opacity: 0; }
-.sinema.final .sinema-final { opacity: 1; }
-.sinema-final img { width: clamp(12rem, 26vw, 20rem); height: auto; filter: drop-shadow(0 0 2.5rem #ffd25a88) drop-shadow(0 1rem 2rem #000c); }
-.sinema.final .sinema-final img { animation: logo-carp .9s cubic-bezier(.2, 1.4, .4, 1) both; }
-@keyframes logo-carp {
-  0% { transform: scale(4) rotate(-8deg); opacity: 0; filter: blur(12px); }
-  55% { transform: scale(.92) rotate(1deg); opacity: 1; filter: blur(0) drop-shadow(0 0 2.5rem #ffd25a88); }
-  100% { transform: scale(1); opacity: 1; }
-}
-.final-yazi { margin: 1rem 0 0; font: 900 clamp(2.2rem, 6vw, 4.2rem)/1 var(--baslik); letter-spacing: .12em; color: var(--altin);
+/* Ortada beliren logo */
+.film-final { position: absolute; z-index: 5; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none;
+  --g: clamp(0, (var(--p) - .3) * 2.6, 1);
+  opacity: var(--g); transform: translateY(calc((1 - var(--g)) * 4rem)) scale(calc(.75 + var(--g) * .25)); }
+.film-final img { width: clamp(12rem, 26vw, 20rem); height: auto; filter: drop-shadow(0 0 2.5rem #ffd25a88) drop-shadow(0 1rem 2rem #000c); }
+.final-yazi { margin: 1rem 0 0; font: 900 clamp(2.2rem, 6vw, 4.4rem)/1 var(--baslik); letter-spacing: .12em; color: var(--altin);
   text-shadow: 0 .25rem 0 var(--altin-koyu), 0 0 2rem #ffd25a88; display: flex; }
-.final-yazi span { display: inline-block; opacity: 0; }
+.final-yazi span { display: inline-block; opacity: 0; transform: translateY(1.2em) scale(.4) rotate(-20deg);
+  transition: opacity .45s, transform .5s cubic-bezier(.2, 1.5, .4, 1); transition-delay: calc(var(--i, 0) * .045s); }
 .final-yazi .bosluk { width: .5em; }
-.sinema.final .final-yazi span { animation: harf .5s cubic-bezier(.2, 1.5, .4, 1) forwards; animation-delay: calc(.55s + var(--i, 0) * .045s); }
-@keyframes harf { from { opacity: 0; transform: translateY(1.2em) scale(.4) rotate(-20deg); } to { opacity: 1; transform: none; } }
-.sok-dalgasi { position: absolute; left: 50%; top: 45%; width: 12rem; height: 12rem; margin: -6rem; border-radius: 50%;
-  border: 4px solid #ffd25a; opacity: 0; }
-.sinema.final .sok-dalgasi { animation: sok 1.1s .35s cubic-bezier(.1, .7, .3, 1) forwards; }
-.sinema.final .sok-dalgasi.iki { animation-delay: .5s; border-color: #a35bea; }
-@keyframes sok { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(5); border-width: 1px; } }
-.final-kivilcim { position: absolute; left: 50%; top: 45%; }
-.sinema.aciliyor .sinema-final { opacity: 0; transform: scale(.6) translateY(-30vh); transition: opacity .7s .2s, transform 1s cubic-bezier(.6, 0, .2, 1); }
+.film.logo-geldi .final-yazi span { opacity: 1; transform: none; }
 
-/* Kontroller */
-.sinema-kontrol { position: absolute; z-index: 8; right: clamp(1rem, 3vw, 2rem); bottom: calc(7vh + 1rem); display: flex; gap: .6rem;
-  opacity: 0; transition: opacity .6s .8s; }
-.sinema.basladi .sinema-kontrol { opacity: 1; }
-.sinema.final .sinema-kontrol, .sinema.final .sinema-ilerleme { opacity: 0; transition-delay: 0s; pointer-events: none; }
-.sinema-kontrol button, .sinema-oynat {
-  font: 800 .95rem/1 system-ui, sans-serif; color: #fff; cursor: pointer; padding: .7rem 1.1rem; border-radius: 99rem;
+/* Kontroller ve ilerleme */
+.film-kontrol { position: absolute; z-index: 6; right: clamp(1rem, 4vw, 3rem); bottom: calc(9vh + 1.4rem); display: flex; gap: .6rem;
+  animation: belir 1s 1s both; }
+.film-kontrol button {
+  font: 800 .92rem/1 system-ui, sans-serif; color: #fff; cursor: pointer; padding: .7rem 1.1rem; border-radius: 99rem;
   background: #ffffff1f; border: 1px solid #ffffff55; backdrop-filter: blur(8px); transition: background .2s, transform .2s;
 }
-.sinema-kontrol button:hover { background: #ffffff38; transform: translateY(-2px); }
-.sinema-kontrol .ses[aria-pressed="false"] { animation: ses-cagir 2s ease-in-out 1.5s infinite; }
+.film-kontrol button:hover { background: #ffffff38; transform: translateY(-2px); }
+.film-kontrol .ses[aria-pressed="false"] { animation: ses-cagir 2s ease-in-out 2s infinite; }
 @keyframes ses-cagir { 50% { box-shadow: 0 0 0 .5rem #ffd25a33; border-color: var(--altin); } }
-.sinema-kontrol .atla { background: linear-gradient(#ffe27f, #ffb21e); color: #3b1d00; border-color: #ffe9a6; }
-.sinema-oynat { position: absolute; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.3rem; padding: 1.1rem 1.8rem;
-  background: linear-gradient(#ffe27f, #ffb21e); color: #3b1d00; box-shadow: 0 0 0 .6rem #ffd25a33, 0 1rem 2rem #000a; }
-.sinema-ilerleme { position: absolute; z-index: 8; left: 0; right: 0; bottom: 7vh; height: 3px; background: #ffffff22; opacity: 0; transition: opacity .6s .8s; }
-.sinema.basladi .sinema-ilerleme { opacity: 1; }
-.sinema-ilerleme span { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0);
+.film-ilerleme { position: absolute; z-index: 4; left: 0; right: 0; bottom: 9vh; height: 3px; background: #ffffff22;
+  opacity: calc(1 - var(--p) * 3); }
+.film-ilerleme span { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0);
   background: linear-gradient(90deg, #a35bea, #ffd25a); box-shadow: 0 0 .6rem #ffd25a; }
 
-/* Stadyumdaki "Fragmanı izle" düğmesi */
-.fragman-dugme { order: 2; cursor: pointer; font-family: inherit; }
+.film-asagi { position: absolute; z-index: 6; left: 50%; bottom: 1.6vh; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: .2rem; color: #ffffffcc; text-decoration: none; font-size: .72rem; font-weight: 800;
+  letter-spacing: .25em; text-transform: uppercase; opacity: calc(1 - var(--p) * 4); }
+.film-asagi i { width: 1.1rem; height: 1.1rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); animation: ok-zipla 1.4s ease-in-out infinite; }
+@keyframes ok-zipla { 50% { transform: translateY(.4rem) rotate(45deg); } }
 
-/* Perde açılırken stadyum hafifçe yaklaşarak gelir */
-.stad.giriyor { animation: stad-gir 1.4s cubic-bezier(.2, .8, .2, 1); }
-@keyframes stad-gir { from { transform: scale(1.12); filter: brightness(1.8) blur(4px); } }
+/* Stadyum: ekrana girene kadar giriş animasyonları bekler */
+.stad.bekle, .stad.bekle * { animation-play-state: paused !important; }
 
 @media (max-width: 520px) {
-  .sinema-kontrol { left: 1rem; right: 1rem; justify-content: space-between; }
+  .film-kontrol { left: 1rem; right: 1rem; justify-content: flex-end; }
+  .film-kontrol button { padding: .6rem .9rem; font-size: .85rem; }
+  .film-acilis { bottom: calc(9vh + 4.6rem); }
+  .bant { height: 6vh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sinema-video { transition: none; }
+  .film { height: 100svh; }
+  .film-final { display: none; }
 }

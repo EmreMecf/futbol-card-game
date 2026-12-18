@@ -15,156 +15,93 @@
   var APP_STORE_URL = '';
 
   var azHareket = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // ---------- Açılış filmi ----------
-  // Sayfa filmle başlar. Film biter ya da "Geç"e basılınca final oynar ve perde açılır.
-  // Aynı oturumda ikinci ziyarette film otomatik oynamaz; "Fragmanı izle" ile yeniden açılır.
-  // Hareketi azalt / veri tasarrufu açıksa film kendiliğinden başlamaz.
-  (function sinemaKur() {
-    var sinema = document.querySelector('[data-sinema]');
-    if (!sinema) return;
-    var video = sinema.querySelector('video');
-    var ilerleme = sinema.querySelector('.sinema-ilerleme span');
-    var sesDugme = sinema.querySelector('[data-sinema-ses]');
-    var atlaDugme = sinema.querySelector('[data-sinema-atla]');
-    var oynatDugme = sinema.querySelector('[data-sinema-oynat]');
-    var fragmanDugme = document.querySelector('[data-fragman]');
-    var stad = document.querySelector('.stad');
-    var bitti = false;
-    var oncekiOdak = null;
-
+  // ---------- Film (sayfanın en üstü) ----------
+  // Film sessiz ve döngüde oynar (tarayıcılar sesli otomatik oynatmaya izin vermez).
+  // Kaydırma ilerlemesi --p (0..1) olarak .film'e yazılır; CSS geri kalanını çizer.
+  // Ekrandan çıkınca film durur (pil ve veri için).
+  (function filmKur() {
+    var film = document.querySelector('[data-film]');
+    if (!film) return;
+    var video = film.querySelector('video');
+    var ilerleme = film.querySelector('.film-ilerleme span');
+    var sesDugme = film.querySelector('[data-film-ses]');
+    var oynatDugme = film.querySelector('[data-film-oynat]');
     var baglanti = navigator.connection || {};
     var tasarruf = !!baglanti.saveData;
+    var kullaniciDurdurdu = azHareket || tasarruf;
+
+    film.querySelectorAll('.final-yazi span').forEach(function (sp, i) { sp.style.setProperty('--i', i); });
+
+    // Geniş ekranda 1080p, telefonda ve yavaş bağlantıda 720p
     var genis = window.innerWidth * (window.devicePixelRatio || 1) >= 1600 && !/2g/.test(baglanti.effectiveType || '');
-    video.src = genis ? '/video/fragman-1080.mp4' : '/video/fragman-720.mp4';
-
-    // "ŞİMDİ SAHADA" harflerine sıra numarası (kademeli giriş için)
-    sinema.querySelectorAll('.final-yazi span').forEach(function (s, i) { s.style.setProperty('--i', i); });
-
-    function siteyiAc(hemen) {
-      document.body.classList.remove('sinemada');
-      if (!hemen && !azHareket) {
-        stad.classList.remove('giriyor');
-        void stad.offsetWidth;
-        stad.classList.add('giriyor');
-      }
+    if (genis) {
+      video.querySelector('source').src = '/video/fragman-1080.mp4';
+      video.load();
     }
 
-    function kapat() {
-      sinema.hidden = true;
-      sinema.className = 'sinema';
-      video.pause();
-      if (oncekiOdak && oncekiOdak.focus) oncekiOdak.focus();
+    function durumYaz() {
+      var oynuyor = !video.paused;
+      oynatDugme.setAttribute('aria-pressed', oynuyor ? 'true' : 'false');
+      oynatDugme.innerHTML = oynuyor ? '<span aria-hidden="true">❚❚</span> Durdur' : '<span aria-hidden="true">▶</span> Oynat';
+      var sesli = !video.muted;
+      sesDugme.setAttribute('aria-pressed', sesli ? 'true' : 'false');
+      sesDugme.innerHTML = sesli ? '<span aria-hidden="true">🔊</span> Sesi kapat' : '<span aria-hidden="true">🔇</span> Sesi aç';
     }
-
-    function finalOynat() {
-      if (bitti) return;
-      bitti = true;
-      try { sessionStorage.setItem('fragman-izlendi', '1'); } catch (e) { /* gizli sekme */ }
-      if (fragmanDugme) fragmanDugme.hidden = false;
-      // Ses yavaşça kısılır
-      var ses = video.volume;
-      var kis = setInterval(function () {
-        ses = Math.max(0, ses - 0.1);
-        video.volume = ses;
-        if (ses <= 0) { clearInterval(kis); video.pause(); }
-      }, 60);
-      sinema.classList.add('final');
-      finalKivilcim();
-      setTimeout(function () {
-        sinema.classList.add('aciliyor');
-        siteyiAc(false);
-      }, azHareket ? 0 : 2100);
-      setTimeout(kapat, azHareket ? 50 : 3300);
-    }
-
-    function finalKivilcim() {
-      if (azHareket) return;
-      var kap = sinema.querySelector('.final-kivilcim');
-      kap.textContent = '';
-      var renkler = ['#ffd25a', '#ff6bd6', '#6bf0ff', '#ffffff', '#a35bea'];
-      for (var i = 0; i < 60; i++) {
-        var s = document.createElement('span');
-        s.className = 'kivilcim';
-        var aci = Math.random() * Math.PI * 2;
-        var uz = 150 + Math.random() * Math.max(window.innerWidth, window.innerHeight) * 0.5;
-        s.style.setProperty('--dx', Math.cos(aci) * uz + 'px');
-        s.style.setProperty('--dy', Math.sin(aci) * uz + 'px');
-        s.style.setProperty('--renk', renkler[i % renkler.length]);
-        s.style.animationDelay = 0.3 + Math.random() * 0.25 + 's';
-        kap.appendChild(s);
-      }
-    }
-
-    function baslat(sesli) {
-      bitti = false;
-      oncekiOdak = document.activeElement;
-      sinema.hidden = false;
-      sinema.className = 'sinema';
-      document.body.classList.add('sinemada');
-      oynatDugme.hidden = true;
-      video.currentTime = 0;
-      video.volume = 1;
-      video.muted = !sesli;
-      sesGuncelle();
+    function oynat() {
       var p = video.play();
-      if (p && p.catch) {
-        p.then(function () { sinema.classList.add('basladi'); atlaDugme.focus({ preventScroll: true }); })
-         .catch(function () {
-           // Tarayıcı kendiliğinden oynatmaya izin vermedi (ör. iPhone düşük güç modu)
-           oynatDugme.hidden = false;
-           sinema.classList.add('basladi');
-           oynatDugme.focus({ preventScroll: true });
-         });
-      } else {
-        sinema.classList.add('basladi');
-      }
+      if (p && p.catch) p.catch(function () { durumYaz(); });
     }
-
-    function sesGuncelle() {
-      var acik = !video.muted;
-      sesDugme.setAttribute('aria-pressed', acik ? 'true' : 'false');
-      sesDugme.innerHTML = acik ? '<span aria-hidden="true">🔊</span> Sesi kapat' : '<span aria-hidden="true">🔇</span> Sesi aç';
-    }
-
-    sesDugme.addEventListener('click', function () {
-      video.muted = !video.muted;
-      if (video.paused && !bitti) video.play();
-      sesGuncelle();
-    });
-    atlaDugme.addEventListener('click', finalOynat);
-    oynatDugme.addEventListener('click', function () {
-      video.muted = false;
-      sesGuncelle();
-      video.play().then(function () { oynatDugme.hidden = true; }).catch(function () { finalOynat(); });
-    });
-    video.addEventListener('ended', finalOynat);
-    video.addEventListener('error', function () { if (!bitti) finalOynat(); });
+    video.addEventListener('play', durumYaz);
+    video.addEventListener('pause', durumYaz);
+    video.addEventListener('volumechange', durumYaz);
     video.addEventListener('timeupdate', function () {
       if (video.duration) ilerleme.style.transform = 'scaleX(' + (video.currentTime / video.duration) + ')';
     });
-    document.addEventListener('keydown', function (e) {
-      if (sinema.hidden || bitti) return;
-      if (e.key === 'Escape') finalOynat();
-      // Odak film penceresinin dışına çıkmasın
-      if (e.key === 'Tab') {
-        var odaklar = [sesDugme, atlaDugme].concat(oynatDugme.hidden ? [] : [oynatDugme]);
-        var i = odaklar.indexOf(document.activeElement);
-        e.preventDefault();
-        odaklar[(i + (e.shiftKey ? odaklar.length - 1 : 1)) % odaklar.length].focus();
-      }
+    sesDugme.addEventListener('click', function () {
+      video.muted = !video.muted;
+      if (!video.muted && video.paused) { kullaniciDurdurdu = false; oynat(); }
     });
-    if (fragmanDugme) fragmanDugme.addEventListener('click', function () { baslat(true); });
+    oynatDugme.addEventListener('click', function () {
+      if (video.paused) { kullaniciDurdurdu = false; oynat(); } else { kullaniciDurdurdu = true; video.pause(); }
+    });
 
-    var izlendi = false;
-    try { izlendi = sessionStorage.getItem('fragman-izlendi') === '1'; } catch (e) { /* gizli sekme */ }
-    if (izlendi || azHareket || tasarruf) {
-      kapat();
-      siteyiAc(true);
-      if (fragmanDugme) fragmanDugme.hidden = false;
-    } else {
-      baslat(false);
+    // Tarayıcının kendi otomatik oynatması + veri gelince bir deneme daha
+    video.autoplay = !kullaniciDurdurdu;
+    video.addEventListener('canplay', function () { if (!kullaniciDurdurdu && filmGorunur) oynat(); });
+    var filmGorunur = true;
+
+    // Görünürken oynat, görünmezken durdur
+    new IntersectionObserver(function (g) {
+      filmGorunur = g[0].isIntersecting;
+      if (filmGorunur) { if (!kullaniciDurdurdu) oynat(); } else video.pause();
+    }, { threshold: 0.15 }).observe(film);
+
+    // Kaydırma ilerlemesi
+    var bekliyor = false;
+    function guncelle() {
+      bekliyor = false;
+      var kayma = film.offsetHeight - window.innerHeight;
+      var p = kayma > 0 ? Math.min(1, Math.max(0, window.scrollY / kayma)) : 0;
+      film.style.setProperty('--p', p.toFixed(4));
+      film.classList.toggle('logo-geldi', p > 0.45);
     }
+    window.addEventListener('scroll', function () {
+      if (!bekliyor) { bekliyor = true; requestAnimationFrame(guncelle); }
+    }, { passive: true });
+    window.addEventListener('resize', guncelle);
+    guncelle();
+    durumYaz();
   })();
+
+  // Stadyumun giriş animasyonları ekrana girince başlar
+  var stadBolum = document.querySelector('.stad');
+  if (stadBolum && !azHareket) {
+    stadBolum.classList.add('bekle');
+    var stadGozcu = new IntersectionObserver(function (g) {
+      if (g[0].isIntersecting) { stadBolum.classList.remove('bekle'); stadGozcu.disconnect(); }
+    }, { threshold: 0.35 });
+    stadGozcu.observe(stadBolum);
+  }
 
   var NADIRLIK = { legend: 'EFSANE', diamond: 'ELMAS', gold: 'ALTIN', silver: 'GÜMÜŞ', bronze: 'BRONZ' };
 
