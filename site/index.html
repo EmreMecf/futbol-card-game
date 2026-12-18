@@ -3,51 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Futbol Card Arena — Çok yakında</title>
-<meta name="description" content="Futbol Card Arena çok yakında Google Play ve App Store'da. Kartlarını topla, kadronu kur, gerçek oyunculara karşı anlık maçlara çık.">
-<meta name="theme-color" content="#1b0f45">
+<title>Futbol Card Arena — Kartlarını topla, sahaya çık</title>
+<meta name="description" content="Futbol Card Arena: kartlarını topla, kadronu kur, gerçek oyunculara karşı anlık maçlara çık. Taktiğini seç, rakibini sahada yen.">
+<meta name="theme-color" content="#12072f">
 <link rel="icon" href="/favicon.png">
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/yakinda.css">
-<meta property="og:title" content="Futbol Card Arena — Çok yakında">
+<link rel="preload" href="/fonts/BarlowCondensed-Black.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/landing.css">
+<meta property="og:title" content="Futbol Card Arena">
 <meta property="og:description" content="Kartlarını topla, kadronu kur, rakibini sahada yen.">
 <meta property="og:image" content="https://futbolcardarena.com/hero.jpg">
 <meta property="og:type" content="website">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7303040925743177" crossorigin="anonymous"></script>
+<script defer src="/landing.js"></script>
 </head>
-<body class="yakinda">
+<body>
+
+<!-- Üst çubuk -->
+<header class="ust">
+  <a class="marka" href="/"><img src="/logo.webp" alt="" width="44" height="40">Futbol Card Arena</a>
+  <a class="ust-dugme" href="#indir">Oyunu indir</a>
+</header>
+
 <main>
-  <section class="sahne" aria-labelledby="baslik">
-    <div class="isiklar" aria-hidden="true"></div>
-    <img class="logo" src="/logo.webp" alt="Futbol Card Arena" width="240" height="216">
-    <div class="kahraman">
-      <img src="/hero.jpg" alt="Oyunun maskotu Efsane Kaptan, ışıklı bir stadyumda yumruğunu kaldırıyor" width="870" height="425">
-    </div>
-    <div class="levha">
-      <p class="rozet"><span class="nokta" aria-hidden="true"></span>Hazırlanıyor</p>
-      <h1 id="baslik">Düdük çalmak üzere.</h1>
-      <p class="alt">Kartlarını topla, kadronu kur, gerçek oyunculara karşı anlık maçlarda sahaya çık.
-        <strong>Futbol Card Arena</strong> çok yakında telefonunda.</p>
-      <ul class="magazalar" aria-label="Yayınlanacağı mağazalar">
-        <li><span class="ikon" aria-hidden="true">▶</span><span><small>Yakında</small>Google Play</span></li>
-        <li><span class="ikon" aria-hidden="true"></span><span><small>Yakında</small>App Store</span></li>
-      </ul>
-    </div>
-  </section>
 
-  <section class="ozellikler" aria-label="Oyunda neler var">
-    <div><b>⚡</b><h2>Anlık maçlar</h2><p>Rakibinle aynı anda hamle yap. Her maç birkaç dakika.</p></div>
-    <div><b>🃏</b><h2>Kadronu kur</h2><p>Kartlarını topla, mevkilere diz, takımını güçlendir.</p></div>
-    <div><b>🏆</b><h2>Ligi tırman</h2><p>Sezon boyunca yüksel, sezon sonu ödülünü al.</p></div>
-    <div><b>🤝</b><h2>Arkadaş maçı</h2><p>Arkadaşını ekle, dostluk maçına çağır.</p></div>
-  </section>
+<!-- 1. STADYUM: açılış sahnesi -->
+<section class="stad" id="stad" aria-labelledby="baslik">
+  <div class="gok" aria-hidden="true">
+    <div class="isik isik-sol"><span class="huzme"></span><span class="lamba"></span></div>
+    <div class="isik isik-sag"><span class="huzme"></span><span class="lamba"></span></div>
+    <canvas class="tribun" width="1200" height="320"></canvas>
+    <div class="saha"><div class="saha-cizgi"></div></div>
+    <div class="sis"></div>
+  </div>
 
-  <p class="iletisim">Haber almak ya da bir şey sormak için:
-    <a href="mailto:destek@futbolcardarena.com">destek@futbolcardarena.com</a></p>
+  <div class="stad-icerik">
+    <p class="rozet"><span class="nokta" aria-hidden="true"></span>Anlık PvP kart futbolu</p>
+    <h1 id="baslik"><span class="satir">Kartını seç.</span><span class="satir altin">Sahaya çık.</span></h1>
+    <p class="alt">Kartlarını topla, kadronu kur, taktiğini gizlice seç ve gerçek oyunculara karşı birkaç dakikalık maçlarda kazan.</p>
+    <div class="magazalar">
+      <a class="magaza" data-magaza="android" href="https://play.google.com/store/apps/details?id=com.futbolcard.futbol_card" rel="noopener"><span class="ikon" aria-hidden="true">▶</span><span><small>Hemen indir</small>Google Play</span></a>
+      <a class="magaza" data-magaza="ios" href="#indir" aria-disabled="true"><span class="ikon" aria-hidden="true"></span><span><small>Çok yakında</small>App Store</span></a>
+    </div>
+  </div>
+
+  <!-- Havada süzülen üç kart (fareyle ve telefon eğimiyle döner) -->
+  <div class="uclu" data-egim aria-hidden="true">
+    <div class="kart yuzen sol" data-tier="diamond" data-no="028" data-ad="Mavi Rüzgar" data-mevki="FV" data-puan="88"></div>
+    <div class="kart yuzen orta" data-tier="legend" data-no="019" data-ad="Şimşek Kaan" data-mevki="FV" data-puan="94"></div>
+    <div class="kart yuzen sag" data-tier="gold" data-no="046" data-ad="Yıldız Ayla" data-mevki="OS" data-puan="90"></div>
+  </div>
+
+  <a class="asagi" href="#halka" aria-label="Aşağı kaydır"><span></span></a>
+</section>
+
+<!-- 2. 3D KART HALKASI -->
+<section class="bolum halka-bolum" id="halka" aria-labelledby="halka-baslik">
+  <div class="bolum-baslik gorun">
+    <p class="ust-yazi">Koleksiyon</p>
+    <h2 id="halka-baslik">Yüzlerce karakter, beş nadirlik</h2>
+    <p>Her kartın kendi gücü ve mevkisi var. Bronzdan Efsane'ye kadar topla, kadronu güçlendir.</p>
+  </div>
+  <div class="halka-sahne" data-halka>
+    <div class="halka" aria-hidden="true"></div>
+    <div class="halka-zemin" aria-hidden="true"></div>
+  </div>
+  <p class="ipucu">Kartları çevirmek için sürükle</p>
+</section>
+
+<!-- 3. PAKET AÇILIŞI -->
+<section class="bolum paket-bolum" id="paket" aria-labelledby="paket-baslik">
+  <div class="paket-yazi gorun">
+    <p class="ust-yazi">Sandık ve paketler</p>
+    <h2 id="paket-baslik">Paketi aç, Efsane'yi yakala</h2>
+    <p>Maç kazan, sandık aç, kart topla. Her paket yeni bir sürpriz: bakalım bu sefer kim çıkacak?</p>
+    <button class="dugme ikincil" type="button" data-paket-tekrar>Bir paket daha aç</button>
+  </div>
+  <div class="paket-sahne" data-paket aria-hidden="true">
+    <div class="isinlar"></div>
+    <div class="paket">
+      <div class="paket-yuz"><img src="/logo.webp" alt="" width="120" height="108"><span>EFSANE PAKET</span></div>
+    </div>
+    <div class="kart acilan" data-tier="legend" data-no="001" data-ad="Kızıl Duvar" data-mevki="KL" data-puan="91"></div>
+    <p class="efsane-yazi">EFSANE!</p>
+    <div class="kivilcimlar"></div>
+  </div>
+</section>
+
+<!-- 4. TAKTİK ÇARPIŞMASI -->
+<section class="bolum taktik-bolum" id="taktik" aria-labelledby="taktik-baslik">
+  <div class="bolum-baslik gorun">
+    <p class="ust-yazi">Akıl oyunu</p>
+    <h2 id="taktik-baslik">Taktiğini gizlice seç</h2>
+    <p>Pres, Kontra, Duvar. Her taktik birini kırar, birine yenilir. Rakibin ne seçtiğini kartlar açılınca görürsün.</p>
+  </div>
+
+  <div class="carpisma" data-carpisma aria-hidden="true">
+    <div class="taraf sol">
+      <div class="kart" data-tier="gold" data-no="136" data-ad="Pençe Emir" data-mevki="DEF" data-puan="84"></div>
+      <span class="cip kirmizi">PRES 0</span>
+    </div>
+    <div class="vs"><span>VS</span></div>
+    <div class="taraf sag">
+      <div class="kart" data-tier="diamond" data-no="091" data-ad="Uçan Deniz" data-mevki="FV" data-puan="86"></div>
+      <span class="cip yesil">KONTRA +13</span>
+    </div>
+    <div class="patlama"></div>
+    <p class="sonuc">GOL!</p>
+  </div>
+
+  <ul class="dongu gorun" aria-label="Taktik döngüsü">
+    <li class="t-pres"><b>PRES</b><small>⚡3 · +9</small><span>Duvar'ı kırar</span></li>
+    <li class="t-kontra"><b>KONTRA</b><small>⚡2 · +2</small><span>Pres'i kırar, Pres'e karşı +13</span></li>
+    <li class="t-duvar"><b>DUVAR</b><small>⚡1 · +6</small><span>Kontra'yı kırar</span></li>
+  </ul>
+</section>
+
+<!-- 5. ÖZELLİKLER -->
+<section class="bolum ozellik-bolum" aria-labelledby="ozellik-baslik">
+  <div class="bolum-baslik gorun">
+    <p class="ust-yazi">Oyunda neler var</p>
+    <h2 id="ozellik-baslik">Cebindeki stadyum</h2>
+  </div>
+  <div class="ozellikler">
+    <article class="ozellik gorun" data-egim-kucuk><span class="simge" aria-hidden="true">⚡</span><h3>Anlık maçlar</h3><p>Rakibinle aynı anda hamle yap. Bir maç birkaç dakika sürer.</p></article>
+    <article class="ozellik gorun" data-egim-kucuk><span class="simge" aria-hidden="true">🃏</span><h3>Kadronu kur</h3><p>Kartlarını mevkilere diz, en güçlü on biri sahaya çıkar.</p></article>
+    <article class="ozellik gorun" data-egim-kucuk><span class="simge" aria-hidden="true">🏆</span><h3>Ligi tırman</h3><p>Kazandıkça yüksel, sezon sonunda ödülünü al.</p></article>
+    <article class="ozellik gorun" data-egim-kucuk><span class="simge" aria-hidden="true">🤝</span><h3>Arkadaş maçı</h3><p>Arkadaşını ekle, dostluk maçına çağır, kim daha iyi görsün.</p></article>
+  </div>
+</section>
+
+<!-- 6. NADİRLİK MERDİVENİ -->
+<section class="bolum nadirlik-bolum" aria-labelledby="nadirlik-baslik">
+  <div class="bolum-baslik gorun">
+    <p class="ust-yazi">Nadirlik</p>
+    <h2 id="nadirlik-baslik">Bronzdan Efsane'ye</h2>
+  </div>
+  <div class="yelpaze gorun" aria-hidden="true">
+    <div class="kart" data-tier="bronze" data-no="496" data-ad="Çelik Ece" data-mevki="FV" data-puan="72"></div>
+    <div class="kart" data-tier="silver" data-no="370" data-ad="Kaptan Zeynep" data-mevki="DEF" data-puan="79"></div>
+    <div class="kart" data-tier="gold" data-no="262" data-ad="Ateş Elif" data-mevki="FV" data-puan="85"></div>
+    <div class="kart" data-tier="diamond" data-no="118" data-ad="Neşe Selin" data-mevki="OS" data-puan="89"></div>
+    <div class="kart" data-tier="legend" data-no="289" data-ad="Turbo Cem" data-mevki="FV" data-puan="96"></div>
+  </div>
+</section>
+
+<!-- 7. İNDİR -->
+<section class="bolum indir-bolum" id="indir" aria-labelledby="indir-baslik">
+  <img class="maskot" src="/img/maskot.webp" alt="Oyunun maskotu kupayla zafer kutluyor" width="300" height="288" loading="lazy">
+  <h2 id="indir-baslik">Düdük çaldı. Sıra sende.</h2>
+  <p>Futbol Card Arena ücretsiz. Telefonuna indir, ilk paketini aç.</p>
+  <div class="magazalar">
+      <a class="magaza" data-magaza="android" href="https://play.google.com/store/apps/details?id=com.futbolcard.futbol_card" rel="noopener"><span class="ikon" aria-hidden="true">▶</span><span><small>Hemen indir</small>Google Play</span></a>
+      <a class="magaza" data-magaza="ios" href="#indir" aria-disabled="true"><span class="ikon" aria-hidden="true"></span><span><small>Çok yakında</small>App Store</span></a>
+    </div>
+</section>
+
 </main>
+
 <footer>
   <span>© 2026 Futbol Card Arena · Karakterler ve takımlar hayalidir.</span>
-  <nav><a href="/gizlilik">Gizlilik</a><a href="/privacy">Privacy</a><a href="/kosullar">Koşullar</a><a href="/hesap-silme">Hesap Silme</a><a href="/destek">Destek</a></nav>
+  <nav><a href="/gizlilik">Gizlilik</a><a href="/privacy">Privacy</a><a href="/kosullar">Koşullar</a><a href="/hesap-silme">Hesap Silme</a><a href="/destek">Destek</a><a href="mailto:destek@futbolcardarena.com">İletişim</a></nav>
 </footer>
+
+<noscript><style>.gorun{opacity:1!important;transform:none!important}</style></noscript>
 </body>
 </html>

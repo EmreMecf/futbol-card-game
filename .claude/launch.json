@@ -24,6 +24,12 @@
         "build/web"
       ],
       "port": 5581
+    },
+    {
+      "name": "tanitim-sitesi",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5582", "--bind", "127.0.0.1", "--directory", "site"],
+      "port": 5582
     }
   ]
 }
