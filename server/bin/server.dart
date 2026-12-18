@@ -36,6 +36,7 @@ import 'package:futbol_card_server/monetization/monetization_routes.dart';
 import 'package:futbol_card_server/monetization/purchase_routes.dart';
 import 'package:futbol_card_server/monetization/purchase_worker.dart';
 import 'package:futbol_card_server/monetization/purchase_verifier.dart';
+import 'package:futbol_card_server/routes/referral_routes.dart';
 import 'package:futbol_card_server/routes/social_routes.dart';
 import 'package:futbol_card_server/scheduler/timeout_sweeper.dart';
 import 'package:futbol_card_server/utils/api_response.dart';
@@ -229,6 +230,8 @@ Future<void> main(List<String> args) async {
   api.mount('/emotes', korumali.addHandler(emoteRoutes(db).call));
   // 056: arkadaşlık, oyuncu arama, açık profil
   api.mount('/social', korumali.addHandler(socialRoutes(db).call));
+  // 091: arkadaşını davet et (kod ve ödül)
+  api.mount('/referrals', korumali.addHandler(referralRoutes(db).call));
 
   // Ekonomi V2 (028+). Degistirici uclar Idempotency-Key ister; FAZ 0'da
   // yalniz okuma uclari var, ara katman simdiden bagli.

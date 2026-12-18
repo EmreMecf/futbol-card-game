@@ -1,7 +1,8 @@
 // futbolcardarena.com — Cloudflare Worker. Kaynak: site/ (belge: docs/WEB_SITESI.md).
 // Ad, Cloudflare'deki Worker adıyla aynı olmalı.
-// Kod yalnız /video/* için çalışır (iPhone'un istediği byte aralığı desteği,
-// cloudflare/site/worker.js); diğer her şey doğrudan statik dosyadır.
+// Kod yalnız /video/* (iPhone'un istediği byte aralığı desteği) ve /d/* (arkadaş
+// davet bağlantısı) için çalışır: cloudflare/site/worker.js. Diğer her şey
+// doğrudan statik dosyadır.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "futbol-card-game",
@@ -10,7 +11,7 @@
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",
-    "run_worker_first": ["/video/*"],
+    "run_worker_first": ["/video/*", "/d/*"],
     // "/gizlilik" -> gizlilik.html; olmayan adres -> 404.html (404 koduyla)
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"

@@ -12,6 +12,7 @@ import '../../ui_v21/screens/collection/v21_collection_screen.dart';
 import '../../ui_v21/screens/home/v21_home_screen.dart';
 import '../../ui_v21/screens/inner/v21_inner_screens.dart';
 import '../../ui_v21/screens/season/v21_season_screen.dart';
+import '../../ui_v21/screens/social/v21_referral_screen.dart';
 import '../../ui_v21/screens/social/v21_social_screens.dart';
 import '../../ui_v21/screens/store/v21_store_screen.dart';
 import '../../ui_v21/screens/deck/v21_deck_screen.dart';
@@ -123,6 +124,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.social,
         builder: (context, state) => const V21FriendsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.referral,
+        builder: (context, state) => const V21ReferralScreen(),
       ),
       GoRoute(
         path: '${AppRoutes.player}/:id',

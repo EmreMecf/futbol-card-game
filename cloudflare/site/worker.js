@@ -1,7 +1,11 @@
-// futbolcardarena.com — yalnız /video/* isteklerinde çalışır (wrangler.jsonc: run_worker_first).
-// Diğer tüm adresler Worker'a hiç uğramadan doğrudan statik dosyalardan (site/) sunulur.
+// futbolcardarena.com — yalnız /video/* ve /d/* isteklerinde çalışır (wrangler.jsonc:
+// run_worker_first). Diğer tüm adresler Worker'a hiç uğramadan doğrudan statik
+// dosyalardan (site/) sunulur.
 //
-// Neden: Cloudflare'in statik dosya sunucusu "Range" (byte aralığı) isteğini
+// /d/KOD : arkadaş davet bağlantısı (091). Her kod için aynı sayfa (davet.html)
+// sunulur; kodu sayfanın betiği adresten okur.
+//
+// /video/* — Neden: Cloudflare'in statik dosya sunucusu "Range" (byte aralığı) isteğini
 // desteklemiyor, her zaman 200 ile dosyanın tamamını döndürüyor. iPhone/iPad
 // Safari video oynatmak için 206 (kısmi içerik) yanıtı bekler; alamazsa videoyu
 // oynatmaz. Bu Worker dosyayı statik sunucudan alır ve istenen aralığı keser.
@@ -12,6 +16,10 @@ export default {
   async fetch(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+
+    if (new URL(request.url).pathname.startsWith("/d/")) {
+      return env.ASSETS.fetch(new Request(new URL("/davet", request.url), { method: request.method }));
     }
 
     // Statik sunucuya aralıksız istek: dosyanın tamamı

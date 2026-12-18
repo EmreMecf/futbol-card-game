@@ -16,6 +16,7 @@ import 'core/router/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/viewmodel/auth_view_model.dart';
 import 'features/friends/friend_room_api.dart';
+import 'features/referral/referral.dart';
 import 'ui_v21/theme/v21_scroll_behavior.dart';
 import 'features/social/friend_challenge.dart';
 import 'ui_v21/components/v21_friend_challenge_banner.dart';
@@ -44,9 +45,20 @@ class _FutbolCardAppState extends State<FutbolCardApp> {
     AppLanguageController.instance.addListener(_dilDegisti);
     // Ekran değiştikçe doğru müzik (menü / arama / maç)
     _music.attach();
+    // 091: önceki açılışta bağlantıdan gelip girilemeyen davet kodu oturum
+    // açılınca girilsin (nesne oluşunca oturum değişikliklerini dinler)
+    getIt<PendingReferral>().tryApply().ignore();
     // Webde davet adresi doğrudan rotaya gelir; uygulama bağlantısı eklentisi yok
     if (kIsWeb) return;
     _inviteSubscription = AppLinks().uriLinkStream.listen((uri) {
+      // 091: arkadaş davet kodu (futbolcard://kod/KOD): saklanır, oturum açıkken
+      // hemen, değilse giriş/kayıttan sonra girilir; davet ekranı açılır
+      final referral = ReferralLinks.codeFromUri(uri);
+      if (referral != null) {
+        getIt<PendingReferral>().save(referral).ignore();
+        if (getIt<SessionManager>().isSignedIn) getIt<AppRouter>().router.go(AppRoutes.referral);
+        return;
+      }
       final code = FriendRoomApi.inviteCodeFromUri(uri);
       if (code == null) return;
       getIt<AppRouter>().router.go(AppRoutes.friendInviteWithCode(code));

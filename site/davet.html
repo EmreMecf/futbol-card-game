@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Davetlisin — Futbol Card Arena</title>
+<meta name="description" content="Arkadaşın seni Futbol Card Arena'ya davet etti. Kodunla katıl, 3 maç oyna, ikiniz de elmas kazanın.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Futbol Card Arena — Seni maça çağırıyorum!">
+<meta property="og:description" content="Kartını seç, taktiğini gizle, 2 dakikalık canlı futbol düellolarında kapış.">
+<meta property="og:image" content="https://futbolcardarena.com/video/fragman-kapak.webp">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/davet.css">
+<script defer src="/davet.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/logo-512.png" alt="" width="40" height="40">Futbol Card Arena</a>
+</header>
+<main class="davet">
+  <img class="davet-logo" src="/img/logo-seffaf.webp" alt="Futbol Card Arena" width="240" height="216">
+  <h1 data-m="baslik">Arkadaşın seni sahaya çağırıyor!</h1>
+  <p class="alt" data-m="alt">Oyunu indir, hesabını aç ve davet kodunu gir. 3 maç oynayınca ikiniz de <strong>50 elmas</strong> kazanırsınız.</p>
+
+  <div class="kod-kutu" data-kod-kutu hidden>
+    <span class="kod-etiket" data-m="kodEtiket">Davet kodun</span>
+    <output class="kod" data-kod></output>
+    <button type="button" class="kopyala" data-kopyala data-m="kopyala">Kodu kopyala</button>
+  </div>
+
+  <div class="magazalar">
+    <a class="magaza" data-magaza="android" href="https://play.google.com/store/apps/details?id=com.futbolcard.futbol_card" rel="noopener"><span class="ikon" aria-hidden="true">▶</span><span><small data-m="indir">Hemen indir</small>Google Play</span></a>
+    <a class="magaza" data-magaza="ios" href="#" aria-disabled="true"><span class="ikon" aria-hidden="true"></span><span><small data-m="yakinda">Çok yakında</small>App Store</span></a>
+  </div>
+  <p><a class="oyunda-ac" data-oyunda-ac href="futbolcard://kod" data-m="ac">Oyun yüklüyse burada aç</a></p>
+
+  <ol class="adimlar">
+    <li data-m="a1">Oyunu indir ve hesabını aç.</li>
+    <li data-m="a2">Arkadaşlar → Davet et ekranında kodu gir (hesap açtıktan sonraki 7 gün içinde).</li>
+    <li data-m="a3">3 maç oyna: ikinize de 50 elmas.</li>
+  </ol>
+</main>
+<footer>
+  <a href="/gizlilik">Gizlilik</a> · <a href="/kosullar">Kullanım koşulları</a> · <a href="/destek">Destek</a>
+</footer>
+</body>
+</html>

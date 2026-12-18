@@ -11,6 +11,7 @@ import '../../features/monetization/purchase/store_client.dart';
 import '../../features/monetization/monetization_api.dart';
 import '../../features/monetization/rewarded_ad_controller.dart';
 import '../../features/monetization/rewarded_ad_provider.dart';
+import '../../features/referral/referral.dart';
 import '../../features/social/social_api.dart';
 import '../../features/social/friend_challenge.dart';
 import '../../features/chests/data/chest_repository_impl.dart';
@@ -256,6 +257,15 @@ Future<void> configureDependencies() async {
     )
     // 056: arkadaşlık, açık profil, elmas, rakip kadrosu
     ..registerLazySingleton<SocialApi>(() => SocialApi(getIt<ApiClient>()))
+    // 091: arkadaşını davet et; bağlantıdan gelen kod oturum açılınca girilir
+    ..registerLazySingleton<ReferralApi>(() => ReferralApi(getIt<ApiClient>()))
+    ..registerLazySingleton<PendingReferral>(
+      () => PendingReferral(
+        (code) => getIt<ReferralApi>().apply(code),
+        isSignedIn: () => getIt<SessionManager>().isSignedIn,
+        sessionChanges: getIt<SessionManager>(),
+      ),
+    )
     // 072: hesap silme
     ..registerLazySingleton<AccountApi>(() => AccountApi(getIt<ApiClient>()))
     // 070: başka oyuncuların profil çerçeveleri (toplu ve önbellekli)

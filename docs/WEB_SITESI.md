@@ -15,8 +15,9 @@ Cloudflare Worker `futbol-card-game` (Workers Builds, Git bağlantısı). Ayarla
 depodaki `wrangler.jsonc` dosyasında: kaynak `site/`, olmayan adres → `404.html`.
 `/video/*` istekleri `cloudflare/site/worker.js` üzerinden geçer: statik dosya
 sunucusu byte aralığı (Range) isteğini desteklemediği için Worker istenen parçayı
-206 ile döndürür. iPhone/iPad Safari bunu olmadan videoyu oynatmaz. Diğer bütün
-adresler Worker'a uğramadan doğrudan statik dosyadır.
+206 ile döndürür. iPhone/iPad Safari bunu olmadan videoyu oynatmaz. `/d/KOD`
+(arkadaş davet bağlantısı, 091) da Worker'dan geçer ve her kod için `davet.html`
+sunulur. Diğer bütün adresler Worker'a uğramadan doğrudan statik dosyadır.
 İlk kurulum: Workers & Pages → Create → Connect to Git →
 `futbol-card-game`:
 

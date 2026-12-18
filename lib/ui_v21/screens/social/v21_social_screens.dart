@@ -91,6 +91,16 @@ class _FriendsBodyState extends State<_FriendsBody> {
             ],
           ],
         ),
+        SizedBox(height: 10 * k),
+        // 091: arkadaşını davet et (iki taraf da elmas kazanır)
+        V21GameButton(
+          key: const Key('davet-et'),
+          label: 'ARKADAŞINI DAVET ET · ELMAS KAZAN'.tr,
+          tone: V21ButtonTone.green,
+          size: V21ButtonSize.small,
+          scale: k,
+          onPressed: () => context.push(AppRoutes.referral),
+        ),
         SizedBox(height: 12 * k),
         if (vm.actionError != null || vm.info != null) ...[
           Text(

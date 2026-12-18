@@ -32,6 +32,9 @@ class AppConfig {
     return ham.endsWith('/') ? ham.substring(0, ham.length - 1) : ham;
   }
 
+  /// Tanıtım sitesi (Cloudflare, site/). Davet bağlantıları buraya gider.
+  static const String siteUrl = 'https://futbolcardarena.com';
+
   /// WebSocket adresi. Verilmezse REST adresinden turetilir.
   static String get wsUrl {
     const derleme = String.fromEnvironment('WS_URL');

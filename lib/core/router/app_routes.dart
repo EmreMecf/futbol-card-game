@@ -71,6 +71,9 @@ class AppRoutes {
   /// 056: arkadaş listesi, istekler, oyuncu arama
   static const String social = '/sosyal';
 
+  /// 091: arkadaşını davet et (kodum, kod gir)
+  static const String referral = '/davet-et';
+
   /// 056: başka oyuncunun açık profili (/oyuncu/:id)
   static const String player = '/oyuncu';
   static String playerFor(String id) => '$player/$id';

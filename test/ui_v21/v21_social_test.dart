@@ -7,8 +7,10 @@ import 'package:futbol_card/core/error/app_exception.dart';
 import 'package:futbol_card/core/network/api_client.dart';
 import 'package:futbol_card/core/theme/app_theme.dart';
 import 'package:futbol_card/features/chests/presentation/viewmodel/chests_view_model.dart';
+import 'package:futbol_card/features/referral/referral.dart';
 import 'package:futbol_card/features/social/social_api.dart';
 import 'package:futbol_card/features/social/social_view_models.dart';
+import 'package:futbol_card/ui_v21/screens/social/v21_referral_screen.dart';
 import 'package:futbol_card/ui_v21/screens/social/v21_social_screens.dart';
 import 'package:futbol_card/ui_v21/ui_v21.dart';
 import 'package:provider/provider.dart';
@@ -23,6 +25,36 @@ import 'v21_test_support.dart';
 class _NoApi implements ApiClient {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// 091: bellekte çalışan sahte davet uçları
+class FakeReferralApi extends ReferralApi {
+  FakeReferralApi() : super(_NoApi());
+
+  bool kodGirebilir = true;
+  final girilen = <String>[];
+
+  ReferralStatus _durum({String? davetEden, int? ilerleme}) => ReferralStatus(
+    code: 'K7M2QX9A',
+    invited: 2,
+    qualified: 1,
+    rewarded: 1,
+    recent: const [ReferralInvitee('ali', true), ReferralInvitee('veli', false)],
+    invitedBy: davetEden,
+    myProgress: ilerleme,
+    canEnterCode: kodGirebilir,
+  );
+
+  @override
+  Future<ReferralStatus> status() async => _durum();
+
+  @override
+  Future<ReferralStatus> apply(String code) async {
+    girilen.add(code);
+    if (code != 'B2C3D4E5') throw const AppException(message: 'x', technicalDetail: 'referral_code_not_found');
+    kodGirebilir = false;
+    return _durum(davetEden: 'ayse', ilerleme: 0);
+  }
 }
 
 /// Bellekte çalışan sahte sosyal uçlar
@@ -276,6 +308,39 @@ void main() {
       expect(api.calls, contains('request:u2'));
       expect(find.text('İSTEK GİTTİ'), findsOneWidget);
       expect(t.takeException(), isNull);
+    });
+  });
+
+  group('091: Arkadaşını davet et', () {
+    testWidgets('kod, davet edilenler; yanlış kod hata verir, doğru kod kabul edilir', (t) async {
+      final ref = FakeReferralApi();
+      getIt.registerSingleton<ReferralApi>(ref);
+      await pump(t, const V21ReferralScreen());
+      expect(t.takeException(), isNull);
+      expect(find.text('K7M2QX9A'), findsOneWidget);
+      expect(find.text('ali'), findsOneWidget);
+      expect(find.text('ÖDÜL VERİLDİ'), findsOneWidget);
+      expect(find.text('MAÇ BEKLENİYOR'), findsOneWidget);
+
+      await t.enterText(find.byKey(const Key('davet-kodu-gir')), 'yanlis');
+      await t.tap(find.byKey(const Key('davet-kodu-gonder')));
+      await settle(t);
+      expect(ref.girilen, isEmpty, reason: 'biçimi bozuk kod sunucuya gitmez');
+      expect(find.text('Davet kodu bulunamadı. Harfleri kontrol et.'), findsOneWidget);
+
+      await t.enterText(find.byKey(const Key('davet-kodu-gir')), 'b2c3-d4e5');
+      await t.tap(find.byKey(const Key('davet-kodu-gonder')));
+      await settle(t);
+      expect(ref.girilen, ['B2C3D4E5']);
+      expect(find.byKey(const Key('davet-kodu-gir')), findsNothing);
+      expect(find.textContaining('Seni ayse davet etti. 0/3'), findsOneWidget);
+      expect(find.textContaining('Kod kabul edildi!'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('arkadaşlar ekranında davet düğmesi var', (t) async {
+      await pump(t, const V21FriendsScreen());
+      expect(find.byKey(const Key('davet-et')), findsOneWidget);
     });
   });
 

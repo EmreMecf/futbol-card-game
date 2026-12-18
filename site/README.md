@@ -24,7 +24,8 @@ bu metinler ve mağaza veri beyanları da güncellenmelidir.
 
 - Dış kütüphane yok: 3D efektler CSS ile, tribün ve flaşlar `landing.js` içindeki küçük bir canvas ile çizilir.
 - Karakter görselleri `assets/v21/characters/` klasöründen kopyalandı (`img/cNNN.webp`).
-- App Store bağlantısı uygulama onaylanınca `landing.js` başındaki `APP_STORE_URL` değişkenine yazılır; boşken düğme "Çok yakında" görünür.
+- App Store bağlantısı uygulama onaylanınca `landing.js` **ve** `davet.js` başındaki `APP_STORE_URL` değişkenine yazılır; boşken düğme "Çok yakında" görünür.
+- `davet.html` / `davet.js` / `davet.css`: arkadaş davet sayfası. `futbolcardarena.com/d/KOD` adresi Worker ile bu sayfaya gider (`docs/ARKADAS_DAVETI.md`).
 - Telefonda ziyaretçinin cihazına uygun mağaza düğmesi öne çıkar.
 - "Hareketi azalt" ayarı açık cihazlarda animasyonlar durur.
 - Sayfanın en üstünde film bölümü var: `video/fragman-1080.mp4` (geniş ekran) ve `video/fragman-720.mp4` (telefon), 25,5 sn, sessiz ve döngüde oynar, düğmesiz. Kaydırdıkça film kararıp çerçeveye küçülür, logo ve "ŞİMDİ SAHADA" belirir, sonra stadyum bölümü gelir. Film ekrandan çıkınca durur.
