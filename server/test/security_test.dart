@@ -195,6 +195,16 @@ void main() {
       expect(c.statusCode, 200);
       expect(c.headers['access-control-allow-headers']!.toLowerCase(), contains('idempotency-key'));
     });
+
+    test('ön kontrol platform ve cihaz dili başlıklarına izin verir (090, web)', () async {
+      final h = const Pipeline()
+          .addMiddleware(corsHeaders())
+          .addHandler((_) => Response.ok('x'));
+      final c = await h(Request('OPTIONS', Uri.parse('http://localhost/api/auth/register')));
+      final izinli = c.headers['access-control-allow-headers']!.toLowerCase();
+      expect(izinli, contains('x-app-platform'));
+      expect(izinli, contains('x-device-locale'));
+    });
   });
 
   group('Hata cevapları iç ayrıntı sızdırmaz', () {

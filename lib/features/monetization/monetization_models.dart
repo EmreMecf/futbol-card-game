@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
-
+import '../../core/config/client_platform.dart';
 import '../../core/l10n/app_language.dart';
+
+export '../../core/config/client_platform.dart' show clientPlatform;
 
 /// 060 — Monetizasyon alan modelleri (sunucu sözleşmesiyle birebir).
 ///
@@ -17,15 +18,6 @@ const bool kStagingMonetizationTest = bool.fromEnvironment('STAGING_MONETIZATION
 
 String get purchasePlatform => kStagingMonetizationTest ? 'test' : clientPlatform;
 
-/// Sunucuya bildirilen platform: android | ios | web | other
-String get clientPlatform {
-  if (kIsWeb) return 'web';
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'android',
-    TargetPlatform.iOS => 'ios',
-    _ => 'other',
-  };
-}
 
 /// Ödüllü reklam yerleri
 enum AdPlacement {

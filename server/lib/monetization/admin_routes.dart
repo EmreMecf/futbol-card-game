@@ -99,6 +99,14 @@ Router monetizationAdminRoutes(SqlCall sql) {
     return cagir('select admin_analytics(@u::uuid, @d)', {'u': u, 'd': gun});
   });
 
+  // 090: yeni oyuncu hunisi (kayıt → akademi → ilk maç → ... → D1/D7),
+  // toplam, platform ve ülke kırılımı.
+  router.get('/funnel', (Request r) {
+    final u = requireUserId(r);
+    final gun = int.tryParse(r.url.queryParameters['days'] ?? '') ?? 30;
+    return cagir('select admin_funnel(@u::uuid, @d)', {'u': u, 'd': gun});
+  });
+
   router.post('/config', (Request r) async {
     final u = requireUserId(r);
     final g = await readJsonBody(r);

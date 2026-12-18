@@ -156,7 +156,9 @@ Middleware corsHeaders({String allowOrigin = '*'}) {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     // Idempotency-Key: ekonomi/sandık/enerji POST'ları bu başlığı gönderir;
     // listede olmazsa tarayıcı ön kontrolde (OPTIONS) isteği engeller.
-    'Access-Control-Allow-Headers': 'Origin, Content-Type, Authorization, Idempotency-Key',
+    // X-App-Platform / X-Device-Locale: kayıtta saklanan platform ve cihaz
+    // dili (090, yeni oyuncu hunisi); her istekte gönderilir.
+    'Access-Control-Allow-Headers': 'Origin, Content-Type, Authorization, Idempotency-Key, X-App-Platform, X-Device-Locale',
     'Access-Control-Max-Age': '86400',
     if (!herkes) 'Vary': 'Origin',
     // Basit güvenlik başlıkları

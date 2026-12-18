@@ -304,6 +304,7 @@ const PAGES = [
   ["players", "Oyuncular", null, "Genel", "☺", "Ara, incele, ödül ver, askıya al"],
   ["reports", "Oyuncu bildirimleri", null, "Genel", "⚑", "Açık bildirimleri 24 saat içinde incele"],
   ["dashboard", "Gelir ve elde tutma", null, "Analiz", "▤", "Tahmini gelir, günlük aktif, D1/D7/D30"],
+  ["funnel", "Yeni oyuncu hunisi", null, "Analiz", "⏬", "Yeni oyuncu hangi adımda bırakıyor; platform ve ülke"],
   ["analytics", "Ekonomi analitiği", null, "Analiz", "∿", "Dönüşüm, ARPDAU, segmentler"],
   ["experiments", "A/B deneyleri", null, "Analiz", "⚗", ""],
   ["segments", "Kullanıcı segmentleri", null, "Analiz", "◔", ""],
@@ -878,6 +879,29 @@ const VIEWS = {
       el("h2", {text: "Elde tutma"}),
       el("div", {class: "cards"}, a.retention.map((r) => kart("D" + r.day, yuzde(r.rate), r.returned + " / " + r.cohort + " oyuncu"))),
     ];
+  },
+  async funnel() {
+    const f = await api(M + "/funnel?days=30");
+    const t = f.total || {registered: 0};
+    const oran = (n, d) => d > 0 ? yuzde(n / d) : "veri yok";
+    const adimlar = f.steps.map((s, i) => {
+      const n = t[s.key] || 0, onceki = i ? (t[f.steps[i - 1].key] || 0) : n;
+      return {adim: s.label, oyuncu: n, toplam: oran(n, t.registered), kayip: i ? oran(onceki - n, onceki) : "—"};
+    });
+    const satir = (r) => ({...r,
+      akademi: oran(r.academy_done, r.registered), mac: oran(r.first_match, r.registered),
+      paket: oran(r.first_pack, r.registered), bes: oran(r.five_matches, r.registered),
+      d1: oran(r.d1_returned, r.d1_cohort), d7: oran(r.d7_returned, r.d7_cohort)});
+    const kolon = [["grup", "Grup"], ["registered", "Kayıt"], ["akademi", "Akademi"], ["mac", "İlk maç"], ["paket", "İlk paket"], ["bes", "5 maç"], ["d1", "D1"], ["d7", "D7"]];
+    return [el("p", {class: "muted", text: "Son " + f.days + " günde kayıt olan gerçek oyuncular (" + f.from + " sonrası). " + f.note}),
+      el("div", {class: "cards"}, kart("Yeni oyuncu", t.registered), kart("D1", oran(t.d1_returned, t.d1_cohort), t.d1_returned + " / " + t.d1_cohort),
+        kart("D7", oran(t.d7_returned, t.d7_cohort), t.d7_returned + " / " + t.d7_cohort)),
+      el("h2", {text: "Adım adım"}),
+      basitTablo(adimlar, [["adim", "Adım"], ["oyuncu", "Oyuncu"], ["toplam", "Kayıtlara oranı"], ["kayip", "Önceki adımdan kayıp"]]),
+      el("h2", {text: "Platforma göre"}), basitTablo((f.by_platform || []).map(satir), kolon),
+      el("h2", {text: "Ülkeye göre (ilk 20)"}), basitTablo((f.by_country || []).map(satir), kolon),
+      el("h2", {text: "Akademiyi bitirmeyenler hangi adımda kaldı"}),
+      basitTablo(f.academy_stuck, [["step", "Adım"], ["players", "Oyuncu"]])];
   },
   async ads() {
     const a = await api(M + "/analytics?days=30");

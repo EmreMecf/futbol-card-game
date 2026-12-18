@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../auth/session_manager.dart';
 import '../config/app_config.dart';
+import '../config/client_platform.dart';
 import '../utils/logger.dart';
 import '../l10n/server_text.dart';
 
@@ -54,6 +55,10 @@ class ApiClient {
     if (token != null && !_isAuthEndpoint(options.path)) {
       options.headers['Authorization'] = 'Bearer $token';
     }
+    // 090: kayıt anında sunucu platformu ve cihaz dilini saklar (yeni oyuncu
+    // hunisi ülke/platform kırılımı). Kişisel veri değildir.
+    options.headers['X-App-Platform'] = clientPlatform;
+    options.headers['X-Device-Locale'] = deviceLocaleTag;
 
     if (AppConfig.enableLogging) {
       AppLogger.info('--> ${options.method} ${options.path}', tag: 'AG');

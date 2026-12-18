@@ -25,6 +25,21 @@ import '../utils/row_mappers.dart';
 /// 088: uygunsuz kullanıcı adı (küfür, nefret, resmî görünen ad) kayıtta
 /// reddedilir. Kural veritabanında (`username_allowed`, tetikleyici de
 /// korur); burada kullanıcıya net mesaj vermek için önceden sorulur.
+final _signupPlatforms = {'android', 'ios', 'web', 'other'};
+final _signupLocalePattern = RegExp(r'^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$');
+
+/// 090: kayıt anındaki platform ve cihaz dili (yeni oyuncu hunisini ülke ve
+/// platforma göre ayırmak için). İstemci başlığından gelir; tanınmayan ya da
+/// biçimi bozuk değer kaydedilmez (null), kayıt yine de başarılı olur.
+Map<String, String?> _signupContext(Request request) {
+  final platform = request.headers['x-app-platform']?.trim().toLowerCase();
+  final locale = request.headers['x-device-locale']?.trim();
+  return {
+    'signup_platform': _signupPlatforms.contains(platform) ? platform : null,
+    'signup_locale': locale != null && locale.length <= 35 && _signupLocalePattern.hasMatch(locale) ? locale : null,
+  };
+}
+
 Future<void> _usernameAllowed(Database db, String username) async {
   final uygun = await db.scalar('select username_allowed(@u)', params: {'u': username});
   if (uygun != true) {
@@ -76,12 +91,12 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
 
     final kullanici = await db.queryOne(
       '''
-      insert into users (email, password_hash, username, protection_slots)
-      values (@email, @hash, @username, base_protection_slots())
+      insert into users (email, password_hash, username, protection_slots, signup_platform, signup_locale)
+      values (@email, @hash, @username, base_protection_slots(), @signup_platform::text, @signup_locale::text)
       returning id, email, username, coins, gems, paid_gems, protection_slots, mmr,
                 wins, losses, draws, avatar_url, created_at
       ''',
-      params: {'email': email, 'hash': hash, 'username': username},
+      params: {'email': email, 'hash': hash, 'username': username, ..._signupContext(request)},
     );
 
     final userId = kullanici!['id'].toString();
@@ -233,8 +248,8 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
       kullanici = await db.queryOne(
         '''
         with yeni as (
-          insert into users (email, password_hash, username, protection_slots)
-          values (@email::text, @hash, @username, base_protection_slots())
+          insert into users (email, password_hash, username, protection_slots, signup_platform, signup_locale)
+          values (@email::text, @hash, @username, base_protection_slots(), @signup_platform::text, @signup_locale::text)
           returning id, email, username, coins, gems, paid_gems, protection_slots, mmr,
                     wins, losses, draws, avatar_url, is_banned, ban_reason, created_at
         ), kimlik as (
@@ -249,6 +264,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
           'username': username,
           'provider': provider.name,
           'subject': kimlik.subject,
+          ..._signupContext(request),
         },
       );
       yeniHesap = true;
