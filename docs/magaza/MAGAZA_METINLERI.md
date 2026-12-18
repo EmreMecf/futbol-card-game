@@ -17,6 +17,9 @@ beyandır**; sen doğrulamadan gönderilmez.
 
 ## Google Play
 
+> **Yayın metinleri artık [`ceviriler/`](ceviriler/README.md) klasöründe (10 dil).** Aşağıdaki
+> açıklamalar test dönemine aittir ("Bu bir test sürümüdür"); yayında kullanılmamalı.
+
 **Kısa açıklama** (≤80):
 
 > Kartlarını topla, kadronu kur, gerçek zamanlı futbol düellolarında kapış.
