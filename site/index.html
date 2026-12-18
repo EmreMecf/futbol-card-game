@@ -16,7 +16,31 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7303040925743177" crossorigin="anonymous"></script>
 <script defer src="/landing.js"></script>
 </head>
-<body>
+<body class="sinemada">
+
+<!-- Açılış filmi: sayfa bununla başlar, bitince perde açılır ve site görünür -->
+<div class="sinema" data-sinema role="dialog" aria-modal="true" aria-label="Futbol Card Arena tanıtım filmi">
+  <video class="sinema-video" playsinline muted preload="auto" poster="/video/fragman-kapak.webp"></video>
+  <div class="sinema-vinyet" aria-hidden="true"></div>
+  <div class="bant ust" aria-hidden="true"></div>
+  <div class="bant alt" aria-hidden="true"></div>
+  <div class="perde sol" aria-hidden="true"></div>
+  <div class="perde sag" aria-hidden="true"></div>
+  <div class="sinema-flas" aria-hidden="true"></div>
+  <div class="sinema-final" aria-hidden="true">
+    <span class="sok-dalgasi"></span><span class="sok-dalgasi iki"></span>
+    <img src="/img/logo-seffaf.webp" alt="" width="480" height="432">
+    <p class="final-yazi"><span>Ş</span><span>İ</span><span>M</span><span>D</span><span>İ</span><span class="bosluk"> </span><span>S</span><span>A</span><span>H</span><span>A</span><span>D</span><span>A</span></p>
+    <div class="final-kivilcim"></div>
+  </div>
+  <button class="sinema-oynat" type="button" data-sinema-oynat hidden><span aria-hidden="true">▶</span> Filmi izle</button>
+  <div class="sinema-kontrol">
+    <button type="button" class="ses" data-sinema-ses aria-pressed="false"><span aria-hidden="true">🔇</span> Sesi aç</button>
+    <button type="button" class="atla" data-sinema-atla>Geç <span aria-hidden="true">›</span></button>
+  </div>
+  <div class="sinema-ilerleme" aria-hidden="true"><span></span></div>
+</div>
+<noscript><style>.sinema{display:none!important}.sinemada .stad,.sinemada .stad *{animation-play-state:running!important}</style></noscript>
 
 <!-- Üst çubuk -->
 <header class="ust">
@@ -41,6 +65,7 @@
     <h1 id="baslik"><span class="satir">Kartını seç.</span><span class="satir altin">Sahaya çık.</span></h1>
     <p class="alt">Kartlarını topla, kadronu kur, taktiğini gizlice seç ve gerçek oyunculara karşı birkaç dakikalık maçlarda kazan.</p>
     <div class="magazalar">
+      <button class="magaza fragman-dugme" type="button" data-fragman hidden><span class="ikon" aria-hidden="true">🎬</span><span><small>30 saniye</small>Fragmanı izle</span></button>
       <a class="magaza" data-magaza="android" href="https://play.google.com/store/apps/details?id=com.futbolcard.futbol_card" rel="noopener"><span class="ikon" aria-hidden="true">▶</span><span><small>Hemen indir</small>Google Play</span></a>
       <a class="magaza" data-magaza="ios" href="#indir" aria-disabled="true"><span class="ikon" aria-hidden="true"></span><span><small>Çok yakında</small>App Store</span></a>
     </div>
