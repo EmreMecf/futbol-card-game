@@ -16,65 +16,36 @@
 
   var azHareket = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // ---------- Film (sayfanın en üstü) ----------
-  // Film sessiz ve döngüde oynar (tarayıcılar sesli otomatik oynatmaya izin vermez).
-  // Kaydırma ilerlemesi --p (0..1) olarak .film'e yazılır; CSS geri kalanını çizer.
-  // Ekrandan çıkınca film durur (pil ve veri için).
+  // Film sessiz ve döngüde, düğmesiz oynar. Kaydırma ilerlemesi --p (0..1) olarak
+  // .film'e yazılır; CSS geri kalanını çizer. Ekrandan çıkınca film durur.
+  // Hareketi azalt / veri tasarrufu açıksa film oynamaz, kapak görseli kalır.
   (function filmKur() {
     var film = document.querySelector('[data-film]');
     if (!film) return;
     var video = film.querySelector('video');
-    var ilerleme = film.querySelector('.film-ilerleme span');
-    var sesDugme = film.querySelector('[data-film-ses]');
-    var oynatDugme = film.querySelector('[data-film-oynat]');
     var baglanti = navigator.connection || {};
-    var tasarruf = !!baglanti.saveData;
-    var kullaniciDurdurdu = azHareket || tasarruf;
+    var oynatma = !(azHareket || baglanti.saveData);
 
     film.querySelectorAll('.final-yazi span').forEach(function (sp, i) { sp.style.setProperty('--i', i); });
 
-    // Geniş ekranda 1080p, telefonda ve yavaş bağlantıda 720p
-    var genis = window.innerWidth * (window.devicePixelRatio || 1) >= 1600 && !/2g/.test(baglanti.effectiveType || '');
-    if (genis) {
-      video.querySelector('source').src = '/video/fragman-1080.mp4';
-      video.load();
+    if (oynatma) {
+      // Geniş ekranda 1080p, telefonda ve yavaş bağlantıda 720p
+      var genis = window.innerWidth * (window.devicePixelRatio || 1) >= 1600 && !/2g/.test(baglanti.effectiveType || '');
+      if (genis) {
+        video.querySelector('source').src = '/video/fragman-1080.mp4';
+        video.load();
+      }
+      var gorunur = true;
+      var oynat = function () { var p = video.play(); if (p && p.catch) p.catch(function () {}); };
+      video.autoplay = true;
+      video.addEventListener('canplay', function () { if (gorunur) oynat(); });
+      new IntersectionObserver(function (g) {
+        gorunur = g[0].isIntersecting;
+        if (gorunur) oynat(); else video.pause();
+      }, { threshold: 0.15 }).observe(film);
+    } else {
+      video.removeAttribute('preload');
     }
-
-    function durumYaz() {
-      var oynuyor = !video.paused;
-      oynatDugme.setAttribute('aria-pressed', oynuyor ? 'true' : 'false');
-      oynatDugme.innerHTML = oynuyor ? '<span aria-hidden="true">❚❚</span> Durdur' : '<span aria-hidden="true">▶</span> Oynat';
-      var sesli = !video.muted;
-      sesDugme.setAttribute('aria-pressed', sesli ? 'true' : 'false');
-      sesDugme.innerHTML = sesli ? '<span aria-hidden="true">🔊</span> Sesi kapat' : '<span aria-hidden="true">🔇</span> Sesi aç';
-    }
-    function oynat() {
-      var p = video.play();
-      if (p && p.catch) p.catch(function () { durumYaz(); });
-    }
-    video.addEventListener('play', durumYaz);
-    video.addEventListener('pause', durumYaz);
-    video.addEventListener('volumechange', durumYaz);
-    video.addEventListener('timeupdate', function () {
-      if (video.duration) ilerleme.style.transform = 'scaleX(' + (video.currentTime / video.duration) + ')';
-    });
-    sesDugme.addEventListener('click', function () {
-      video.muted = !video.muted;
-      if (!video.muted && video.paused) { kullaniciDurdurdu = false; oynat(); }
-    });
-    oynatDugme.addEventListener('click', function () {
-      if (video.paused) { kullaniciDurdurdu = false; oynat(); } else { kullaniciDurdurdu = true; video.pause(); }
-    });
-
-    // Tarayıcının kendi otomatik oynatması + veri gelince bir deneme daha
-    video.autoplay = !kullaniciDurdurdu;
-    video.addEventListener('canplay', function () { if (!kullaniciDurdurdu && filmGorunur) oynat(); });
-    var filmGorunur = true;
-
-    // Görünürken oynat, görünmezken durdur
-    new IntersectionObserver(function (g) {
-      filmGorunur = g[0].isIntersecting;
-      if (filmGorunur) { if (!kullaniciDurdurdu) oynat(); } else video.pause();
-    }, { threshold: 0.15 }).observe(film);
 
     // Kaydırma ilerlemesi
     var bekliyor = false;
@@ -90,7 +61,6 @@
     }, { passive: true });
     window.addEventListener('resize', guncelle);
     guncelle();
-    durumYaz();
   })();
 
   // Stadyumun giriş animasyonları ekrana girince başlar

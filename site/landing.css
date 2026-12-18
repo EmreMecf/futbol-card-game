@@ -478,21 +478,6 @@ footer a { color: var(--soluk); text-decoration: none; } footer a:hover { color:
 .final-yazi .bosluk { width: .5em; }
 .film.logo-geldi .final-yazi span { opacity: 1; transform: none; }
 
-/* Kontroller ve ilerleme */
-.film-kontrol { position: absolute; z-index: 6; right: clamp(1rem, 4vw, 3rem); bottom: calc(9vh + 1.4rem); display: flex; gap: .6rem;
-  animation: belir 1s 1s both; }
-.film-kontrol button {
-  font: 800 .92rem/1 system-ui, sans-serif; color: #fff; cursor: pointer; padding: .7rem 1.1rem; border-radius: 99rem;
-  background: #ffffff1f; border: 1px solid #ffffff55; backdrop-filter: blur(8px); transition: background .2s, transform .2s;
-}
-.film-kontrol button:hover { background: #ffffff38; transform: translateY(-2px); }
-.film-kontrol .ses[aria-pressed="false"] { animation: ses-cagir 2s ease-in-out 2s infinite; }
-@keyframes ses-cagir { 50% { box-shadow: 0 0 0 .5rem #ffd25a33; border-color: var(--altin); } }
-.film-ilerleme { position: absolute; z-index: 4; left: 0; right: 0; bottom: 9vh; height: 3px; background: #ffffff22;
-  opacity: calc(1 - var(--p) * 3); }
-.film-ilerleme span { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0);
-  background: linear-gradient(90deg, #a35bea, #ffd25a); box-shadow: 0 0 .6rem #ffd25a; }
-
 .film-asagi { position: absolute; z-index: 6; left: 50%; bottom: 1.6vh; transform: translateX(-50%);
   display: grid; justify-items: center; gap: .2rem; color: #ffffffcc; text-decoration: none; font-size: .72rem; font-weight: 800;
   letter-spacing: .25em; text-transform: uppercase; opacity: calc(1 - var(--p) * 4); }
@@ -504,9 +489,6 @@ footer a { color: var(--soluk); text-decoration: none; } footer a:hover { color:
 .stad.bekle, .stad.bekle * { animation-play-state: paused !important; }
 
 @media (max-width: 520px) {
-  .film-kontrol { left: 1rem; right: 1rem; justify-content: flex-end; }
-  .film-kontrol button { padding: .6rem .9rem; font-size: .85rem; }
-  .film-acilis { bottom: calc(9vh + 4.6rem); }
   .bant { height: 6vh; }
 }
 @media (prefers-reduced-motion: reduce) {
