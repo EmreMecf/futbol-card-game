@@ -3,8 +3,10 @@
 // - Kod adresten okunur; geçersizse kod kutusu gizli kalır.
 // - "Oyunda aç" uygulamayı futbolcard://kod/KOD ile açar (uygulama kodu kaydeder
 //   ve oturum açılınca kendisi girer).
-// - Google Play bağlantısına kaynak bilgisi eklenir (Play Console'da
-//   "davet" kaynaklı kurulumlar ayrı görünür).
+// - Android telefonlar bu sayfayı görmez: Worker onları doğrudan Google Play'e
+//   gönderir (kod "referrer" ile kuruluma taşınır). Sayfa iPhone ve bilgisayar içindir.
+// - iPhone: App Store düğmesi önce davet adresini panoya kopyalar; uygulama ilk
+//   açılışta panodan okuyup kodu kendisi girer (Apple kurulum öncesi bilgi taşımaz).
 // - Cihaz dili Türkçe değilse metinler İngilizce olur.
 // =====================================================================
 (function () {
@@ -70,8 +72,22 @@
       a.removeAttribute('aria-disabled');
       var s = a.querySelector('small');
       if (s) s.textContent = tr ? 'Hemen indir' : EN.indir;
+      if (gecerli) {
+        a.addEventListener('click', function (e) {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+          e.preventDefault();
+          var git = function () { location.href = APP_STORE_URL; };
+          // Pano yazılamasa da mağazaya gidilir; kod o zaman elle girilir
+          navigator.clipboard.writeText(location.origin + '/d/' + kod).then(git, git);
+          setTimeout(git, 800);
+        });
+      }
     }
   });
+  // iPhone'da Android düğmesi gereksiz: tek düğme kalsın
+  if (ios) {
+    document.querySelectorAll('[data-magaza="android"]').forEach(function (a) { a.hidden = true; });
+  }
   var oncelik = ios ? (APP_STORE_URL ? 'ios' : null) : (android ? 'android' : null);
   if (oncelik) {
     document.querySelectorAll('[data-magaza="' + oncelik + '"]').forEach(function (a) { a.classList.add('oncelikli'); });

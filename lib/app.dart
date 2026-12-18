@@ -16,6 +16,7 @@ import 'core/router/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/viewmodel/auth_view_model.dart';
 import 'features/friends/friend_room_api.dart';
+import 'features/referral/install_referral.dart';
 import 'features/referral/referral.dart';
 import 'ui_v21/theme/v21_scroll_behavior.dart';
 import 'features/social/friend_challenge.dart';
@@ -48,6 +49,9 @@ class _FutbolCardAppState extends State<FutbolCardApp> {
     // 091: önceki açılışta bağlantıdan gelip girilemeyen davet kodu oturum
     // açılınca girilsin (nesne oluşunca oturum değişikliklerini dinler)
     getIt<PendingReferral>().tryApply().ignore();
+    // Oyunu davet bağlantısından mağazaya gidip yeni kuran oyuncunun kodu
+    // (Android: Play referrer, iPhone: panodaki davet adresi); ilk açılışta bir kez
+    InstallReferral(getIt<PendingReferral>(), freshInstall: _yeniKurulum).checkOnce().ignore();
     // Webde davet adresi doğrudan rotaya gelir; uygulama bağlantısı eklentisi yok
     if (kIsWeb) return;
     _inviteSubscription = AppLinks().uriLinkStream.listen((uri) {
@@ -63,6 +67,22 @@ class _FutbolCardAppState extends State<FutbolCardApp> {
       if (code == null) return;
       getIt<AppRouter>().router.go(AppRoutes.friendInviteWithCode(code));
     });
+  }
+
+  /// Kayıtlı oturum yüklenince: oturum yoksa uygulama yeni kurulmuştur
+  Future<bool> _yeniKurulum() async {
+    final oturum = getIt<SessionManager>();
+    if (!oturum.isReady) {
+      final hazir = Completer<void>();
+      void dinle() {
+        if (oturum.isReady && !hazir.isCompleted) hazir.complete();
+      }
+      oturum.addListener(dinle);
+      dinle();
+      await hazir.future.timeout(const Duration(seconds: 10), onTimeout: () {});
+      oturum.removeListener(dinle);
+    }
+    return !oturum.isSignedIn;
   }
 
   /// Dil değişti: MaterialApp yeni dille kurulur (tarih seçici gibi

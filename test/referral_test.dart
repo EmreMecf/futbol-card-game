@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/core/error/app_exception.dart';
+import 'package:futbol_card/features/referral/install_referral.dart';
 import 'package:futbol_card/features/referral/referral.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -93,6 +95,83 @@ void main() {
       hata = AppException.network();
       await p.save('K7M2QX9A');
       expect(await p.peek(), 'K7M2QX9A');
+    });
+  });
+
+  group('InstallReferral (mağazadan yeni kurulum)', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('Play referrer metninden kod', () {
+      expect(InstallReferral.codeFromPlayReferrer('utm_source=davet&utm_medium=arkadas&utm_content=K7M2QX9A'), 'K7M2QX9A');
+      expect(InstallReferral.codeFromPlayReferrer('utm_source=google-play&utm_medium=organic'), isNull);
+      expect(InstallReferral.codeFromPlayReferrer('utm_source=davet&utm_medium=arkadas'), isNull);
+      expect(InstallReferral.codeFromPlayReferrer(null), isNull);
+    });
+
+    test('panodaki davet adresinden kod', () {
+      expect(InstallReferral.codeFromClipboard('https://futbolcardarena.com/d/K7M2QX9A'), 'K7M2QX9A');
+      // Paylaşılan mesajın tamamı kopyalanmış olabilir
+      expect(InstallReferral.codeFromClipboard('Kodum: K7M2QX9A\nhttps://futbolcardarena.com/d/k7m2qx9a'), 'K7M2QX9A');
+      expect(InstallReferral.codeFromClipboard('K7M2QX9A'), isNull, reason: 'yalnız kod: başka bir şey de olabilir');
+      expect(InstallReferral.codeFromClipboard('https://baska.com/d/K7M2QX9A'), isNull);
+      expect(InstallReferral.codeFromClipboard('https://futbolcardarena.com/d/K7M2QX9AB'), isNull);
+    });
+
+    InstallReferral kur(PendingReferral p, TargetPlatform platform, {bool yeni = true, List<String>? okunan}) => InstallReferral(
+      p,
+      freshInstall: () async => yeni,
+      platform: () => platform,
+      androidReferrer: () async {
+        okunan?.add('play');
+        return 'utm_source=davet&utm_content=B2C3D4E5';
+      },
+      clipboardText: () async {
+        okunan?.add('pano');
+        return 'https://futbolcardarena.com/d/B2C3D4E5';
+      },
+    );
+
+    PendingReferral bekleyen() => PendingReferral((k) async => const ReferralStatus(code: 'X'), isSignedIn: () => false);
+
+    test('Android: ilk açılışta kod saklanır, ikinci açılışta bir daha okunmaz', () async {
+      final p = bekleyen();
+      final okunan = <String>[];
+      await kur(p, TargetPlatform.android, okunan: okunan).checkOnce();
+      expect(await p.peek(), 'B2C3D4E5');
+      await kur(p, TargetPlatform.android, okunan: okunan).checkOnce();
+      expect(okunan, ['play']);
+    });
+
+    test('iPhone: pano okunur', () async {
+      final p = bekleyen();
+      await kur(p, TargetPlatform.iOS).checkOnce();
+      expect(await p.peek(), 'B2C3D4E5');
+    });
+
+    test('güncellemeyle gelen eski oyuncuda pano hiç okunmaz', () async {
+      final p = bekleyen();
+      final okunan = <String>[];
+      await kur(p, TargetPlatform.iOS, yeni: false, okunan: okunan).checkOnce();
+      expect(okunan, isEmpty);
+      expect(await p.peek(), isNull);
+    });
+
+    test('bağlantıyla gelen kod varsa mağaza kodu üstüne yazmaz', () async {
+      final p = bekleyen();
+      await p.save('K7M2QX9A');
+      await kur(p, TargetPlatform.android).checkOnce();
+      expect(await p.peek(), 'K7M2QX9A');
+    });
+
+    test('Play Hizmetleri hata verirse sessizce geçer', () async {
+      final p = bekleyen();
+      await InstallReferral(
+        p,
+        freshInstall: () async => true,
+        platform: () => TargetPlatform.android,
+        androidReferrer: () async => throw Exception('play yok'),
+      ).checkOnce();
+      expect(await p.peek(), isNull);
     });
   });
 }
