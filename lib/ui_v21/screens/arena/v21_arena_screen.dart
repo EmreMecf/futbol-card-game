@@ -27,6 +27,7 @@ import '../match/v21_tutorial_hint.dart';
 import '../../../features/matchmaking/data/ranked_rules.dart';
 import '../../../core/network/api_client.dart';
 import 'v21_clash_scene.dart';
+import 'v21_tactic_rules.dart';
 import '../../../shared/widgets/error_snackbar.dart';
 import '../../ui_v21.dart';
 import '../../web/web_arena.dart';
@@ -1036,28 +1037,43 @@ class _Tactics extends StatelessWidget {
   final double scale;
   const _Tactics({required this.vm, required this.scale});
 
-  static (String, IconData, List<Color>) _look(MatchTactic t) => switch (t) {
-    MatchTactic.highPress => (
-      'PRES'.tr,
-      Icons.keyboard_double_arrow_up_rounded,
-      const [Color(0xFFFF6B83), Color(0xFFC21E45)],
-    ),
-    MatchTactic.counterAttack => (
-      'KONTRA'.tr,
-      Icons.fast_forward_rounded,
-      const [Color(0xFFFFD84D), Color(0xFFE89A1A)],
-    ),
-    MatchTactic.defensiveWall => ('DUVAR'.tr, Icons.grid_view_rounded, const [Color(0xFF6FE4FF), Color(0xFF1F7EEB)]),
-    MatchTactic.none => ('', Icons.block, const [Colors.grey, Colors.grey]),
-  };
-
   @override
   Widget build(BuildContext context) {
     final k = scale;
     final locked = vm.isSubmittingMove || vm.myTableMove != null;
     return Column(
       children: [
-        Text('Taktiğini seç'.tr, style: V21Type.title(15 * k, color: Colors.white)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Taktiğini seç'.tr, style: V21Type.title(15 * k, color: Colors.white)),
+            SizedBox(width: 6 * k),
+            Semantics(
+              button: true,
+              label: 'Taktik kuralları'.tr,
+              excludeSemantics: true,
+              child: GestureDetector(
+                key: const Key('taktik-kurallari'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showTacticRules(context, cost: vm.tacticCost, maxEnergy: vm.maxEnergy),
+                child: Padding(
+                  padding: EdgeInsets.all(6 * k),
+                  child: Container(
+                    width: 22 * k,
+                    height: 22 * k,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF3B2F66),
+                      border: Border.all(color: V21Colors.goldTop, width: 1.5 * k),
+                    ),
+                    child: Text('?', style: V21Type.title(13 * k, color: V21Colors.goldTop)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         SizedBox(height: 6 * k),
         Row(
           children: [
@@ -1065,7 +1081,9 @@ class _Tactics extends StatelessWidget {
               Expanded(
                 child: _TacticOrb(
                   tactic: t,
-                  look: _look(t),
+                  look: tacticLook(t),
+                  bonus: t.bonusAgainst(MatchTactic.none, iAmLead: vm.amILead),
+                  swingLine: tacticSwingLine(t),
                   cost: vm.tacticCost(t),
                   selected: vm.selectedTactic == t,
                   enabled: !locked && vm.canUseTactic(t),
@@ -1095,6 +1113,12 @@ class _TacticOrb extends StatelessWidget {
   final MatchTactic tactic;
   final (String, IconData, List<Color>) look;
   final int cost;
+
+  /// Rakip taktiği bilinmeden beklenen bonus (+9, +2, Duvar +6/+2)
+  final int bonus;
+
+  /// Bonusu değiştiren rakip taktiği satırı ("KONTRA'ya karşı 0")
+  final String swingLine;
   final bool selected;
   final bool enabled;
   final double scale;
@@ -1103,6 +1127,8 @@ class _TacticOrb extends StatelessWidget {
     required this.tactic,
     required this.look,
     required this.cost,
+    required this.bonus,
+    required this.swingLine,
     required this.selected,
     required this.enabled,
     required this.scale,
@@ -1117,7 +1143,7 @@ class _TacticOrb extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
-      label: '{label}, {cost} enerji. {hint}'.trArgs({'label': tactic.label, 'cost': cost, 'hint': tactic.hint}),
+      label: '{label}, {cost} enerji, {bonus} güç. {swing}'.trArgs({'label': tactic.label, 'cost': cost, 'bonus': tacticBonusText(bonus), 'swing': swingLine}),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: enabled || selected ? onTap : null,
@@ -1156,7 +1182,22 @@ class _TacticOrb extends StatelessWidget {
                       '$cost',
                       style: V21Type.label(11 * k, weight: FontWeight.w900, color: Colors.white),
                     ),
+                    SizedBox(width: 5 * k),
+                    Text(
+                      tacticBonusText(bonus),
+                      key: const Key('taktik-bonus'),
+                      style: V21Type.label(11 * k, weight: FontWeight.w900, color: V21Colors.successText),
+                    ),
                   ],
+                ),
+              ),
+              SizedBox(height: 2 * k),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  swingLine,
+                  maxLines: 1,
+                  style: V21Type.label(9.5 * k, weight: FontWeight.w800, color: const Color(0xFFCBBDF5)),
                 ),
               ),
             ],

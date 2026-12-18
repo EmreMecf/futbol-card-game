@@ -188,6 +188,9 @@ class MatchViewModel extends BaseViewModel {
   int get opponentEnergy => _durum?.opponentEnergy ?? 0;
   int get maxEnergy => _durum?.maxEnergy ?? 5;
 
+  /// Turu ben mi açıyorum? (Duvar bonusu buna göre +6 / +2 gösterilir)
+  bool get amILead => _durum?.amILead ?? false;
+
   /// Bu maçta taktik var mı? Maç taktiksiz bir kural sürümüyle
   /// başladıysa (023) taktik çubuğu hiç gösterilmez.
   bool get tacticsEnabled => _durum?.tacticsEnabled ?? true;

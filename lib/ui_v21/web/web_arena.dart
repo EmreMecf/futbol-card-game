@@ -9,6 +9,7 @@ import '../../features/match/domain/hand_order.dart';
 import '../../features/match/presentation/viewmodel/match_view_model.dart';
 import '../ui_v21.dart';
 import 'web_kit.dart';
+import '../screens/arena/v21_tactic_rules.dart';
 import '../../core/l10n/app_language.dart';
 
 /// Web maç ekranı: skor, adımlar, VS kartları, el, taktikler, OYNA.
@@ -317,7 +318,14 @@ class WebArena extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(label, style: wTitle(26)),
+              // Ad + beklenen bonus (Duvar: turu açan +2, savunan +6)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$label ${tacticBonusText(t.bonusAgainst(MatchTactic.none, iAmLead: vm.amILead))}',
+                  style: wTitle(26),
+                ),
+              ),
             ],
           ),
         ),

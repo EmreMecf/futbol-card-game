@@ -7,6 +7,7 @@ import '../../../core/audio/game_audio.dart';
 import '../../../core/audio/sound_cues.dart';
 import '../../../features/match/domain/clash_event.dart';
 import '../../ui_v21.dart';
+import 'v21_tactic_rules.dart';
 import '../../../core/l10n/app_language.dart';
 
 /// TUR SONUCU: iki kart karşılaşır, sonuç şeridi çıkar. Sonucu sunucu
@@ -186,7 +187,7 @@ class _Side extends StatelessWidget {
         ],
       );
     }
-    return AnimatedScale(
+    final kart = AnimatedScale(
       scale: won ? 1.08 : 0.96,
       duration: const Duration(milliseconds: 240),
       child: V21PlayerCard(
@@ -197,6 +198,57 @@ class _Side extends StatelessWidget {
         power: m.effectivePower ?? 0,
         width: width,
         selected: won,
+      ),
+    );
+    if (!m.hasTactic) return kart;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        kart,
+        SizedBox(height: 8 * scale),
+        _TacticChip(tactic: m.tactic!, bonus: m.tacticBonus, width: width, scale: scale),
+      ],
+    );
+  }
+}
+
+/// Kartın altında taktik ve sunucunun verdiği bonus: "PRES +9" (yeşil) ya
+/// da karşı taktiğe çarptıysa "PRES 0" (kırmızı). Kart gücü bonusu zaten
+/// içerdiği için oyuncu sayının nereden geldiğini burada görür.
+class _TacticChip extends StatelessWidget {
+  final MatchTactic tactic;
+  final int bonus;
+  final double width;
+  final double scale;
+  const _TacticChip({required this.tactic, required this.bonus, required this.width, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final (label, icon, _) = tacticLook(tactic);
+    final bosa = bonus <= 0;
+    return Container(
+      key: const Key('carpisma-taktik'),
+      constraints: BoxConstraints(maxWidth: width),
+      padding: EdgeInsets.symmetric(horizontal: 8 * k, vertical: 3 * k),
+      decoration: BoxDecoration(
+        color: bosa ? const Color(0xFF8E1F3A) : V21Colors.success,
+        borderRadius: BorderRadius.circular(10 * k),
+        border: Border.all(color: V21Colors.ink, width: 2 * k),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14 * k, color: Colors.white),
+            SizedBox(width: 4 * k),
+            Text(
+              '$label ${tacticBonusText(bonus)}',
+              style: V21Type.label(12 * k, weight: FontWeight.w900, color: Colors.white),
+            ),
+          ],
+        ),
       ),
     );
   }

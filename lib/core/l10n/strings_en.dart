@@ -1477,4 +1477,17 @@ const Map<String, String> kEnStrings = {
   'Kendini bildiremezsin.': 'You can\'t report yourself.',
   'Bugün çok fazla bildirim gönderdin. Yarın tekrar dene.': 'You sent too many reports today. Try again tomorrow.',
   'Bir bildirim nedeni seç.': 'Choose a reason for the report.',
+  // Taktik kurallari (arena "?" penceresi, dugme bonuslari)
+  'KONTRA\'ya karşı {b}': 'vs COUNTER: {b}',
+  'PRES\'e karşı {b}': 'vs PRESS: {b}',
+  'DUVAR\'a karşı {b}': 'vs WALL: {b}',
+  'Taktik kuralları': 'Tactic rules',
+  'NASIL ÇALIŞIR?': 'HOW IT WORKS',
+  'ANLADIM': 'GOT IT',
+  'Taktik, kartının gücüne bonus ekler. Rakibin taktiği gizlidir; kartlar açılınca görürsün.': 'A tactic adds a bonus to your card\'s power. The rival\'s tactic is hidden; you see it when the cards are revealed.',
+  '{a}, {b} taktiğini kırar': '{a} beats {b}',
+  'Turu rakip açtıysa {a}, sen açtıysan {b}': 'Rival leads the round: {a}. You lead: {b}',
+  'Normalde {b}': 'Normally {b}',
+  'Enerji her tur +1 artar (en fazla {max}).': 'Energy goes up by 1 each round (max {max}).',
+  '{label}, {cost} enerji, {bonus} güç. {swing}': '{label}, {cost} energy, {bonus} power. {swing}',
 };

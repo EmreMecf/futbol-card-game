@@ -186,6 +186,25 @@ enum MatchTactic {
         MatchTactic.none => null,
       };
 
+  /// Bu taktigin rakibin [theirs] taktigine karsi bonusu.
+  /// YALNIZ GOSTERIM icindir: sunucudaki `tactic_bonus()` SQL fonksiyonunun
+  /// (021_tactics.sql) aynasidir; turun sonucunu HER ZAMAN sunucu hesaplar.
+  /// [iAmLead]: turu ben mi actim? (Duvar savunurken +6, acarken +2)
+  int bonusAgainst(MatchTactic theirs, {required bool iAmLead}) => switch (this) {
+        MatchTactic.highPress => theirs == MatchTactic.counterAttack ? 0 : 9,
+        MatchTactic.counterAttack => switch (theirs) {
+            MatchTactic.defensiveWall => 0,
+            MatchTactic.highPress => 13,
+            _ => 2,
+          },
+        MatchTactic.defensiveWall => theirs == MatchTactic.highPress ? 0 : (iAmLead ? 2 : 6),
+        MatchTactic.none => 0,
+      };
+
+  /// Bonusu en cok degistiren rakip taktigi: Pres ve Duvar icin kendisini
+  /// kiran taktik (bonus 0), Kontra icin yakaladigi Pres (+13).
+  MatchTactic get swingTactic => this == MatchTactic.counterAttack ? MatchTactic.highPress : (beatenBy ?? MatchTactic.none);
+
   bool get isNone => this == MatchTactic.none;
 
   /// Bu enerjiyle secilebilir mi?
