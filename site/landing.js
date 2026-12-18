@@ -39,6 +39,10 @@
       var oynat = function () { var p = video.play(); if (p && p.catch) p.catch(function () {}); };
       video.autoplay = true;
       video.addEventListener('canplay', function () { if (gorunur) oynat(); });
+      // Sayfa arka plan sekmesinde açıldıysa, sekme öne gelince yeniden dene
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && gorunur && video.paused) oynat();
+      });
       new IntersectionObserver(function (g) {
         gorunur = g[0].isIntersecting;
         if (gorunur) oynat(); else video.pause();

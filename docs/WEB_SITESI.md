@@ -2,7 +2,7 @@
 
 | Adres | Ne | Kim görür | Kaynak |
 |---|---|---|---|
-| `futbolcardarena.com`, `www.` | "Çok yakında" vitrini + yasal sayfalar | herkes | `site/` (derleme yok) |
+| `futbolcardarena.com`, `www.` | Tanıtım sayfası (fragman + animasyonlar) + yasal sayfalar | herkes | `site/` (derleme yok) |
 | `oyna.futbolcardarena.com` | Flutter web oyunu (üretim sunucusuna bağlı) | **yalnız izinli e-postalar** (Cloudflare Access) | `.github/workflows/web-oyna.yml` |
 | `api.futbolcardarena.com` | üretim sunucusu (Render) | herkes | `render.yaml` |
 
@@ -13,6 +13,10 @@ mağaza başvurusunda kullanılır; vitrin dönemi boyunca da açık kalmalıdı
 
 Cloudflare Worker `futbol-card-game` (Workers Builds, Git bağlantısı). Ayarlar
 depodaki `wrangler.jsonc` dosyasında: kaynak `site/`, olmayan adres → `404.html`.
+`/video/*` istekleri `cloudflare/site/worker.js` üzerinden geçer: statik dosya
+sunucusu byte aralığı (Range) isteğini desteklemediği için Worker istenen parçayı
+206 ile döndürür. iPhone/iPad Safari bunu olmadan videoyu oynatmaz. Diğer bütün
+adresler Worker'a uğramadan doğrudan statik dosyadır.
 İlk kurulum: Workers & Pages → Create → Connect to Git →
 `futbol-card-game`:
 
