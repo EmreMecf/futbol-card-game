@@ -13,6 +13,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../features/store/domain/reveal_style.dart';
 import '../../../features/store/presentation/viewmodel/pack_opening_view_model.dart';
 import '../../../features/store/domain/pack_texts.dart';
+import 'v21_pull_share.dart';
 import 'v21_walkout.dart';
 import '../../ui_v21.dart';
 import '../../../core/l10n/app_language.dart';
@@ -26,7 +27,8 @@ import '../../../core/l10n/app_language.dart';
 ///               ilerleme noktaları, DEVAM
 ///      Walkout hakkı olan en iyi kart V2.1 `V21WalkoutScreen` sinematiğiyle
 ///   3. ÖZET     PAKET AÇILDI, en iyi kart, nadirlik dağılımı, gelişim
-///               kopyaları, KOLEKSİYONA GİT / MAĞAZAYA DÖN
+///               kopyaları, KARTINI PAYLAŞ (Altın ve üstü), KOLEKSİYONA GİT /
+///               MAĞAZAYA DÖN
 ///
 /// Sonuç sunucudan gelmiştir; ekran yalnız gösterir. Sıra, walkout kararı
 /// ve "hepsini göster" mevcut `PackOpeningViewModel`'de.
@@ -498,6 +500,10 @@ class _Summary extends StatelessWidget {
                             style: V21Type.label(12 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
                           ),
                           SizedBox(height: 16 * k),
+                          if (PullShare.worthSharing(best)) ...[
+                            V21PullShareButton(card: best!, scale: k),
+                            SizedBox(height: 10 * k),
+                          ],
                           V21GameButton(
                             label: 'KOLEKSİYONA GİT'.tr,
                             size: V21ButtonSize.large,

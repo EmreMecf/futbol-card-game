@@ -11,6 +11,7 @@ import 'package:futbol_card/ui_v21/screens/rewards/v21_walkout.dart';
 import 'package:futbol_card/ui_v21/screens/rewards/v21_card_sheets.dart';
 import 'package:futbol_card/ui_v21/screens/rewards/v21_chest_opening.dart';
 import 'package:futbol_card/ui_v21/screens/rewards/v21_pack_opening.dart';
+import 'package:futbol_card/ui_v21/screens/rewards/v21_pull_share.dart';
 import 'package:futbol_card/ui_v21/ui_v21.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
@@ -126,6 +127,28 @@ void main() {
       }
       expect(find.byType(V21WalkoutScreen), findsNothing, reason: 'DEVAM sahneyi kapatır');
       await unmount(t);
+    });
+
+    testWidgets('Altın ve üstü en iyi kart için KARTINI PAYLAŞ; paylaşım resmi çizilir', (t) async {
+      await pump(t, V21PackOpening(result: _legendOpening, onClose: () {}));
+      await t.tap(find.text('HEPSİNİ GÖSTER'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.scrollUntilVisible(find.byKey(const Key('paket-paylas')), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('KARTINI PAYLAŞ'), findsOneWidget);
+      await unmount(t);
+
+      await pump(t, Center(child: V21PullShareCard(card: _card(8), inviteCode: 'K7M2QX9A')), reduce: true);
+      expect(find.text('futbolcardarena.com/d/K7M2QX9A'), findsOneWidget);
+      expect(find.text('Davet kodum: K7M2QX9A · ikimize de elmas'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await unmount(t);
+    });
+
+    test('yalnız Altın ve üstü paylaşılır; kod yoksa bağlantı ana sayfa', () {
+      expect(PullShare.worthSharing(_card(8)), _card(8).tier.rank >= CardTier.gold.rank);
+      expect(PullShare.worthSharing(null), isFalse);
+      expect(PullShare.link(null), 'https://futbolcardarena.com');
+      expect(PullShare.link('K7M2QX9A'), 'https://futbolcardarena.com/d/K7M2QX9A');
     });
 
     testWidgets('HEPSİNİ GÖSTER doğrudan özete geçer', (t) async {

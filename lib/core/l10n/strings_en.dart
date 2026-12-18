@@ -1514,4 +1514,11 @@ const Map<String, String> kEnStrings = {
   'KODU GİR': 'ENTER CODE',
   'ARKADAŞINI DAVET ET · ELMAS KAZAN': 'INVITE A FRIEND · EARN GEMS',
   "Futbol Card Arena'da benimle oyna! Davet kodum: {code}\nKodu oyunda gir, {n} maç oyna, ikimiz de {g} elmas kazanalım.\n{url}": 'Play Futbol Card Arena with me! My invite code: {code}\nEnter it in the game, play {n} matches and we both get {g} gems.\n{url}',
+  // Paketten çıkan kartı paylaş
+  "Paketten {tier} {name} çıktı! Futbol Card Arena'da sen de kartlarını topla: {url}": 'I pulled a {tier} {name} from a pack! Collect your own cards in Futbol Card Arena: {url}',
+  'PAKETTEN ÇIKTI!': 'PACK PULL!',
+  'Sen de oyna, kartlarını topla!': 'Play and collect your cards!',
+  'Davet kodum: {code} · ikimize de elmas': 'My invite code: {code} · gems for us both',
+  'HAZIRLANIYOR…': 'PREPARING…',
+  'KARTINI PAYLAŞ': 'SHARE YOUR CARD',
 };
