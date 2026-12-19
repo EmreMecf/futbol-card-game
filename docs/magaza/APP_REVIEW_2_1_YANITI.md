@@ -8,10 +8,11 @@ App Review Information → **Notes** alanına da yapıştır.
 
 | # | İş | Kim |
 |---|---|---|
-| 1 | Üretim sunucusunu son commit ile canlıya al (084–088: kurgu lig adları, bot antrenmanı, olasılık ekranı, bildir/engelle/ad filtresi). İncelemeci üretim sunucusunu kullanıyor. | Render (sen giriş yap, ben yayınlarım) |
+| 1 | Üretim sunucusu güncel: 088 (bildir/engelle) ve 091 (davet) uçları `api.futbolcardarena.com`'da yanıt veriyor (2026-12-19 kontrol edildi). | Yapıldı |
 | 2 | Üretimde **iki** demo hesap aç (e-posta ile). Kullanıcı adı/parolayı yalnız App Store Connect → Sign-In Information ve Notes alanına yaz; sohbete ya da depoya yazma. | Sen |
 | 3 | Uygulama içi satın alma ürünlerini (aşağıdaki liste) bu sürümle birlikte incelemeye ekle: sürüm sayfası → In-App Purchases. | Sen |
-| 4 | Bildirme, engelleme ve ad filtresi **eklendi** (088, aşağıya bak); canlıya alınınca kayıtta göster. | Yapıldı (canlıya alınmadı) |
+| 4 | Bildirme, engelleme ve ad filtresi (088) üretimde canlı; kayıtta göster. | Yapıldı |
+| 4b | **Yeni iOS derlemesi** (TestFlight) yükle ve incelemeye **onu** seç: kayıt, incelenen derlemeyle aynı olmalı ve bildir/engelle ekranları derlemede bulunmalı. | Sen |
 | 5 | Fiziksel iPhone'da ekran kaydı (aşağıdaki çekim listesi), en güncel iOS. | Sen |
 
 ### Kullanıcı içeriği (Guideline 1.2) — 088 ile eklendi
@@ -101,8 +102,10 @@ Kayda uygulamayı **kapalıyken** başlat; tek parça, sesli anlatım gerekmez.
 >   Blocked players lists them and allows unblocking. Offensive usernames are
 >   rejected at sign-up, and reports are reviewed by our team within 24 hours
 >   (renaming or suspending the account when needed).
+> - Invite a friend: Friends > Invite a friend shows a personal invite code;
+>   both players receive gems after the invited player finishes 3 matches.
 > - Account deletion: Settings > Delete account (also available on the web at
->   https://futbolcardarena.com/hesap-silme.html).
+>   https://futbolcardarena.com/hesap-silme).
 >
 > **4. External services**
 > - Render (application server and PostgreSQL database hosting)
@@ -110,7 +113,7 @@ Kayda uygulamayı **kapalıyken** başlat; tek parça, sesli anlatım gerekmez.
 > - Apple In-App Purchase (StoreKit) for purchases on iOS
 > - Google AdMob with Google User Messaging Platform (optional rewarded ads and
 >   consent)
-> - Cloudflare (DNS)
+> - Cloudflare (DNS and the website futbolcardarena.com)
 > No AI services or third-party data providers are used.
 >
 > **5. Regional differences**
@@ -125,7 +128,8 @@ Kayda uygulamayı **kapalıyken** başlat; tek parça, sesli anlatım gerekmez.
 >
 > **7. In-App Purchases**
 > - Gem packs (consumable): 100, 300 and 700 gems.
-> - Starter Pack (non-consumable, one time): [içerik: çerçeve + 50 elmas].
+> - Starter Pack (non-consumable, one time): 50 gems and an exclusive
+>   "Rookie" profile frame (cosmetic only).
 > - Premium Season Pass (one per season): unlocks the premium reward track of
 >   the current season.
 > Gems can be spent to open chests instantly, to buy gold and to buy
@@ -138,11 +142,10 @@ Kayda uygulamayı **kapalıyken** başlat; tek parça, sesli anlatım gerekmez.
 - **Ürün listesi** koddaki kimliklerden: `gems_starter_100`, `gems_popular_300`,
   `gems_large_700`, `starter_pack_1`, `season_pass_premium`. App Store
   Connect'te hangileri "Ready to Submit" ise yalnız onları yaz.
-- **"Restored after reinstalling"** cümlesini, iOS'ta "Satın alımları geri
-  yükle" düğmesi gerçekten varsa bırak; yoksa çıkar.
+- **"Restored after reinstalling":** iOS'ta "SATIN ALIMLARI GERİ YÜKLE" düğmesi var
+  (`v21_purchase_widgets.dart`); cümle kalır.
 - **13+ yaş** önerisi taslaktır; App Store yaş derecelendirme cevaplarınla
   aynı olmalı.
-- **Hesap silme adresi** (`hesap-silme.html`) sitede yayında değilse o
-  parantezi çıkar.
-- **Report / Block** satırları ve 10. çekim, 088 **canlıya alınmadan**
-  gönderilmemeli (üretimde yoksa incelemeci bulamaz).
+- **Hesap silme adresi** `https://futbolcardarena.com/hesap-silme` yayında (200).
+- **Report / Block:** 088 üretimde canlı; incelemeye gönderilen derleme 088'den
+  sonra derlenmiş olmalı (yeni derleme bunu sağlar).
