@@ -16,6 +16,7 @@ import '../../../core/network/websocket_service.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/match/domain/hand_order.dart';
 import '../../../features/match/presentation/viewmodel/match_view_model.dart';
+import '../monetization/v21_ad_widgets.dart';
 import '../rewards/v21_match_result.dart';
 import '../../../features/emotes/emote_api.dart';
 import '../../../features/emotes/match_emote_controller.dart';
@@ -276,7 +277,11 @@ class _BodyState extends State<_Body> {
             : vm.result == null ? 'YENİ MAÇ'.tr : newMatchLabel(vm.result!),
         result: vm.result,
         rewardDelta: vm.rewardDelta,
-        onClose: () => context.go(AppRoutes.home),
+        onClose: () async {
+          // 093: süresi geldiyse zorunlu reklam (maç bitti, doğal ara)
+          if (vm.matchState?.isTutorial != true) await showForcedAdIfDue();
+          if (context.mounted) context.go(AppRoutes.home);
+        },
         onNewMatch: () async {
           final state = vm.matchState;
           if (state?.isTutorial == true) {
@@ -288,6 +293,8 @@ class _BodyState extends State<_Body> {
               context.go('${AppRoutes.matchmaking}?academy=1');
             }
           } else {
+            await showForcedAdIfDue();
+            if (!context.mounted) return;
             context.go(state?.mode == 'friendly' ? AppRoutes.friends : AppRoutes.matchmaking);
           }
         },

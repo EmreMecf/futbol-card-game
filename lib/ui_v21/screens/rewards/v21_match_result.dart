@@ -79,6 +79,8 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
   void _haptic(MatchResultSummary s) {
     if (_hapticDone) return;
     _hapticDone = true;
+    // 093: çıkışta gösterilecek zorunlu reklam arka planda hazırlansın
+    if (s.mode != 'tutorial') prepareForcedAd();
     GameFeedback.haptic(s.didIWin ? HapticStrength.heavy : (s.isDraw ? HapticStrength.light : HapticStrength.medium));
     // Jingle maç müziğini durdurur; ödül sesleri jingle başladıktan sonra
     GameAudio.jingle(s.didIWin ? Jingle.victory : (s.isDraw ? Jingle.draw : Jingle.defeat));
@@ -312,7 +314,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
         if (s.didILose) V21MatchEnergyLossLine(scale: k),
         V21MatchChestPanel(matchId: s.matchId, scale: k),
         V21MatchSeasonXpLine(matchId: s.matchId, scale: k),
-        // 065: isteğe bağlı maç sonu reklam teklifi (kapalıyken görünmez)
+        // 093: isteğe bağlı reklamla altın ya da elmas (kapalıyken görünmez)
         V21PostMatchAdOffer(matchId: s.matchId, scale: k),
       ],
       if (s.leagueChange != null && ranked) ...[

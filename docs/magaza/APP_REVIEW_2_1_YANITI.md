@@ -111,7 +111,7 @@ Kayda uygulamayı **kapalıyken** başlat; tek parça, sesli anlatım gerekmez.
 > - Render (application server and PostgreSQL database hosting)
 > - Sign in with Apple and Google Sign-In (optional sign-in methods)
 > - Apple In-App Purchase (StoreKit) for purchases on iOS
-> - Google AdMob with Google User Messaging Platform (optional rewarded ads and
+> - Google AdMob with Google User Messaging Platform (optional rewarded ads, short interstitial ads between matches, and
 >   consent)
 > - Cloudflare (DNS and the website futbolcardarena.com)
 > No AI services or third-party data providers are used.

@@ -6,6 +6,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/energy/match_energy.dart';
 import '../../ui_v21.dart';
+import '../monetization/v21_ad_widgets.dart';
 
 MatchEnergyController? matchEnergyController() =>
     getIt.isRegistered<MatchEnergyController>() ? getIt<MatchEnergyController>() : null;
@@ -134,6 +135,8 @@ class _EnergyDetailsState extends State<_EnergyDetails> {
           ),
           const SizedBox(height: 14),
           _DrinkActions(c: c, e: e, scale: 1),
+          // 093: enerji bitince reklamla +1 (sunucu kapattıysa görünmez)
+          if (e.isEmpty) V21EnergyAdOffer(onRewarded: c.refresh),
         ],
       );
     },

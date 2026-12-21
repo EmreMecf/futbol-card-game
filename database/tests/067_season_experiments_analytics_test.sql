@@ -127,7 +127,8 @@ BEGIN
   r := ad_ssv_grant('067-4', v_sid::text, a::text, 1, 'u', 1);
   IF r ->> 'reason' <> 'daily_limit' THEN RAISE EXCEPTION '067: gec gelen 4. odul reddedilmeli: %', r; END IF;
   perform admin_set_experiment_status(b, 'reklam_limiti', 'stopped', 'bitti');
-  IF _ad_global_limit(a) <> 3 THEN RAISE EXCEPTION '067: deney yokken sabit tavan 3 (ayar 10)'; END IF;
+  -- 093: sabit tavan 3 yerine 10
+  IF _ad_global_limit(a) <> 10 THEN RAISE EXCEPTION '067: deney yokken ayar gecerli (10)'; END IF;
 
   -- ---------- ANALITIK ----------
   r := admin_analytics(b, 30);

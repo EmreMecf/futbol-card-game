@@ -8,6 +8,8 @@ import '../../features/monetization/active_match_guard.dart';
 import '../../features/monetization/cosmetics/cosmetic_shop.dart';
 import '../../features/monetization/purchase/purchase_controller.dart';
 import '../../features/monetization/purchase/store_client.dart';
+import '../../features/monetization/forced_ad_provider.dart';
+import '../../features/monetization/forced_ads.dart';
 import '../../features/monetization/monetization_api.dart';
 import '../../features/monetization/rewarded_ad_controller.dart';
 import '../../features/monetization/rewarded_ad_provider.dart';
@@ -293,11 +295,14 @@ Future<void> configureDependencies() async {
     ..registerFactory<PurchaseController>(
       () => PurchaseController(getIt<PurchaseApi>(), StoreClient.create(), session: getIt<SessionManager>()),
     )
+    // 093: 5 dakikada bir zorunlu reklam (tek örnek: süre ortak)
+    ..registerLazySingleton<ForcedAds>(() => ForcedAds(getIt<MonetizationApi>(), ForcedAdProvider.create()))
     ..registerFactory<RewardedAdController>(
       () => RewardedAdController(
         getIt<MonetizationApi>(),
         RewardedAdProvider.create(),
         session: getIt<SessionManager>(),
+        onAdShown: () => getIt<ForcedAds>().noteAdShown(),
         // İstemci tarafı PvP koruması: maç ekranı açıkken reklam yok
         matchActive: () => ActiveMatchGuard.active,
       ),

@@ -54,6 +54,8 @@ env:
   # resmi test kimlikleri. Reklamin acik olup olmadigina sunucu karar verir.
   ADMOB_APP_ID_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544~3347511713' || 'ca-app-pub-7303040925743177~7656661878' }}
   ADMOB_REWARDED_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544/5224354917' || 'ca-app-pub-7303040925743177/2703572304' }}
+  # 093: zorunlu (gecis) reklam birimi. Bos = uretimde gecis reklami yok
+  ADMOB_INTERSTITIAL_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544/1033173712' || '' }}
 
 jobs:
   aab:
@@ -167,7 +169,8 @@ jobs:
           SURUM="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
           echo "SURUM=$SURUM" >> "$GITHUB_ENV"
           TANIM=(--dart-define=API_BASE_URL="$API_URL" --dart-define=APP_VERSION="$SURUM"
-                 --dart-define=ADMOB_REWARDED_ANDROID="$ADMOB_REWARDED_ANDROID"
+                 --dart-define=ADMOB_REWARDED_ANDROID="$ADMOB_REWARDED_ANDROID" \
+                 --dart-define=ADMOB_INTERSTITIAL_ANDROID="$ADMOB_INTERSTITIAL_ANDROID"
                  --dart-define=STAGING_MONETIZATION_TEST=${{ inputs.test_monetization }})
           [ -n "$GOOGLE_WEB_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID")
           [ -n "$GOOGLE_IOS_CLIENT_ID" ] && TANIM+=(--dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID")

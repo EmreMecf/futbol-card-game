@@ -19,6 +19,11 @@ aşağıdaki adımlar bir insan tarafından yapılmalı (hesap gerektirir).
 |---|---|---|
 | Uygulama kimliği | `-PadmobAppId=ca-app-pub-xxx~yyy` ya da ortam `ADMOB_APP_ID_ANDROID` | `ADMOB_APP_ID_IOS` derleme ayarı (xcconfig/CI) |
 | Ödüllü birim | `--dart-define=ADMOB_REWARDED_ANDROID=ca-app-pub-xxx/yyy` | `--dart-define=ADMOB_REWARDED_IOS=...` |
+| Geçiş birimi (093) | `--dart-define=ADMOB_INTERSTITIAL_ANDROID=...` | `--dart-define=ADMOB_INTERSTITIAL_IOS=...` |
+
+Geçiş birimi yayın derlemesinde BOŞ verilirse zorunlu reklam gösterilmez.
+Reklam yerleri ve sayılar: `database/migrations/093_ad_placements.sql`; aralık panelden
+`interstitial_interval_seconds` ile değişir (120-3600 sn).
 
 Verilmezse Google'ın resmi test kimlikleri kullanılır (gerçek gelir yok, hesap riski yok).
 

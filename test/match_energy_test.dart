@@ -3,6 +3,10 @@ import 'package:futbol_card/core/di/injection.dart';
 import 'package:futbol_card/core/error/app_exception.dart';
 import 'package:futbol_card/core/network/api_client.dart';
 import 'package:futbol_card/features/energy/match_energy.dart';
+import 'package:futbol_card/features/monetization/monetization_api.dart';
+import 'package:futbol_card/features/monetization/monetization_models.dart';
+import 'package:futbol_card/features/monetization/rewarded_ad_controller.dart';
+import 'package:futbol_card/features/monetization/rewarded_ad_provider.dart';
 import 'package:futbol_card/ui_v21/screens/match/v21_match_energy.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,6 +61,26 @@ class _Api implements MatchEnergyApi {
     cevap = durum(energy: (cevap['energy'] as int) + 3, drinks: (cevap['drinks'] as int) - 1, today: 1);
     return {'match_energy': cevap['energy']};
   }
+}
+
+class _NoApi implements ApiClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _AdApi extends MonetizationApi {
+  _AdApi() : super(_NoApi());
+  @override
+  Future<AdStatus> status() async => AdStatus.fromJson({
+    'placements': {
+      'energy_refill': {
+        'placement': 'energy_refill',
+        'eligible': true,
+        'reward': {'type': 'match_energy', 'amount': 1},
+        'remaining_today': 3,
+      },
+    },
+  });
 }
 
 void main() {
@@ -119,6 +143,26 @@ void main() {
     expect(await c.buyDrink(), isFalse);
     expect(c.error, 'Yeterli elmas yok.');
     expect(c.value!.drinks, 1);
+  });
+
+  testWidgets('enerji bitince reklam teklifi görünür; enerji varken görünmez', (t) async {
+    getIt.registerFactory<RewardedAdController>(() => RewardedAdController(_AdApi(), const NoAdProvider()));
+    addTearDown(() => getIt.unregister<RewardedAdController>());
+    await kur(durum(energy: 0));
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: V21MatchEnergyPill())));
+    await t.tap(find.byKey(const Key('mac-enerjisi')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('reklam-energy_refill')), findsOneWidget);
+    expect(find.text('+1 ENERJİ'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    api.cevap = durum(energy: 1);
+    await c.refresh();
+    await t.pump();
+    expect(find.byKey(const Key('reklam-energy_refill')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    c.dispose();
+    await getIt.unregister<MatchEnergyController>();
   });
 
   for (final w in [320.0, 390.0]) {

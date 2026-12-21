@@ -3,12 +3,44 @@ import 'dart:io';
 
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'forced_ad_provider.dart';
 import 'rewarded_ad_provider.dart';
 import 'monetization_models.dart';
 
 /// Mobil: AdMob ödüllü reklam (`google_mobile_ads`).
 RewardedAdProvider createRewardedAdProvider() =>
     (Platform.isAndroid || Platform.isIOS) ? AdMobRewardedProvider() : const NoAdProvider();
+
+/// 093: geçiş reklamı
+ForcedAdProvider createForcedAdProvider() =>
+    (Platform.isAndroid || Platform.isIOS) ? AdMobForcedProvider() : const NoForcedAdProvider();
+
+bool _sdkHazir = false;
+
+/// Kritik akıştan ayrı, yalnız ilk reklam gerektiğinde başlatılır
+Future<void> _sdkBaslat() async {
+  if (_sdkHazir) return;
+  await MobileAds.instance.initialize();
+  _sdkHazir = true;
+}
+
+/// UMP: rıza alınamadıysa reklam İSTENMEZ (AEA/UK'de form gösterir)
+Future<bool> _rizaAl() async {
+  final bitti = Completer<void>();
+  ConsentInformation.instance.requestConsentInfoUpdate(
+    ConsentRequestParameters(),
+    () async {
+      await ConsentForm.loadAndShowConsentFormIfRequired((_) {
+        if (!bitti.isCompleted) bitti.complete();
+      });
+    },
+    (_) {
+      if (!bitti.isCompleted) bitti.complete();
+    },
+  );
+  await bitti.future.timeout(const Duration(seconds: 20), onTimeout: () {});
+  return ConsentInformation.instance.canRequestAds();
+}
 
 /// Reklam birimi kimlikleri. Varsayılan GOOGLE'IN RESMİ TEST kimlikleridir.
 /// Gerçek kimlik yalnız yayın derlemesinde verilir:
@@ -27,6 +59,19 @@ abstract final class AdUnitIds {
   static String get rewarded => kStagingMonetizationTest
       ? (Platform.isIOS ? 'ca-app-pub-3940256099942544/1712485313' : 'ca-app-pub-3940256099942544/5224354917')
       : (Platform.isIOS ? _ios : _android);
+
+  static const _testGecisAndroid = 'ca-app-pub-3940256099942544/1033173712';
+  static const _testGecisIos = 'ca-app-pub-3940256099942544/4411468910';
+  static const String _gecisAndroid = String.fromEnvironment(
+    'ADMOB_INTERSTITIAL_ANDROID',
+    defaultValue: _testGecisAndroid,
+  );
+  static const String _gecisIos = String.fromEnvironment('ADMOB_INTERSTITIAL_IOS', defaultValue: _testGecisIos);
+
+  /// Yayın derlemesi BOŞ verirse (birim henüz açılmadı) geçiş reklamı yoktur
+  static String get interstitial => kStagingMonetizationTest
+      ? (Platform.isIOS ? _testGecisIos : _testGecisAndroid)
+      : (Platform.isIOS ? _gecisIos : _gecisAndroid);
 }
 
 class AdMobRewardedProvider implements RewardedAdProvider {
@@ -34,41 +79,17 @@ class AdMobRewardedProvider implements RewardedAdProvider {
 
   @override
   int? lastLoadErrorCode;
-  bool _baslatildi = false;
 
   /// Her yükleme/bırakma yeni bir kuşak: geç gelen (zaman aşımına uğramış ya
   /// da bırakılmış) reklam gösterilmeden yok edilir, sızıntı olmaz
   int _kusak = 0;
 
-  Future<void> _baslat() async {
-    if (_baslatildi) return;
-    // Kritik akıştan ayrı, yalnız oyuncu reklam istediğinde başlatılır
-    await MobileAds.instance.initialize();
-    _baslatildi = true;
-  }
-
   @override
-  Future<bool> ensureConsent() async {
-    final bitti = Completer<void>();
-    ConsentInformation.instance.requestConsentInfoUpdate(
-      ConsentRequestParameters(),
-      () async {
-        await ConsentForm.loadAndShowConsentFormIfRequired((_) {
-          if (!bitti.isCompleted) bitti.complete();
-        });
-      },
-      (_) {
-        if (!bitti.isCompleted) bitti.complete();
-      },
-    );
-    await bitti.future.timeout(const Duration(seconds: 20), onTimeout: () {});
-    // UMP: rıza alınamadıysa reklam İSTENMEZ
-    return ConsentInformation.instance.canRequestAds();
-  }
+  Future<bool> ensureConsent() => _rizaAl();
 
   @override
   Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async {
-    await _baslat();
+    await _sdkBaslat();
     discard();
     final kusak = _kusak;
     lastLoadErrorCode = null;
@@ -154,4 +175,65 @@ class AdMobRewardedProvider implements RewardedAdProvider {
 
   @override
   void dispose() => discard();
+}
+
+class AdMobForcedProvider implements ForcedAdProvider {
+  InterstitialAd? _reklam;
+
+  @override
+  bool get supported => AdUnitIds.interstitial.isNotEmpty;
+
+  @override
+  Future<bool> load({required bool personalized}) async {
+    if (!await _rizaAl()) return false;
+    await _sdkBaslat();
+    unawaited(_reklam?.dispose());
+    _reklam = null;
+    final sonuc = Completer<bool>();
+    await InterstitialAd.load(
+      adUnitId: AdUnitIds.interstitial,
+      request: AdRequest(nonPersonalizedAds: !personalized),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          if (sonuc.isCompleted) {
+            ad.dispose();
+            return;
+          }
+          _reklam = ad;
+          sonuc.complete(true);
+        },
+        onAdFailedToLoad: (_) {
+          if (!sonuc.isCompleted) sonuc.complete(false);
+        },
+      ),
+    );
+    return sonuc.future.timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        if (!sonuc.isCompleted) sonuc.complete(false);
+        return false;
+      },
+    );
+  }
+
+  @override
+  Future<bool> show() async {
+    final ad = _reklam;
+    if (ad == null) return false;
+    _reklam = null;
+    final sonuc = Completer<bool>();
+    ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
+      onAdDismissedFullScreenContent: (a) {
+        a.dispose();
+        if (!sonuc.isCompleted) sonuc.complete(true);
+      },
+      onAdFailedToShowFullScreenContent: (a, _) {
+        a.dispose();
+        if (!sonuc.isCompleted) sonuc.complete(false);
+      },
+    );
+    await ad.show();
+    // Kapanma bildirimi hiç gelmezse oyuncu ekranda kilitli kalmasın
+    return sonuc.future.timeout(const Duration(minutes: 3), onTimeout: () => true);
+  }
 }

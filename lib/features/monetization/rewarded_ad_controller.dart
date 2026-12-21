@@ -27,6 +27,9 @@ class RewardedAdController extends ChangeNotifier {
   final MonetizationApi _api;
   final RewardedAdProvider _provider;
   final SessionManager? _session;
+
+  /// Reklam gösterildi (zorunlu reklamın süresi baştan başlar)
+  final void Function()? onAdShown;
   final Duration pollEvery;
   final Duration pollFor;
 
@@ -44,6 +47,7 @@ class RewardedAdController extends ChangeNotifier {
     this._api,
     this._provider, {
     SessionManager? session,
+    this.onAdShown,
     this.pollEvery = const Duration(seconds: 2),
     this.pollFor = const Duration(seconds: 40),
     this.loadTimeout = const Duration(seconds: 35),
@@ -166,7 +170,7 @@ class RewardedAdController extends ChangeNotifier {
       return _durum;
     }
     if (!yuklendi) {
-      // Hata kodu bırakılmadan önce okunur (teşhis: 3 = dolum yok, 1 = kimlik)
+      // Hata kodu bırakılmadan önce okunur (teşhis; anlamı platforma göre: RewardedAdProvider)
       final kod = _provider.lastLoadErrorCode;
       _provider.discard();
       await Result.guard(() => _api.event(s.sessionId, 'failed'));
@@ -202,6 +206,7 @@ class RewardedAdController extends ChangeNotifier {
         .timeout(showTimeout, onTimeout: () => AdShowResult.failed)
         .catchError((Object _) => AdShowResult.failed);
 
+    if (sonuc != AdShowResult.failed) onAdShown?.call();
     switch (sonuc) {
       case AdShowResult.closedWithoutReward:
         await Result.guard(() => _api.event(s.sessionId, 'closed'));
@@ -229,8 +234,8 @@ class RewardedAdController extends ChangeNotifier {
     } else if (son.status == 'granted' || son.status == 'credit') {
       _sonOdul = s.reward;
       final u = _session?.user;
-      if (u != null && son.coinsAfter != null && son.coinsAfter != u.coins) {
-        await _session!.updateUser(u.copyWith(coins: son.coinsAfter!));
+      if (u != null && ((son.coinsAfter ?? u.coins) != u.coins || (son.gemsAfter ?? u.gems) != u.gems)) {
+        await _session!.updateUser(u.copyWith(coins: son.coinsAfter ?? u.coins, gems: son.gemsAfter ?? u.gems));
       }
       _stilPuani = son.stylePointsAfter ?? _stilPuani;
       _git(

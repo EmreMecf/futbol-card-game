@@ -23,10 +23,10 @@ class _Api extends MonetizationApi {
   bool fail = false;
   final saved = <(String, bool, String)>[];
   Map<String, dynamic> postMatch = {
-    'placement': 'post_match',
+    'placement': 'post_match_coins',
     'eligible': false,
     'reason': 'match_not_eligible',
-    'reward': {'type': 'style_points', 'amount': 5},
+    'reward': {'type': 'coins', 'amount': 50},
     'remaining_today': 1,
   };
 
@@ -49,7 +49,10 @@ class _Api extends MonetizationApi {
 
   @override
   Future<AdStatus> status() async => AdStatus.fromJson({
-    'placements': {'post_match': postMatch},
+    'placements': {
+      'post_match_coins': postMatch,
+      'post_match_gems': {...postMatch, 'placement': 'post_match_gems', 'reward': {'type': 'gems', 'amount': 2}},
+    },
   });
 }
 
@@ -114,7 +117,11 @@ void main() {
   testWidgets('maç sonu: hak varsa isteğe bağlı düğme; reklam kendiliğinden açılmaz', (tester) async {
     await tester.pumpWidget(_app(const V21PostMatchAdOffer(matchId: 'm1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('mac-sonu-reklam')), findsOneWidget);
+    expect(find.byKey(const Key('reklam-post_match_coins')), findsOneWidget);
+    expect(find.text('+50 ALTIN'), findsOneWidget);
+    expect(find.byKey(const Key('reklam-post_match_gems')), findsOneWidget);
+    expect(find.text('+2 ELMAS'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('reklam-durum')), findsNothing);
   });
 
@@ -126,7 +133,8 @@ void main() {
       api.postMatch = durum;
       await tester.pumpWidget(_app(V21PostMatchAdOffer(key: UniqueKey(), matchId: 'm1')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('mac-sonu-reklam')), findsNothing);
+      expect(find.byKey(const Key('reklam-post_match_coins')), findsNothing);
+      expect(find.byKey(const Key('reklam-post_match_gems')), findsNothing);
     }
   });
 }

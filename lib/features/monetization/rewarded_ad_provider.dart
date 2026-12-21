@@ -11,8 +11,10 @@ abstract class RewardedAdProvider {
   /// [personalized] false ise kişiselleştirilmemiş reklam istenir.
   Future<bool> load({required String ssvUserId, required String customData, bool personalized = false});
 
-  /// Son başarısız yüklemenin ağ hata kodu (AdMob: 0 iç hata, 1 geçersiz
-  /// istek/kimlik, 2 ağ, 3 dolum yok). Bilinmiyorsa null.
+  /// Son başarısız yüklemenin ağ hata kodu. Bilinmiyorsa null. Anlamı
+  /// platforma göre DEĞİŞİR:
+  ///   Android: 0 iç hata, 1 geçersiz istek/kimlik, 2 ağ, 3 dolum yok
+  ///   iOS:     0 geçersiz istek/kimlik, 1 dolum yok, 2 ağ, 3 sunucu hatası
   int? get lastLoadErrorCode;
 
   /// Yüklenmiş (ya da yüklenmekte olan) reklamı göstermeden bırak

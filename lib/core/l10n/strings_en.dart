@@ -1290,7 +1290,6 @@ const Map<String, String> kEnStrings = {
   'Maç başladı; reklam açılmadı, hakkın düşmedi.': 'A match started; the ad was not shown and your daily right was not used.',
   'Uygulama arka plandaydı; reklam açılmadı, hakkın düşmedi.':
       'The app was in the background; the ad was not shown and your daily right was not used.',
-  'REKLAM İZLE · +{n} STİL PUANI': 'WATCH AD · +{n} STYLE POINTS',
   'Yeterli stil puanın yok.': 'You do not have enough style points.',
   '{n} STİL': '{n} STYLE',
   '{n} stil puanı harcanacak.': '{n} style points will be spent.',
@@ -1431,8 +1430,8 @@ const Map<String, String> kEnStrings = {
   "ÖRNEK EMOJİYİ GÖNDER": "SEND SAMPLE EMOTE",
   "REKLAMSIZ DEVAM ET": "CONTINUE WITHOUT ADS",
   "EMOJİ VE REKLAM EĞİTİMİ": "EMOTES AND ADS TRAINING",
-  "Maç içi emoji iletişim içindir ve kart gücünü değiştirmez. Ödüllü reklam sunulursa tamamen isteğe bağlıdır; bu eğitimde reklam açılmaz.": "Match emotes are for communication and do not change card power. Rewarded ads, when offered, are optional; none are opened in training.",
-  "Arena rehberi tamamlandı. Reklam izlemek veya satın almak zorunlu değildir.": "The arena guide is complete. Watching ads or buying items is not required.",
+  "Maç içi emoji iletişim içindir ve kart gücünü değiştirmez. Ödüllü reklam isteğe bağlıdır; maç aralarında kısa bir reklam çıkabilir. Bu eğitimde reklam açılmaz.": "Match emotes are for communication and do not change card power. Rewarded ads are optional; a short ad may appear between matches. No ads are opened in training.",
+  "Arena rehberi tamamlandı. Ödüllü reklam izlemek veya satın almak zorunlu değildir.": "The arena guide is complete. Watching rewarded ads or buying items is not required.",
   "Kadroda 1 kaleci, 4 defans, 4 orta saha ve 2 forvet bulunur. Aynı futbolcuyu iki kez kullanamazsın.": "A squad has 1 goalkeeper, 4 defenders, 4 midfielders and 2 forwards. You cannot use the same footballer twice.",
   "{base} + {bonus} = {total}": "{base} + {bonus} = {total}",
   "Kart seçme, güç, enerji, taktik ve arena rehberini tamamladın. Şimdi hazır kadronla gerçek bot öğreticisine geçebilirsin; sunucuda açıksa üç kısa maç seni bekliyor.": "You completed card selection, power, energy, tactics and the arena guide. Continue with your starter squad into the actual bot tutorial; three short matches await if enabled on the server.",
@@ -1520,6 +1519,11 @@ const Map<String, String> kEnStrings = {
   'Davet kodum: {code} · ikimize de elmas': 'My invite code: {code} · gems for us both',
   'HAZIRLANIYOR…': 'PREPARING…',
   'KARTINI PAYLAŞ': 'SHARE YOUR CARD',
+  // 093: reklam yerleri
+  '{n} enerji': '{n} energy',
+  'Enerjin varken gerek yok.': 'You still have energy.',
+  'REKLAM İZLE, ÖDÜLÜNÜ SEÇ': 'WATCH AN AD, PICK YOUR REWARD',
+  'REKLAM İZLE, ENERJİ KAZAN': 'WATCH AN AD, GET ENERGY',
   // 092: maç enerjisi
   'maç enerjisi': 'match energy',
   'MAÇ ENERJİSİ': 'MATCH ENERGY',

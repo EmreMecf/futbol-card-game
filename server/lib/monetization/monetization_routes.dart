@@ -12,7 +12,11 @@ import '../utils/rule_errors.dart';
 import 'ad_ssv_verifier.dart';
 
 final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-const _yerlesimler = {'daily_reward', 'chest_speedup', 'post_match'};
+const _yerlesimler = {
+  'daily_reward', 'chest_speedup', 'post_match',
+  // 093
+  'post_match_coins', 'post_match_gems', 'energy_refill',
+};
 
 /// İstemci platformu ve sürümü (kapı kontrolü için). Sunucu bunlara
 /// güvenlik için değil, uyumluluk için bakar: eski sürüme reklam açılmaz.

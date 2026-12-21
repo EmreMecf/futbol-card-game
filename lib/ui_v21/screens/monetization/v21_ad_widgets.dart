@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
+import '../../../features/monetization/forced_ads.dart';
 import '../../../features/monetization/monetization_models.dart';
 import '../../../features/monetization/rewarded_ad_controller.dart';
 import '../../ui_v21.dart';
@@ -149,19 +152,59 @@ class _V21AdRewardPillState extends State<V21AdRewardPill> {
   }
 }
 
-/// MAÇ SONU TEKLİFİ (isteğe bağlı): biten maç için bir kez, küçük stil
-/// puanı. Sunucu açmadıysa, hak yoksa ya da alındıysa hiçbir şey çizilmez;
-/// "Yeni maç" düğmesini örtmez, geciktirmez, kendiliğinden açılmaz.
-class V21PostMatchAdOffer extends StatefulWidget {
+/// 093: zorunlu reklam. Doğal aradan önce [prepareForcedAd], ekrandan
+/// çıkarken [showForcedAdIfDue]. Kayıt yoksa (testler, web) hiçbir şey yapmaz.
+void prepareForcedAd() {
+  if (getIt.isRegistered<ForcedAds>()) unawaited(getIt<ForcedAds>().prepare());
+}
+
+Future<void> showForcedAdIfDue() async {
+  if (getIt.isRegistered<ForcedAds>()) await getIt<ForcedAds>().showIfDue();
+}
+
+/// MAÇ SONU TEKLİFİ (isteğe bağlı): biten dereceli maç için BİR kez,
+/// oyuncu altın ya da elmas seçer. Sunucu açmadıysa, hak yoksa ya da
+/// alındıysa hiçbir şey çizilmez; "Yeni maç" düğmesini örtmez.
+class V21PostMatchAdOffer extends StatelessWidget {
   final String matchId;
   final double scale;
   const V21PostMatchAdOffer({super.key, required this.matchId, this.scale = 1});
 
   @override
-  State<V21PostMatchAdOffer> createState() => _V21PostMatchAdOfferState();
+  Widget build(BuildContext context) => _AdOffer(
+    placements: const [AdPlacement.postMatchCoins, AdPlacement.postMatchGems],
+    targetId: matchId,
+    title: 'REKLAM İZLE, ÖDÜLÜNÜ SEÇ'.tr,
+    scale: scale,
+  );
 }
 
-class _V21PostMatchAdOfferState extends State<V21PostMatchAdOffer> {
+/// ENERJİ TEKLİFİ: enerji 0 iken reklamla +1 enerji
+class V21EnergyAdOffer extends StatelessWidget {
+  final VoidCallback onRewarded;
+  const V21EnergyAdOffer({super.key, required this.onRewarded});
+
+  @override
+  Widget build(BuildContext context) => _AdOffer(
+    placements: const [AdPlacement.energyRefill],
+    title: 'REKLAM İZLE, ENERJİ KAZAN'.tr,
+    onRewarded: onRewarded,
+  );
+}
+
+class _AdOffer extends StatefulWidget {
+  final List<AdPlacement> placements;
+  final String? targetId;
+  final String title;
+  final double scale;
+  final VoidCallback? onRewarded;
+  const _AdOffer({required this.placements, required this.title, this.targetId, this.scale = 1, this.onRewarded});
+
+  @override
+  State<_AdOffer> createState() => _AdOfferState();
+}
+
+class _AdOfferState extends State<_AdOffer> {
   RewardedAdController? _ads;
   bool _alindi = false;
 
@@ -178,6 +221,23 @@ class _V21PostMatchAdOfferState extends State<V21PostMatchAdOffer> {
     super.dispose();
   }
 
+  /// Hedefsiz durum sorgusunda "match_not_eligible" beklenir; hedef oturum
+  /// açılırken denetlenir
+  bool _uygun(AdEligibility? e) =>
+      e != null &&
+      !e.featureOff &&
+      e.remainingToday > 0 &&
+      (e.eligible || (widget.targetId != null && e.reason == 'match_not_eligible'));
+
+  Future<void> _izle(RewardedAdController ads, AdPlacement p) async {
+    final son = await runRewardedAd(context, ads, p, targetId: widget.targetId);
+    if (son != AdLifecycleState.rewardGranted && son != AdLifecycleState.awaitingVerification) return;
+    widget.onRewarded?.call();
+    if (!mounted) return;
+    // Maç başına tek ödül; hedefsiz teklifte sunucu yeniden karar verir
+    if (widget.targetId != null) setState(() => _alindi = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ads = _ads;
@@ -185,28 +245,51 @@ class _V21PostMatchAdOfferState extends State<V21PostMatchAdOffer> {
     return ListenableBuilder(
       listenable: ads,
       builder: (context, _) {
-        final e = ads.status?.of(AdPlacement.postMatch);
-        // Hedefsiz durum sorgusunda "match_not_eligible" beklenir; hedef
-        // oturum açılırken denetlenir
-        final uygun =
-            e != null && !e.featureOff && e.remainingToday > 0 && (e.eligible || e.reason == 'match_not_eligible');
-        if (!uygun || _alindi) return const SizedBox.shrink();
+        final acik = [
+          for (final p in widget.placements)
+            if (_uygun(ads.status?.of(p))) (p, ads.status!.of(p)!),
+        ];
+        if (acik.isEmpty || _alindi) return const SizedBox.shrink();
         final k = widget.scale;
         return Padding(
           padding: EdgeInsets.only(top: 12 * k),
-          child: V21GameButton(
-            key: const Key('mac-sonu-reklam'),
-            label: 'REKLAM İZLE · +{n} STİL PUANI'.trArgs({'n': e.reward.amount}),
-            tone: V21ButtonTone.purple,
-            size: V21ButtonSize.small,
-            scale: k,
-            status: ads.busy ? V21ButtonStatus.loading : V21ButtonStatus.normal,
-            onPressed: () async {
-              final son = await runRewardedAd(context, ads, AdPlacement.postMatch, targetId: widget.matchId);
-              if (mounted && (son == AdLifecycleState.rewardGranted || son == AdLifecycleState.awaitingVerification)) {
-                setState(() => _alindi = true);
-              }
-            },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.title,
+                textAlign: TextAlign.center,
+                style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
+              ),
+              SizedBox(height: 6 * k),
+              Row(
+                children: [
+                  for (final (i, (p, e)) in acik.indexed) ...[
+                    if (i > 0) SizedBox(width: 8 * k),
+                    Expanded(
+                      child: V21GameButton(
+                        key: Key('reklam-${p.code}'),
+                        label: '+${V21Format.upper(e.reward.label)}',
+                        tone: V21ButtonTone.purple,
+                        size: V21ButtonSize.small,
+                        leading: e.reward.isCoins
+                            ? V21CoinIcon(size: 18 * k)
+                            : e.reward.isGems
+                            ? V21GemIcon(size: 18 * k)
+                            : Icon(Icons.play_circle_fill_rounded, size: 18 * k, color: Colors.white),
+                        scale: k,
+                        semanticsLabel: 'Reklam izle, ödül {r}. Bugün kalan {n}'.trArgs({
+                          'r': e.reward.label,
+                          'n': e.remainingToday,
+                        }),
+                        status: ads.busy ? V21ButtonStatus.loading : V21ButtonStatus.normal,
+                        onPressed: () => _izle(ads, p),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
         );
       },

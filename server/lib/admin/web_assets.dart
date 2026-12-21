@@ -906,7 +906,7 @@ const VIEWS = {
   async ads() {
     const a = await api(M + "/analytics?days=30");
     const x = a.ads;
-    return [await ayarlar(["rewarded_ads_enabled", "daily_reward_ads_enabled", "chest_speedup_ads_enabled", "post_match_ads_enabled", "daily_rewarded_ad_limit", "placements"]),
+    return [await ayarlar(["rewarded_ads_enabled", "daily_reward_ads_enabled", "chest_speedup_ads_enabled", "post_match_ads_enabled", "energy_refill_ads_enabled", "interstitial_ads_enabled", "interstitial_interval_seconds", "daily_rewarded_ad_limit", "placements"]),
       el("div", {class: "cards"}, kart("İstek (30 gün)", x.requests), kart("Gösterim", x.shown), kart("Doğrulanan ödül", x.rewarded),
         kart("Doluluk (istemci)", yuzde(x.fill_rate_client), x.fill_rate_note), kart("eCPM", "veri yok", x.ecpm_note)),
       el("h2", {text: "Reklam oturumları"}),

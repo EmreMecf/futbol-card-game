@@ -152,6 +152,7 @@ Future<void> openChest(BuildContext context, ChestsViewModel vm, Chest c) async 
 Future<void> _showOpening(BuildContext context, ChestsViewModel vm) async {
   final result = vm.lastOpening;
   if (result == null || !context.mounted) return;
+  prepareForcedAd();
   await Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: true,
@@ -160,6 +161,8 @@ Future<void> _showOpening(BuildContext context, ChestsViewModel vm) async {
     ),
   );
   vm.clearOpening();
+  // 093: süresi geldiyse zorunlu reklam (ödül görüldü, doğal ara)
+  await showForcedAdIfDue();
 }
 
 /// Sandık hakkı paneli (referans: turuncu-kırmızı zemin, 10 hücre)

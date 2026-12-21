@@ -23,7 +23,11 @@ String get purchasePlatform => kStagingMonetizationTest ? 'test' : clientPlatfor
 enum AdPlacement {
   dailyReward('daily_reward'),
   chestSpeedup('chest_speedup'),
-  postMatch('post_match');
+  postMatch('post_match'),
+  // 093
+  postMatchCoins('post_match_coins'),
+  postMatchGems('post_match_gems'),
+  energyRefill('energy_refill');
 
   final String code;
   const AdPlacement(this.code);
@@ -46,11 +50,15 @@ class AdReward {
   bool get isCoins => type == 'coins';
   bool get isChestMinutes => type == 'chest_minutes';
 
+  bool get isGems => type == 'gems';
+  bool get isMatchEnergy => type == 'match_energy';
   bool get isStylePoints => type == 'style_points';
 
   /// "10 stil puanı", "Sandık süresi −10 dk"
   String get label {
     if (isStylePoints) return '{n} stil puanı'.trArgs({'n': amount});
+    if (isGems) return '{n} elmas'.trArgs({'n': amount});
+    if (isMatchEnergy) return '{n} enerji'.trArgs({'n': amount});
     if (isCoins) return '{n} altın'.trArgs({'n': amount});
     if (isChestMinutes) return 'Sandık süresi −{n} dk'.trArgs({'n': amount});
     return '$amount';
@@ -111,6 +119,7 @@ class AdEligibility {
     'placement_limit' => 'Bugünkü hakkını kullandın.'.tr,
     'chest_not_eligible' => 'Bu sandık hızlandırılamaz.'.tr,
     'match_not_eligible' => 'Bu maç için teklif yok.'.tr,
+    'energy_not_empty' => 'Enerjin varken gerek yok.'.tr,
     _ => 'Şu an kullanılamıyor.'.tr,
   };
 }
@@ -171,6 +180,7 @@ class AdSessionState {
   final String status;
   final String? rejectReason;
   final int? coinsAfter;
+  final int? gemsAfter;
   final int? stylePointsAfter;
 
   /// "shown" olayının cevabı: false ise reklam AÇILMAZ (maç başlamış olabilir)
@@ -180,6 +190,7 @@ class AdSessionState {
     required this.status,
     this.rejectReason,
     this.coinsAfter,
+    this.gemsAfter,
     this.stylePointsAfter,
     this.canShow = true,
     this.blockReason,
@@ -189,6 +200,7 @@ class AdSessionState {
     status: j['status']?.toString() ?? 'reserved',
     rejectReason: j['reject_reason']?.toString(),
     coinsAfter: j['coins_after'] is num ? (j['coins_after'] as num).toInt() : null,
+    gemsAfter: j['gems_after'] is num ? (j['gems_after'] as num).toInt() : null,
     stylePointsAfter: j['style_points_after'] is num ? (j['style_points_after'] as num).toInt() : null,
     canShow: j['can_show'] != false,
     blockReason: j['reason']?.toString(),
