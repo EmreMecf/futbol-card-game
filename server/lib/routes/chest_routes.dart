@@ -5,6 +5,7 @@ import 'package:shelf_router/shelf_router.dart';
 import '../auth/auth_middleware.dart';
 import '../db/database.dart';
 import '../utils/api_response.dart';
+import '../utils/idempotency.dart';
 import '../utils/row_mappers.dart';
 import '../utils/rule_errors.dart';
 
@@ -134,6 +135,33 @@ Router energyRoutes(Database db) {
     final userId = requireUserId(request);
     final ham = await db.scalar('select reward_energy_state(@u::uuid)', params: {'u': userId});
     return jsonOk(RewardEnergy.fromJson(RowMappers.asMap(ham)).toJson());
+  });
+  return router;
+}
+
+/// MAÇ ENERJİSİ (092) — dereceli maçı kaybedince azalır, 0 iken maç aranamaz.
+///
+///   GET  /api/match-energy             durum + içecek sayısı ve fiyatı
+///   POST /api/match-energy/drink {expected_gems}  elmasla enerji içeceği
+///
+/// İçeceği kullanma: `POST /api/items/energy_drink/use`.
+/// Hata kodları: not_enough_gems, gem_cost_changed, item_stack_full,
+/// economy_disabled
+Router matchEnergyRoutes(Database db) {
+  final router = Router();
+  router.get('/', (Request request) async {
+    final userId = requireUserId(request);
+    return jsonOk(RowMappers.asMap(await db.scalar('select match_energy_state(@u::uuid)', params: {'u': userId})));
+  });
+  router.post('/drink', (Request request) async {
+    final userId = requireUserId(request);
+    final govde = await readJsonBody(request);
+    final beklenen = (govde['expected_gems'] as num?)?.toInt();
+    final anahtar = request.headers[kIdempotencyHeader] ?? '';
+    return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(
+          'select buy_energy_drink(@u::uuid, @e::int, @k)',
+          params: {'u': userId, 'e': beklenen, 'k': anahtar},
+        ))));
   });
   return router;
 }

@@ -15,6 +15,7 @@ import '../../../features/matchmaking/presentation/viewmodel/matchmaking_view_mo
 import '../../../shared/widgets/error_snackbar.dart';
 import '../../ui_v21.dart';
 import '../home/v21_home_nav.dart';
+import '../match/v21_match_energy.dart';
 import '../../web/web_kit.dart';
 import '../../web/web_screens.dart';
 import '../../../core/l10n/app_language.dart';
@@ -130,6 +131,17 @@ class _BodyState extends State<_Body> {
       if (edit && mounted) context.go(AppRoutes.deck);
       return;
     }
+    if (!vm.canSearch) return;
+    // 092: enerji yoksa arama yerine enerji penceresi (asıl denetim sunucuda)
+    final energy = matchEnergyController();
+    if (energy != null) {
+      if (energy.value?.isEmpty ?? true) await energy.refresh();
+      if (!mounted) return;
+      if (energy.value?.isEmpty ?? false) {
+        await showMatchEnergy(context, blocked: true);
+        return;
+      }
+    }
     if (vm.canSearch) await vm.startSearch();
   }
 
@@ -241,7 +253,10 @@ class _Header extends StatelessWidget {
       username: user?.username ?? '',
       userId: user?.id,
       onProfileTap: () => context.push(AppRoutes.profile),
-      trailing: [V21ResourcePill.coins(scale: k, coins: user?.coins)],
+      trailing: [
+        V21MatchEnergyPill(scale: k),
+        V21ResourcePill.coins(scale: k, coins: user?.coins),
+      ],
     );
   }
 }

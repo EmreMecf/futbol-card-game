@@ -240,6 +240,8 @@ Future<void> main(List<String> args) async {
   // FAZ 1: sandiklar ve odul enerjisi (031)
   api.mount('/chests', idempotent.addHandler(chestRoutes(db).call));
   api.mount('/energy', idempotent.addHandler(energyRoutes(db).call));
+  // 092: maç enerjisi (sandık hakkından ayrı)
+  api.mount('/match-energy', idempotent.addHandler(matchEnergyRoutes(db).call));
   // FAZ 2: futbolcu seviyesi (033)
   api.mount('/progress', idempotent.addHandler(progressRoutes(db).call));
   // FAZ 3: item katalogu ve envanter (034)

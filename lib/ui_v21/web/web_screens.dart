@@ -19,6 +19,7 @@ import '../../features/progress/presentation/viewmodel/progress_view_model.dart'
 import '../../features/season/presentation/viewmodel/season_view_model.dart';
 import '../../features/store/presentation/viewmodel/store_view_model.dart';
 import '../../shared/widgets/error_snackbar.dart';
+import '../screens/match/v21_match_energy.dart';
 import '../ui_v21.dart';
 import 'web_kit.dart';
 import '../../core/l10n/app_language.dart';

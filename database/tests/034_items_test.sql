@@ -40,7 +40,7 @@ declare
   n int;
 begin
   insert into economy_config_versions (kind, version, payload, note)
-  values ('feature_flags', 995, '{"economy_v2_enabled": true}', 'test');
+  values ('feature_flags', 995, '{"economy_v2_enabled": true, "match_energy": true}', 'test');
   insert into users (email, password_hash, username, coins) values ('item-test@test.local', 'x', 'item_test', 50000)
   returning id into u;
   select id into bronz from cards where tier = 'bronze' and is_active order by power limit 1;
@@ -110,11 +110,11 @@ begin
     format('select use_item(%L, %L, %L, %L)', u, 'chest_speedup_2h', '{}', 'use-4'), 'item_not_applicable');
 
   -- 7) Enerji icecegi: +3, gunde en fazla 2
-  insert into reward_energy (user_id, energy) values (u, 2)
+  insert into match_energy (user_id, energy) values (u, 2)
   on conflict (user_id) do update set energy = 2, refill_anchor = now();
   perform grant_item(u, 'energy_drink', 3, 'test', 't7', 'k-7');
   v := use_item(u, 'energy_drink', '{}', 'use-5');
-  perform pg_temp.beklenen('enerji 2 -> 5', (v ->> 'energy')::int, 5);
+  perform pg_temp.beklenen('enerji 2 -> 5', (v ->> 'match_energy')::int, 5);
   perform use_item(u, 'energy_drink', '{}', 'use-6');
   perform pg_temp.hata_bekle('gunluk sinir 2',
     format('select use_item(%L, %L, %L, %L)', u, 'energy_drink', '{}', 'use-7'), 'daily_limit');

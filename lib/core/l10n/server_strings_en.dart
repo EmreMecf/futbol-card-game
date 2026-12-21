@@ -153,6 +153,8 @@ const Map<String, String> kEnServerStrings = {
   'Elmas futbolcularda eksik gelişim kopyasının yerine geçer.': 'Stands in for a missing upgrade copy on Diamond players.',
   'En fazla 100 arkadas olabilir.': 'You can have at most 100 friends.',
   'Enerji içeceği': 'Energy drink',
+  '+3 maç enerjisi. Günde en fazla 2 kez kullanılır.': '+3 match energy. Can be used at most 2 times a day.',
+  'Enerjin bitti. Dolmasını bekle ya da enerji içeceği kullan.': 'You are out of energy. Wait for it to refill or use an energy drink.',
   'Etkinlik bileti': 'Event ticket',
   'Etkinlik moduna 1 giriş (etkinlikler yakında). 30 gün geçerli.': '1 entry to event mode (events coming soon). Valid for 30 days.',
   'Farkli uyruklardan bir kadro kur. Kimyayi lig uzerinden toplaman gerekecek.': 'Build a squad from different nationalities. You\'ll need to get chemistry through leagues.',

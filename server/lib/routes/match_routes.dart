@@ -37,25 +37,28 @@ Router matchRoutes(Database db) {
     final korunanlar = ham is List ? ham.map((e) => e.toString()).toList() : <String>[];
 
     // DIKKAT: p_user_id istemciden DEGIL, JWT'den geliyor.
-    final sonuc = await db.scalar(
-      '''
-      select find_match_or_bot(
-        @userId::uuid,
-        @deckId::uuid,
-        case when @prot = '' then '{}'::uuid[]
-             else string_to_array(@prot, ',')::uuid[] end
-      )
-      ''',
-      params: {
-        'userId': userId,
-        'deckId': deckId,
-        'prot': korunanlar.join(','),
-      },
-    );
+    // 092: enerji bittiyse 409 no_match_energy
+    return withRuleCodes(() async {
+      final sonuc = await db.scalar(
+        '''
+        select find_match_or_bot(
+          @userId::uuid,
+          @deckId::uuid,
+          case when @prot = '' then '{}'::uuid[]
+               else string_to_array(@prot, ',')::uuid[] end
+        )
+        ''',
+        params: {
+          'userId': userId,
+          'deckId': deckId,
+          'prot': korunanlar.join(','),
+        },
+      );
 
-    // Paylasilan model uzerinden gecirmek, sunucunun urettigi bicimin
-    // uygulamanin bekledigi bicimle AYNI oldugunu garanti eder.
-    return jsonOk(MatchFindResult.fromJson(RowMappers.asMap(sonuc)).toJson());
+      // Paylasilan model uzerinden gecirmek, sunucunun urettigi bicimin
+      // uygulamanin bekledigi bicimle AYNI oldugunu garanti eder.
+      return jsonOk(MatchFindResult.fromJson(RowMappers.asMap(sonuc)).toJson());
+    });
   });
 
   // ------------------------------------------------------------------

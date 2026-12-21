@@ -14,6 +14,7 @@ import '../../../features/home/presentation/viewmodel/home_view_model.dart';
 import '../../../features/season/presentation/viewmodel/season_view_model.dart';
 import '../../ui_v21.dart';
 import 'v21_daily_strip.dart';
+import '../match/v21_match_energy.dart';
 import 'v21_home_nav.dart';
 import '../../web/web_kit.dart';
 import '../../web/web_screens.dart';
@@ -143,7 +144,7 @@ class _HomeContent extends StatelessWidget {
                         const Align(alignment: Alignment.centerLeft, child: _League()),
                         SizedBox(height: 8 * k),
                         Expanded(
-                          child: ClipRRect(borderRadius: BorderRadius.circular(16 * k), child: const _Hero()),
+                          child: ClipRRect(borderRadius: BorderRadius.circular(16 * k), child: _HeroWithEnergy(scale: k)),
                         ),
                         SizedBox(height: 10 * k),
                         _PlayButton(scale: k),
@@ -192,7 +193,7 @@ class _HomeContent extends StatelessWidget {
           ),
         ),
         SizedBox(height: 2 * k),
-        const Expanded(child: _Hero()),
+        Expanded(child: _HeroWithEnergy(scale: k)),
         // Düğmenin iki yanında stadyum zemini (referans x=5..35 sütunu)
         DecoratedBox(
           decoration: const BoxDecoration(
@@ -292,6 +293,21 @@ class _League extends StatelessWidget {
 // ====================================================================
 // Kahraman görseli (dekoratif; dokunma alanı YOK)
 // ====================================================================
+/// 092: maç enerjisi hapı kahraman görselinin sağ üst köşesinde
+class _HeroWithEnergy extends StatelessWidget {
+  final double scale;
+  const _HeroWithEnergy({required this.scale});
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const _Hero(),
+      Positioned(top: 8 * scale, right: 12 * scale, child: V21MatchEnergyPill(scale: scale)),
+    ],
+  );
+}
+
 class _Hero extends StatelessWidget {
   const _Hero();
 

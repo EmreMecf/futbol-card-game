@@ -52,7 +52,9 @@ class ItemsViewModel extends BaseViewModel {
   /// Envanterden kullanılan item (şimdilik enerji içeceği)
   Future<bool> use(ItemDefinition d) => _eylem(d.slug, 'use:${d.slug}:${_envanter?.quantity(d.slug)}',
       (k) => _repository.use(d.slug, idempotencyKey: k), (sonuc) {
-    _bilgi = d.category == 'energy_drink' && sonuc['energy'] != null
+    _bilgi = sonuc['match_energy'] != null
+        ? 'Maç enerjin {p} oldu.'.trArgs({'p': sonuc['match_energy']})
+        : d.category == 'energy_drink' && sonuc['energy'] != null
         ? 'Sandık hakkın {p} oldu.'.trArgs({'p': sonuc['energy']})
         : '{name} kullanıldı.'.trArgs({'name': d.name});
   });

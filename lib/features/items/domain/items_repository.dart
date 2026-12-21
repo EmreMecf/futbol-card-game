@@ -23,6 +23,7 @@ String itemErrorMessage(String? code, String fallback) => switch (code) {
       'daily_limit' => 'Bugünkü kullanım sınırına ulaştın.'.tr,
       'chest_not_found' => 'Sandık bulunamadı.'.tr,
       'card_not_owned' => 'Bu futbolcu koleksiyonunda yok.'.tr,
+      'energy_full' => 'Enerjin zaten dolu.'.tr,
       'max_level' => 'Futbolcu en yüksek seviyede.'.tr,
       'idempotency_in_progress' => 'İstek hâlâ işleniyor, birazdan tekrar dene.'.tr,
       _ => fallback,

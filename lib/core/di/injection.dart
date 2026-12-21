@@ -11,6 +11,7 @@ import '../../features/monetization/purchase/store_client.dart';
 import '../../features/monetization/monetization_api.dart';
 import '../../features/monetization/rewarded_ad_controller.dart';
 import '../../features/monetization/rewarded_ad_provider.dart';
+import '../../features/energy/match_energy.dart';
 import '../../features/referral/referral.dart';
 import '../../features/social/social_api.dart';
 import '../../features/social/friend_challenge.dart';
@@ -267,6 +268,10 @@ Future<void> configureDependencies() async {
       ),
     )
     // 072: hesap silme
+    // 092: maç enerjisi (bütün ekranlar aynı durumu dinler)
+    ..registerLazySingleton<MatchEnergyController>(
+      () => MatchEnergyController(MatchEnergyApi(getIt<ApiClient>()), session: getIt<SessionManager>()),
+    )
     ..registerLazySingleton<AccountApi>(() => AccountApi(getIt<ApiClient>()))
     // 070: başka oyuncuların profil çerçeveleri (toplu ve önbellekli)
     ..registerLazySingleton<PlayerFrames>(() => PlayerFrames((ids) => getIt<SocialApi>().frames(ids)))

@@ -124,13 +124,15 @@ class WebReady extends StatelessWidget {
                 children: [
                   rule(Icons.emoji_events_rounded, V21Colors.goldTop, 'Rakipler benzer lig seviyesinden eşleşir.'.tr),
                   rule(Icons.style_rounded, const Color(0xFFC9B6F5), '{squadSize} kartlık kadronla oynarsın.'.trArgs({'squadSize': GameRules.squadSize})),
-                  rule(Icons.bolt_rounded, V21Colors.goldTop, 'Her dereceli maç 1 sandık hakkı harcar.'.tr),
+                  rule(Icons.bolt_rounded, V21Colors.goldTop, 'Kaybettiğin her dereceli maç 1 enerji harcar.'.tr),
                   rule(Icons.star_rounded, V21Colors.goldTop, 'Kazandıkça lig puanı kazanır, üst lige yükselirsin.'.tr),
                 ],
               ),
             ),
           ),
         ),
+        // 092: enerji durumu, kuralların üstünde
+        wBox(1500, 452, 1644, 502, const Align(alignment: Alignment.centerRight, child: V21MatchEnergyPill())),
         if (vm.tutorial?.shouldOffer ?? false)
           wBox(1180, 826, 1656, 914, WButton('ÖĞRETİCİYİ BAŞLAT'.tr, tone: V21ButtonTone.purple, fontSize: 34, onTap: vm.startTutorial)),
       ],

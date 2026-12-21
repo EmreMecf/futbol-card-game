@@ -13,6 +13,7 @@ import '../../../features/monetization/cosmetics/cosmetic_shop.dart';
 import '../monetization/v21_cosmetic_shop.dart';
 import '../monetization/v21_purchase_widgets.dart';
 import '../monetization/v21_ad_widgets.dart';
+import '../match/v21_match_energy.dart';
 import '../social/v21_social_screens.dart';
 import '../../ui_v21.dart';
 import '../home/v21_home_nav.dart';
@@ -201,6 +202,7 @@ class _BodyState extends State<_Body> {
               _DailyOffer(vm: vm, scale: k, onBuy: () => _buyOffer(vm)),
               SizedBox(height: 18 * k),
             ],
+            V21EnergyStoreCard(scale: k),
             Text('KART PAKETLERİ'.tr, style: V21Type.title(26 * k, shadows: V21Type.inkShadow(k))),
             SizedBox(height: 10 * k),
             _PackGrid(
@@ -246,6 +248,7 @@ class _BodyState extends State<_Body> {
           _DailyOffer(vm: vm, scale: k, onBuy: () => _buyOffer(vm)),
           SizedBox(height: 18 * k),
         ],
+        V21EnergyStoreCard(scale: k),
         Text('KART PAKETLERİ'.tr, style: V21Type.title(26 * k, shadows: V21Type.inkShadow(k))),
         SizedBox(height: 10 * k),
         _PackGrid(
