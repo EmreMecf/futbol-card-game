@@ -55,7 +55,7 @@ env:
   ADMOB_APP_ID_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544~3347511713' || 'ca-app-pub-7303040925743177~7656661878' }}
   ADMOB_REWARDED_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544/5224354917' || 'ca-app-pub-7303040925743177/2703572304' }}
   # 093: zorunlu (gecis) reklam birimi. Bos = uretimde gecis reklami yok
-  ADMOB_INTERSTITIAL_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544/1033173712' || '' }}
+  ADMOB_INTERSTITIAL_ANDROID: ${{ inputs.server == 'staging' && 'ca-app-pub-3940256099942544/1033173712' || 'ca-app-pub-7303040925743177/3745398063' }}
 
 jobs:
   aab:
