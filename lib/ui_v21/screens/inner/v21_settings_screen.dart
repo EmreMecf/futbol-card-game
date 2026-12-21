@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/audio/game_audio.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
@@ -17,15 +18,14 @@ import '../social/v21_social_screens.dart' show showBlockedPlayers;
 
 /// V2.1 AYARLAR (referans `assets/v21/screens/settings.png`; alt menü yok).
 ///
-///   SES:   Ses efektleri (YAKINDA) · Müzik · Titreşim
+///   SES:   Ses efektleri · Müzik · Titreşim
 ///   OYUN:  Kart parıltısı · Süre uyarısı
 ///   DİL:   Türkçe · English (hemen uygulanır, cihazda saklanır)
 ///   HESAP: avatar + kullanıcı adı, e-posta; değiştirme yakında
 ///   [ ÇIKIŞ YAP ]  (onaylı)
 ///
 /// VERİ: `SettingsViewModel` (uygulama genelinde TEK örnek, cihazda
-/// saklanır; `.value` ile verilir). Müzik tercihini GameAudio dinler;
-/// ses efektleri kendi dosyaları tamamlanana kadar pasif kalır.
+/// saklanır; `.value` ile verilir). Müzik ve efekt tercihini GameAudio dinler.
 class V21SettingsScreen extends StatelessWidget {
   const V21SettingsScreen({super.key});
 
@@ -60,9 +60,13 @@ class _Body extends StatelessWidget {
             _ToggleRow(
               color: const Color(0xFF5FB4FF),
               title: 'Ses efektleri'.tr,
-              soon: true,
-              value: false,
-              onChanged: null,
+              subtitle: 'Düğme, kart, sandık ve maç sesleri'.tr,
+              value: vm.soundEffects,
+              onChanged: (acik) {
+                vm.setSoundEffects(acik);
+                // Açılınca örnek ses: oyuncu çalıştığını hemen duyar
+                if (acik) GameAudio.sfx(Sfx.tap);
+              },
               scale: k,
             ),
             _ToggleRow(
@@ -306,7 +310,6 @@ class _ToggleRow extends StatelessWidget {
   final Color color;
   final String title;
   final String? subtitle;
-  final bool soon;
   final bool value;
   final ValueChanged<bool>? onChanged;
   final double scale;
@@ -318,7 +321,6 @@ class _ToggleRow extends StatelessWidget {
     required this.onChanged,
     required this.scale,
     this.subtitle,
-    this.soon = false,
   });
 
   @override
@@ -334,11 +336,8 @@ class _ToggleRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: V21Type.title(18 * k, color: soon ? const Color(0xFFB9ADD8) : Colors.white)),
-                if (soon) ...[
-                  SizedBox(height: 4 * k),
-                  V21Tag(text: 'YAKINDA'.tr, background: const Color(0xFFFF9500), foreground: Colors.white, scale: k),
-                ] else if (subtitle != null)
+                Text(title, style: V21Type.title(18 * k, color: Colors.white)),
+                if (subtitle != null)
                   Text(
                     subtitle!,
                     style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textMuted),
@@ -346,7 +345,7 @@ class _ToggleRow extends StatelessWidget {
               ],
             ),
           ),
-          V21Toggle(value: value, onChanged: onChanged, semanticsLabel: soon ? '{title}, yakında'.trArgs({'title': title}) : title, scale: k),
+          V21Toggle(value: value, onChanged: onChanged, semanticsLabel: title, scale: k),
         ],
       ),
     );

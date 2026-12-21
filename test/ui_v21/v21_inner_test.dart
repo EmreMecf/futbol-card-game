@@ -298,11 +298,11 @@ void main() {
 
   // ------------------------------------------------------------------
   group('Ayarlar', () {
-    testWidgets('müzik ve titreşim çalışır; ses efektleri pasif; alt menü yok', (t) async {
+    testWidgets('ses efektleri, müzik ve titreşim çalışır; alt menü yok', (t) async {
       await pump(t, const V21SettingsScreen(), const Size(390, 844));
       expect(t.takeException(), isNull);
       expect(find.byType(V21BottomNavigation), findsNothing);
-      expect(find.text('YAKINDA'), findsOneWidget);
+      expect(find.text('YAKINDA'), findsNothing);
       final vm = getIt<SettingsViewModel>();
       final musicBefore = vm.music;
       await t.tap(find.bySemanticsLabel('Müzik'));
@@ -315,8 +315,13 @@ void main() {
       await t.tap(find.bySemanticsLabel('Titreşim'));
       await t.pump(const Duration(milliseconds: 300));
       expect(vm.vibration, !before);
-      final sound = t.getSemantics(find.bySemanticsLabel('Ses efektleri, yakında'));
-      expect(sound.flagsCollection.isEnabled.name, 'isFalse');
+      final soundBefore = vm.soundEffects;
+      await t.tap(find.bySemanticsLabel('Ses efektleri'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(vm.soundEffects, !soundBefore);
+      await t.tap(find.bySemanticsLabel('Ses efektleri'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(vm.soundEffects, soundBefore);
       await unmount(t);
     });
 
