@@ -1,7 +1,7 @@
 # Derleme Rehberi (Android ve iOS)
 
-Sürüm tek yerden gelir: `pubspec.yaml` → `version: 1.0.0+1`
-(`1.0.0` kullanıcıya görünen sürüm, `+1` yapı numarası). Mağazaya her yeni
+Sürüm tek yerden gelir: `pubspec.yaml` → `version: 1.0.1+1`
+(`1.0.1` kullanıcıya görünen sürüm, `+1` yapı numarası). Mağazaya her yeni
 yüklemede **yapı numarası artmalı**.
 
 Gerçek reklam kimliği ve gerçek tahsilat kapalıdır; aşağıdaki derlemeler
