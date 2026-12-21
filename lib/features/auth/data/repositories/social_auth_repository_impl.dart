@@ -75,6 +75,16 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
     return Result.guard(() => provider == SocialProvider.google ? _google() : _apple());
   }
 
+  /// Oyuncu gerçekten vazgeçti mi? Android, ayar hatalarını da (imza SHA-1'i ya da
+  /// izin ekranı) "canceled" koduyla bildirir: `[16] Account reauth failed.`
+  /// Bunlar sessiz kalmamalı; yoksa hesap seçilir ve ekranda hiçbir şey olmaz.
+  @visibleForTesting
+  static bool isUserCancel(GoogleSignInException e) {
+    if (e.code != GoogleSignInExceptionCode.canceled) return false;
+    final detail = (e.description ?? '').toLowerCase();
+    return !detail.contains('[16]') && !detail.contains('reauth');
+  }
+
   Future<SocialCredential?> _google() async {
     try {
       await prepareGoogle();
@@ -83,7 +93,7 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
       if (token == null) throw const GoogleSignInException(code: GoogleSignInExceptionCode.unknownError);
       return SocialCredential(provider: SocialProvider.google, idToken: token);
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      if (isUserCancel(e)) return null;
       throw AppException(
         message: 'Google ile giriş tamamlanamadı. Lütfen tekrar dene.'.tr,
         technicalDetail: e.toString(),

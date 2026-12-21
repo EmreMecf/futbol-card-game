@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/core/error/app_exception.dart';
 import 'package:futbol_card/core/theme/app_theme.dart';
 import 'package:futbol_card/core/utils/result.dart';
+import 'package:futbol_card/features/auth/data/repositories/social_auth_repository_impl.dart';
 import 'package:futbol_card/features/auth/domain/repositories/social_auth_repository.dart';
 import 'package:futbol_card/features/auth/presentation/view/login_view.dart';
 import 'package:futbol_card/features/auth/presentation/viewmodel/auth_view_model.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 
 import 'goldens/sahte_veri.dart';
@@ -55,6 +57,15 @@ void main() {
   setUp(() {
     sosyal = _Sosyal();
     vm = AuthViewModel(GoldenAuthRepo(), social: sosyal);
+  });
+
+  test('Google ayar hatası "iptal" sayılmaz, gerçek vazgeçme sayılır', () {
+    bool iptal(GoogleSignInExceptionCode code, [String? d]) =>
+        SocialAuthRepositoryImpl.isUserCancel(GoogleSignInException(code: code, description: d));
+    expect(iptal(GoogleSignInExceptionCode.canceled), isTrue);
+    expect(iptal(GoogleSignInExceptionCode.canceled, 'activity is cancelled by the user.'), isTrue);
+    expect(iptal(GoogleSignInExceptionCode.canceled, '[16] Account reauth failed.'), isFalse);
+    expect(iptal(GoogleSignInExceptionCode.clientConfigurationError), isFalse);
   });
 
   group('AuthViewModel', () {
