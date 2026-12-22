@@ -292,11 +292,12 @@ Future<void> configureDependencies() async {
       ),
     )
     ..registerLazySingleton<PurchaseApi>(() => PurchaseApi(getIt<ApiClient>()))
-    ..registerFactory<PurchaseController>(
+    // Tek örnek: ödemeleri açılıştan itibaren dinler (ekran kapansa da)
+    ..registerLazySingleton<PurchaseController>(
       () => PurchaseController(getIt<PurchaseApi>(), StoreClient.create(), session: getIt<SessionManager>()),
     )
     // 093: 5 dakikada bir zorunlu reklam (tek örnek: süre ortak)
-    ..registerLazySingleton<ForcedAds>(() => ForcedAds(getIt<MonetizationApi>(), ForcedAdProvider.create()))
+    ..registerLazySingleton<ForcedAds>(() => ForcedAds(getIt<MonetizationApi>(), ForcedAdProvider.create(), account: () => getIt<SessionManager>().userId))
     ..registerFactory<RewardedAdController>(
       () => RewardedAdController(
         getIt<MonetizationApi>(),

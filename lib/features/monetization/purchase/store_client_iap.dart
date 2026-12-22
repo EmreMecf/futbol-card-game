@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart' show BillingResponse;
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart' show SK2PurchaseDetails;
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart' show SK2Transaction;
 
 import 'store_client.dart';
 
@@ -38,8 +40,9 @@ class IapStoreClient implements StoreClient {
     if (p == null) return false;
     final param = PurchaseParam(productDetails: p, applicationUserName: accountId);
     return consumable
-        // Tüketme sunucu doğrulamasından sonra (complete) yapılır
-        ? _iap.buyConsumable(purchaseParam: param, autoConsume: false)
+        // Android: tüketme sunucu doğrulamasından sonra (complete) yapılır.
+        // iOS'ta tüketme yoktur; eklenti true bekler (işlem complete ile biter).
+        ? _iap.buyConsumable(purchaseParam: param, autoConsume: Platform.isIOS)
         : _iap.buyNonConsumable(purchaseParam: param);
   }
 
@@ -79,6 +82,7 @@ class IapStoreClient implements StoreClient {
 
   @override
   Future<List<StorePurchase>> unfinished(Set<String> consumableStoreIds) async {
+    if (Platform.isIOS) return _bitmemisIos();
     if (!Platform.isAndroid) return const [];
     final r = await _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>().queryPastPurchases();
     return [
@@ -89,6 +93,27 @@ class IapStoreClient implements StoreClient {
           _cevir(d, status: StorePurchaseStatus.restored),
     ];
   }
+
+  /// iOS: ödenmiş ama "tamam" denmemiş işlemler (StoreKit 2). Akış bunları
+  /// uygulama açılışında yalnız bir kez gönderir; hesap değişince buradan sorulur.
+  static Future<List<StorePurchase>> _bitmemisIos() async => [
+    for (final t in await SK2Transaction.unfinishedTransactions())
+      _cevir(
+        SK2PurchaseDetails(
+          productID: t.productId,
+          purchaseID: t.id,
+          verificationData: PurchaseVerificationData(
+            localVerificationData: t.jsonRepresentation ?? '',
+            serverVerificationData: t.receiptData ?? '',
+            source: 'app_store',
+          ),
+          transactionDate: t.purchaseDate,
+          status: PurchaseStatus.purchased,
+          appAccountToken: t.appAccountToken,
+          sk2Transaction: t,
+        ),
+      ),
+  ];
 
   @override
   Future<void> restore() => _iap.restorePurchases();

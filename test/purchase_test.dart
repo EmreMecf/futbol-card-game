@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/core/auth/session_manager.dart';
 import 'package:futbol_card/core/error/app_exception.dart';
@@ -24,6 +25,7 @@ class FakePurchaseApi extends PurchaseApi {
   Map<String, dynamic>? verifyResult = {'status': 'granted', 'paid_gems': 100};
   String? verifyError;
   int verifyCalls = 0;
+  Completer<void>? verifyGate;
 
   @override
   Future<Map<String, dynamic>> catalog() async => {
@@ -51,6 +53,7 @@ class FakePurchaseApi extends PurchaseApi {
   @override
   Future<Map<String, dynamic>> verify(StorePurchase p) async {
     verifyCalls++;
+    await verifyGate?.future;
     if (verifyError != null) throw AppException(message: 'x', technicalDetail: verifyError);
     return verifyResult!;
   }
@@ -73,6 +76,7 @@ class FakeStore implements StoreClient {
   Future<bool> buy(String id, {required bool consumable, required String accountId}) async => true;
   @override
   Stream<List<StorePurchase>> get updates => _c.stream;
+  void bildir(List<StorePurchase> l) => _c.add(l);
   @override
   Future<void> complete(StorePurchase p, {bool consume = false}) async {
     completed.add(p);
@@ -105,6 +109,8 @@ void main() {
   late FakePurchaseApi api;
   late FakeStore store;
   late PurchaseController c;
+
+  setUpAll(() => dotenv.loadFromString(envString: 'ENABLE_LOGGING=false'));
 
   setUp(() {
     api = FakePurchaseApi();
@@ -222,7 +228,13 @@ void main() {
         user: const UserModel(id: 'u1', username: 'test'),
       );
       c = PurchaseController(api, store, session: oturum);
+      addTearDown(c.dispose);
     });
+
+    Future<void> girisYap(String id) => oturum.save(
+      tokens: const AuthTokens(accessToken: 'a', refreshToken: 'r'),
+      user: UserModel(id: id, username: id),
+    );
 
     test('açılışta sorulur, sunucuya doğrulatılır ve tüketilir', () async {
       store.pendingOnDevice = [_alindi];
@@ -238,9 +250,85 @@ void main() {
       await c.load();
       await c.load();
       expect(store.unfinishedCalls, 1);
-      await oturum.updateUser(const UserModel(id: 'u2', username: 'diger'));
+      await girisYap('u2');
       await c.load();
       expect(store.unfinishedCalls, 2);
+    });
+
+    test('mağaza ekranı açılmadan, uygulama açılışında teslim edilir', () async {
+      store.pendingOnDevice = [_alindi];
+      api.verifyResult = {'status': 'granted', 'consumable': true, 'wallet_gems': 100};
+      c.start();
+      await pumpEventQueue();
+      expect(store.consumed, hasLength(1));
+      expect(oturum.user!.gems, 100);
+    });
+
+    test('oturum kapalıyken gelen ödeme girişten sonra doğrulanır', () async {
+      c.start();
+      await pumpEventQueue();
+      await oturum.clear();
+      store.bildir([_alindi]);
+      await pumpEventQueue();
+      expect(api.verifyCalls, 0);
+      await girisYap('u1');
+      await pumpEventQueue();
+      expect(api.verifyCalls, 1);
+      expect(store.completed, hasLength(1));
+    });
+
+    test('geçici hatada kalan ödeme sonraki yüklemede yeniden denenir', () async {
+      api.verifyError = 'store_unavailable';
+      c.start();
+      await pumpEventQueue();
+      store.bildir([_alindi]);
+      await pumpEventQueue();
+      expect(store.completed, isEmpty);
+      api.verifyError = null;
+      await c.load();
+      expect(store.completed, hasLength(1));
+      await c.load();
+      expect(api.verifyCalls, 2, reason: 'teslim edilen yeniden sorulmaz');
+    });
+
+    test('başka hesabın ödemesi o hesap açılınca teslim edilir', () async {
+      api.verifyError = 'account_mismatch';
+      c.start();
+      await pumpEventQueue();
+      store.bildir([_alindi]);
+      await pumpEventQueue();
+      await c.load();
+      expect(api.verifyCalls, 1, reason: 'aynı hesapta yeniden denenmez');
+      api.verifyError = null;
+      await girisYap('u2');
+      await pumpEventQueue();
+      expect(api.verifyCalls, 2);
+      expect(store.completed, hasLength(1));
+    });
+
+    test('doğrulama sürerken hesap değişirse yeni oyuncu eski bakiyeyi görmez', () async {
+      c.start();
+      await pumpEventQueue();
+      final kapi = api.verifyGate = Completer<void>();
+      api.verifyResult = {'status': 'granted', 'consumable': true, 'wallet_gems': 999};
+      store.bildir([_alindi]);
+      await pumpEventQueue();
+      await girisYap('u2');
+      kapi.complete();
+      await pumpEventQueue();
+      expect(oturum.user!.id, 'u2');
+      expect(oturum.user!.gems, isNot(999));
+      expect(c.state, isNot(PurchaseFlowState.success));
+      expect(store.completed, hasLength(1), reason: 'ödeme yine de teslim edildi');
+    });
+
+    test('gecikmiş profil cevabı hesabı değiştirmez', () async {
+      await girisYap('u2');
+      await oturum.updateUser(const UserModel(id: 'u1', username: 'eski', gems: 999));
+      expect(oturum.user!.id, 'u2');
+      await oturum.clear();
+      await oturum.updateUser(const UserModel(id: 'u1', username: 'eski'));
+      expect(oturum.user, isNull);
     });
   });
 

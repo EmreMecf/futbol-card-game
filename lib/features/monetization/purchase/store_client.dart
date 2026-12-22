@@ -26,10 +26,9 @@ abstract class StoreClient {
   /// ve paket yeniden satın alınabilir hâle gelir.
   Future<void> complete(StorePurchase p, {bool consume = false});
 
-  /// Yarım kalmış satın almalar (Android): ödenmiş ama henüz teslim
-  /// edilmemiş ya da tüketilmemiş işlemler. Android bunları kendiliğinden
-  /// yeniden göndermez; açılışta buradan sorulur. iOS'ta StoreKit
-  /// bitmemiş işlemleri [updates] üzerinden zaten yeniden gönderir.
+  /// Yarım kalmış satın almalar: ödenmiş ama henüz teslim edilmemiş ya da
+  /// tüketilmemiş işlemler. Android bunları kendiliğinden yeniden göndermez,
+  /// iOS yalnız açılışta bir kez gönderir; hesap açılınca buradan sorulur.
   Future<List<StorePurchase>> unfinished(Set<String> consumableStoreIds);
 
   Future<void> restore();

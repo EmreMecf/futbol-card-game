@@ -67,6 +67,8 @@ dependencies:
   in_app_purchase: ^3.3.1
   # Android'de elmas paketini sunucu ödülü verdikten SONRA tüketmek için
   in_app_purchase_android: ^0.5.5
+  # iOS: yarım kalan (bitmemiş) StoreKit 2 işlemlerini sormak için
+  in_app_purchase_storekit: ^0.4.17
   play_install_referrer: ^0.6.0
 dev_dependencies:
   # Zaman ilerletmeli birim testleri (yoklama, sayaç)

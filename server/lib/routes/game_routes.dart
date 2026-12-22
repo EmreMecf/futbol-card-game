@@ -81,11 +81,12 @@ Router gameRoutes(Database db) {
   // ------------------------------------------------------------------
   router.post('/starter-pack', (Request request) async {
     final userId = requireUserId(request);
-    final sonuc = await db.scalar(
-      'select grant_starter_pack(@id::uuid)',
+    // 094: kilitli ve tek seferlik (ayni anda iki istek iki paket uretemez)
+    final verildi = await db.scalar(
+      'select ensure_starter_pack(@id::uuid)',
       params: {'id': userId},
     );
-    return jsonOk(sonuc);
+    return jsonOk({'granted': verildi == true});
   });
 
   // ------------------------------------------------------------------

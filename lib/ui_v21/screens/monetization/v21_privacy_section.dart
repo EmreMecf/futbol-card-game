@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/utils/result.dart';
+import '../../../features/monetization/forced_ads.dart';
 import '../../../features/monetization/monetization_api.dart';
 import '../../../features/monetization/rewarded_ad_provider.dart';
 import '../../ui_v21.dart';
@@ -64,6 +65,11 @@ class _V21PrivacySectionState extends State<V21PrivacySection> {
     });
   }
 
+  /// Eski izinle hazırlanmış geçiş reklamı gösterilmesin
+  void _hazirReklamiUnut() {
+    if (getIt.isRegistered<ForcedAds>()) getIt<ForcedAds>().reset();
+  }
+
   Future<void> _degistir(String amac, bool deger) async {
     final api = _api;
     if (api == null || _mesgul) return;
@@ -72,6 +78,7 @@ class _V21PrivacySectionState extends State<V21PrivacySection> {
       _hata = null;
     });
     final r = (await Result.guard(() => api.setPrivacy(amac, deger, kPrivacyTextVersion))).dataOrNull;
+    if (r != null) _hazirReklamiUnut();
     if (!mounted) return;
     setState(() {
       _mesgul = false;
@@ -162,6 +169,7 @@ class _V21PrivacySectionState extends State<V21PrivacySection> {
                   scale: k,
                   onPressed: () async {
                     await Result.guard(_saglayici.showPrivacyOptions);
+                    _hazirReklamiUnut();
                     await _yukle();
                   },
                 ),

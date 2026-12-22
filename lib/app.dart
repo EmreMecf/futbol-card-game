@@ -16,6 +16,7 @@ import 'core/router/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/viewmodel/auth_view_model.dart';
 import 'features/friends/friend_room_api.dart';
+import 'features/monetization/purchase/purchase_controller.dart';
 import 'features/referral/install_referral.dart';
 import 'features/referral/referral.dart';
 import 'ui_v21/theme/v21_scroll_behavior.dart';
@@ -52,6 +53,8 @@ class _FutbolCardAppState extends State<FutbolCardApp> {
     // Oyunu davet bağlantısından mağazaya gidip yeni kuran oyuncunun kodu
     // (Android: Play referrer, iPhone: panodaki davet adresi); ilk açılışta bir kez
     InstallReferral(getIt<PendingReferral>(), freshInstall: _yeniKurulum).checkOnce().ignore();
+    // 061: yarım kalan ödemeler mağaza ekranı açılmadan da teslim edilsin
+    getIt<PurchaseController>().start();
     // Webde davet adresi doğrudan rotaya gelir; uygulama bağlantısı eklentisi yok
     if (kIsWeb) return;
     _inviteSubscription = AppLinks().uriLinkStream.listen((uri) {

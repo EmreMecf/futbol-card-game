@@ -179,11 +179,12 @@ void main() {
 
     // 4) AYARLAR: dil İngilizce ↔ Türkçe
     git(t, AppRoutes.settings);
-    await bekle(t, find.text('DİL'), 'ayarlar ekranı');
+    // skipOffstage: düğmeye kaydırınca başlık ekranın hemen üstünde kalabilir
+    await bekle(t, find.text('DİL', skipOffstage: false), 'ayarlar ekranı');
     await bas(t, find.byKey(const ValueKey('dil-en')), 'English');
-    await bekle(t, find.text('LANGUAGE'), 'dil İngilizce oldu');
+    await bekle(t, find.text('LANGUAGE', skipOffstage: false), 'dil İngilizce oldu');
     await bas(t, find.byKey(const ValueKey('dil-tr')), 'Türkçe');
-    await bekle(t, find.text('DİL'), 'dil Türkçeye döndü');
+    await bekle(t, find.text('DİL', skipOffstage: false), 'dil Türkçeye döndü');
     // Ekranın altındaki düğmeye kaydırarak inilir (gerçek kullanıcı gibi)
     await t.scrollUntilVisible(find.text('ÇIKIŞ YAP'), 300, scrollable: find.byType(Scrollable).first);
 

@@ -36,12 +36,6 @@ class _V21GemPacksSectionState extends State<V21GemPacksSection> {
   }
 
   @override
-  void dispose() {
-    _c?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final c = _c;
     if (c == null) return const SizedBox.shrink();
@@ -172,7 +166,6 @@ class _V21SeasonPremiumOfferState extends State<V21SeasonPremiumOffer> {
   @override
   void dispose() {
     _c?.removeListener(_durum);
-    _c?.dispose();
     super.dispose();
   }
 

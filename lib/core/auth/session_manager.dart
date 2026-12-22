@@ -17,6 +17,9 @@ class SessionManager extends ChangeNotifier {
   UserModel? _user;
   bool _hazir = false;
 
+  /// [clear] ile [save] arasi: gecikmis profil cevabi oturumu diriltmesin
+  bool _cikildi = false;
+
   SessionManager(this._storage);
 
   /// Uygulama acilisinda cihazdaki oturum okundu mu?
@@ -67,6 +70,7 @@ class SessionManager extends ChangeNotifier {
   /// Giris/kayit sonrasi cagrilir.
   Future<void> save({required AuthTokens tokens, UserModel? user}) async {
     _tokens = tokens;
+    _cikildi = false;
     if (user != null) _user = user;
 
     await _storage.saveTokens(
@@ -88,8 +92,13 @@ class SessionManager extends ChangeNotifier {
     // Jeton yenilemesi ekrani ilgilendirmez; gereksiz yeniden cizim olmasin.
   }
 
-  /// Profil guncellendiginde (mac sonrasi coin/koruma hakki degisir)
+  /// Profil guncellendiginde (mac sonrasi coin/koruma hakki degisir).
+  ///
+  /// Hesap DEGISTIRMEZ (onu [save] yapar): cikistan ya da hesap
+  /// degisiminden sonra gelen gecikmis cevap yok sayilir; yoksa yeni
+  /// oyuncu onceki hesabin bakiyesini gorurdu.
   Future<void> updateUser(UserModel user) async {
+    if (_user != null ? _user!.id != user.id : _cikildi) return;
     _user = user;
     await _storage.saveUser(user.toJson());
     notifyListeners();
@@ -99,6 +108,7 @@ class SessionManager extends ChangeNotifier {
   Future<void> clear() async {
     _tokens = null;
     _user = null;
+    _cikildi = true;
     await _storage.clear();
     AppLogger.info('Oturum temizlendi.', tag: 'OTURUM');
     notifyListeners();

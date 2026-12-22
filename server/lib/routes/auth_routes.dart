@@ -102,7 +102,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
     final userId = kullanici!['id'].toString();
 
     // ---- Baslangic paketini ver ----
-    // Basarisiz olursa kayit yine de gecerlidir; oyuncu sonra tekrar ister.
+    // Basarisiz olursa kayit yine de gecerlidir; GET /api/me tamamlar (094).
     try {
       await db.scalar(
         'select grant_starter_pack(@id::uuid)',
@@ -425,13 +425,25 @@ Router meRoutes(Database db, {SocialTokenVerifier? socialVerifier}) {
     final kullanici = await db.queryOne(
       '''
       select id, email, username, coins, gems, paid_gems, protection_slots, mmr,
-             wins, losses, draws, avatar_url, created_at
+             wins, losses, draws, avatar_url, created_at,
+             not exists (select 1 from user_cards uc where uc.owner_id = users.id) as no_cards
       from users where id = @id::uuid
       ''',
       params: {'id': userId},
     );
 
     if (kullanici == null) throw const ApiException.notFound('Kullanici bulunamadi.');
+
+    // 094: kayitta baslangic paketi verilemediyse burada bir kez tamamlanir.
+    // Yine hata verirse profil acilir, bir sonraki istekte yeniden denenir.
+    if (kullanici['no_cards'] == true) {
+      try {
+        await db.scalar('select ensure_starter_pack(@id::uuid)', params: {'id': userId});
+      } catch (e) {
+        // ignore: avoid_print
+        print('[UYARI] Baslangic paketi tamamlanamadi ($userId): $e');
+      }
+    }
 
     // Aktif mac var mi? (uygulama acilirken devam eden maca donebilsin)
     final aktifMac = await db.scalar(

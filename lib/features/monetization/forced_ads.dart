@@ -13,17 +13,22 @@ import 'monetization_api.dart';
 ///  * YALNIZ doğal arada gösterilir: maç sonucundan çıkarken ve sandık
 ///    açılışı kapanınca. Zamanlayıcıyla kendiliğinden AÇILMAZ (AdMob ve
 ///    mağaza kuralları beklenmedik anda çıkan reklamı yasaklar).
+///  * Hesap ya da reklam izni değişince hazır reklam ve ayar unutulur
+///    ([reset]): yeni hesabın ilk 24 saat kuralı sunucudan yeniden okunur.
 ///  * Maç sürerken asla. Kapalıysa ya da reklam hazır değilse oyuncu
 ///    beklemeden devam eder.
 class ForcedAds {
   final MonetizationApi _api;
   final ForcedAdProvider _provider;
   final DateTime Function() _now;
+  final String? Function() _account;
 
-  ForcedAds(this._api, this._provider, {DateTime Function()? clock})
+  ForcedAds(this._api, this._provider, {DateTime Function()? clock, String? Function()? account})
     // ignore: prefer_initializing_formals
-    : _now = clock ?? DateTime.now {
+    : _now = clock ?? DateTime.now,
+      _account = account ?? (() => null) {
     _last = _now();
+    _owner = _account();
   }
 
   /// Reklam yüklemesi için sürenin dolmasına bu kadar kala başlanır
@@ -40,6 +45,26 @@ class ForcedAds {
   bool _personalized = false;
   Duration interval = const Duration(minutes: 5);
   bool _busy = false;
+  String? _owner;
+
+  /// Her [reset]'te artar: eskiden başlamış hazırlık sonucu yazamaz
+  int _generation = 0;
+
+  /// Hazır reklamı ve okunmuş ayarı unut (hesap ya da reklam izni değişti)
+  void reset() {
+    _generation++;
+    _loadedAt = null;
+    _configAt = null;
+    _enabled = false;
+    _personalized = false;
+  }
+
+  void _checkAccount() {
+    final now = _account();
+    if (now == _owner) return;
+    _owner = now;
+    reset();
+  }
 
   /// Oyuncu az önce reklam izledi: süre baştan başlar
   void noteAdShown() => _last = _now();
@@ -51,19 +76,27 @@ class ForcedAds {
   /// Doğal aradan hemen önce çağrılır (maç sonucu ya da sandık açılınca):
   /// süre dolmak üzereyse reklamı arka planda hazırlar.
   Future<void> prepare() async {
+    _checkAccount();
     if (!_provider.supported || _busy || _ready || !_due(_early)) return;
     _busy = true;
+    final generation = _generation;
+    bool stale() {
+      _checkAccount();
+      return generation != _generation;
+    }
+
     try {
       if (_configAt == null || _now().difference(_configAt!) > _configAge) {
         final c = (await Result.guard(_api.config)).dataOrNull;
-        if (c == null) return;
+        if (c == null || stale()) return;
         _configAt = _now();
         _enabled = c['forced_ads'] == true;
         _personalized = c['personalized_ads'] == true;
         interval = Duration(seconds: (c['forced_ad_interval_seconds'] as num?)?.toInt() ?? 300);
       }
       if (!_enabled || !_due(_early)) return;
-      if (await _provider.load(personalized: _personalized)) _loadedAt = _now();
+      final loaded = await _provider.load(personalized: _personalized);
+      if (loaded && !stale()) _loadedAt = _now();
     } catch (_) {
       // Reklam hiçbir zaman oyunu durdurmaz
     } finally {
@@ -73,6 +106,7 @@ class ForcedAds {
 
   /// Süre dolduysa ve reklam hazırsa gösterir, kapanınca döner.
   Future<void> showIfDue() async {
+    _checkAccount();
     if (_busy || !_enabled || !_ready || !_due() || ActiveMatchGuard.active) return;
     _busy = true;
     _loadedAt = null;

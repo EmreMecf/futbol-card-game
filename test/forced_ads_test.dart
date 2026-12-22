@@ -106,6 +106,40 @@ void main() {
     expect((p.yukleme, p.gosterim), (1, 0));
   });
 
+  test('hesap değişince hazır reklam ve izin unutulur (yeni hesap ilk 24 saat)', () async {
+    String? hesap = 'a';
+    ads = ForcedAds(api, p, clock: () => now, account: () => hesap);
+    now = now.add(const Duration(minutes: 6));
+    await ads.prepare();
+    expect(p.yukleme, 1);
+    hesap = 'b';
+    api.acik = false; // sunucu yeni hesaba izin vermiyor
+    await ads.showIfDue();
+    await ara();
+    expect((p.yukleme, p.gosterim), (1, 0));
+  });
+
+  test('reklam yüklenirken hesap değişirse o reklam gösterilmez', () async {
+    String? hesap = 'a';
+    ads = ForcedAds(api, p, clock: () => now, account: () => hesap);
+    now = now.add(const Duration(minutes: 6));
+    final hazirlik = ads.prepare();
+    hesap = 'b';
+    await hazirlik;
+    await ads.showIfDue();
+    expect(p.gosterim, 0);
+  });
+
+  test('reklam izni değişince hazır reklam atılır, yeniden hazırlanır', () async {
+    now = now.add(const Duration(minutes: 6));
+    await ads.prepare();
+    ads.reset();
+    await ads.showIfDue();
+    expect(p.gosterim, 0);
+    await ara();
+    expect((p.yukleme, p.gosterim), (2, 1));
+  });
+
   test('bir saatten eski hazır reklam kullanılmaz', () async {
     now = now.add(const Duration(minutes: 5));
     await ads.prepare();
