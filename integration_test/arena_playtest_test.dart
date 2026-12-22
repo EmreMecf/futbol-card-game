@@ -86,7 +86,7 @@ void main() {
       await t.tap(dugme('OYNA!').first);
       hamle++;
     }
-    fail('MAÇ 8 DAKİKADA BİTMEDİ ($hamle hamle)\nAdımlar: ${adimlar.join(' → ')}\nEkran: ${ekran()}');
+    fail('MAÇ 8 DAKİKADA BİTMEDİ ($hamle hamle)\nAdımlar: ${adimlar.join(' → ')}');
   }
 
   testWidgets('arena | atla, rakip ara, antrenman, tekrar oyna', (t) async {
