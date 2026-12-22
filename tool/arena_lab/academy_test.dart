@@ -150,7 +150,10 @@ void main() {
     t.view.devicePixelRatio=1;
     t.view.physicalSize=const Size(390,844);
     addTearDown(t.view.reset);
-    final file=File('$root/trace.jsonl')..writeAsStringSync('');
+    final focus=Platform.environment['ARENA_FOCUS']=='first';
+    final file=File(focus?'$root/control.jsonl':'$root/trace.jsonl')..writeAsStringSync('');
+    final paired=File('$root/paired.jsonl')..writeAsStringSync('');
+    const replacement='Bu tur sadece kart oyna. 76 gücündeki defansı seç. Taktik Yok seçili kalsın. KARTI OYNA düğmesine bas.';
     final agent=(await t.runAsync(() async {
       final p=await Process.start('python',['-u','tool/arena_lab/player.py']);
       p.stderr.transform(utf8.decoder).listen((s)=>stderr.write(s));
@@ -164,6 +167,7 @@ void main() {
       for(var profile=0;profile<10;profile++) {
         for(var i=1;i<=10;i++) {
           final lesson=i==10?1:i;
+          if (focus && lesson!=1) continue;
           final seed=12345+100*profile+i;
           await open(t,lesson);
           final opts=options(t)..shuffle(Random(seed));
@@ -174,20 +178,36 @@ void main() {
             moves.add('${String.fromCharCode(65+moves.length)}. ${card.position.code} ${m.tier} ${m.power} + ${m.tactic}');
           }
           final input={'screen':screen,'profile':profile,'moves':moves,'seed':seed,'feedback':''};
-          final idx=(await t.runAsync(() async {
-            agent.p.stdin.writeln(jsonEncode(input));
+          Future<int> infer(Map<String,dynamic> request) async {
+            return (await t.runAsync(() async {
+            agent.p.stdin.writeln(jsonEncode(request));
             await agent.p.stdin.flush();
             if (!await agent.it.moveNext().timeout(const Duration(seconds:60))) throw StateError('no AI selection');
             return jsonDecode(agent.it.current)['pick'] as int;
           }))!;
+          }
+          final idx=await infer(input);
           final m=opts[idx];
           final result=await tryMove(t,m);
           final row={'profile':profile,'i':i,'lesson':lesson,'input':input,'selected':moves[idx],...result};
           file.writeAsStringSync('${jsonEncode(row)}\n',mode:FileMode.append,flush:true);
           print('PLAY $profile $i ${moves[idx]} ${result["result"]}');
+          if (lesson==1) {
+            final body=screen.indexOf('ENERJİ ');
+            if (body<=0) throw StateError('Coach text missing');
+            final revised={...input,'screen':'$replacement ${screen.substring(body)}'};
+            final choice=await infer(revised);
+            await open(t,1);
+            final revisedResult=await tryMove(t,opts[choice]);
+            final comparison={'profile':profile,'i':i,'original':row,
+              'variant':{'input':revised,'selected':moves[choice],...revisedResult}};
+            paired.writeAsStringSync('${jsonEncode(comparison)}\n',mode:FileMode.append,flush:true);
+            print('PAIRED $profile $i ${result["result"]} ${revisedResult["result"]}');
+          }
         }
       }
-      expect(file.readAsLinesSync().length,100);
+      expect(file.readAsLinesSync().length,focus?20:100);
+      expect(paired.readAsLinesSync().length,20);
     } finally {
       agent.p.kill();
       await t.pumpWidget(const SizedBox.shrink());
