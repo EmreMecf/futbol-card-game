@@ -237,7 +237,10 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
         SizedBox(height: 8 * k),
         Row(
           children: [
+            // İki kutu, üç kutudaki boyutunda ortada durur (düğmeler aşağı kaymasın)
+            if (s.noCardLossRules) const Spacer(),
             Expanded(
+              flex: 2,
               child: FittedBox(
                 child: V21RewardCard(
                   icon: const V21CoinIcon(size: 46),
@@ -249,6 +252,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
             ),
             SizedBox(width: 8 * k),
             Expanded(
+              flex: 2,
               child: FittedBox(
                 child: V21RewardCard(
                   icon: const V21StarIcon(size: 46, color: Color(0xFFFFD45E)),
@@ -258,16 +262,21 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
                 ),
               ),
             ),
-            SizedBox(width: 8 * k),
-            Expanded(
-              child: FittedBox(
-                child: V21RewardCard(
-                  icon: const Icon(Icons.shield_rounded, size: 46, color: Color(0xFF8FC8FF)),
-                  value: _signed(d.protectionSlots),
-                  label: 'KORUMA'.tr,
+            // Kart devri olmayan kuralda koruma hakkı hiç değişmez: "0" gösterilmez
+            if (!s.noCardLossRules) ...[
+              SizedBox(width: 8 * k),
+              Expanded(
+                flex: 2,
+                child: FittedBox(
+                  child: V21RewardCard(
+                    icon: const Icon(Icons.shield_rounded, size: 46, color: Color(0xFF8FC8FF)),
+                    value: _signed(d.protectionSlots),
+                    label: 'KORUMA'.tr,
+                  ),
                 ),
               ),
-            ),
+            ] else
+              const Spacer(),
           ],
         ),
       ],

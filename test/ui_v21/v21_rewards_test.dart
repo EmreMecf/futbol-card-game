@@ -302,6 +302,23 @@ void main() {
       await unmount(t);
     });
 
+    testWidgets('kart devri olmayan kural: koruma ve kart satırı yok', (t) async {
+      await pump(
+        t,
+        V21MatchResultView(
+          result: _win.copyWith(cardTransfer: false, cardsWon: const []),
+          rewardDelta: const MatchRewardDelta(coins: 100, rating: 25, protectionSlots: 0),
+          onClose: () {},
+        ),
+      );
+      expect(find.text('+100'), findsOneWidget);
+      expect(find.text('KUPA'), findsOneWidget);
+      expect(find.text('KORUMA'), findsNothing);
+      expect(find.textContaining('KART KAZANDIN'), findsNothing);
+      expect(t.takeException(), isNull);
+      await unmount(t);
+    });
+
     testWidgets('antrenman: ödül kartı yok, "ÖDÜL VE PUAN YOK"', (t) async {
       await pump(
         t,
