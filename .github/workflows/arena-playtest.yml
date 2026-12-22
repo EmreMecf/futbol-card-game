@@ -2,22 +2,19 @@ name: Arena playtest
 on:
   push:
     branches: ["codex/arena-playtest-20261223"]
-    paths:
-      - "integration_test/arena_playtest_test.dart"
-      - "tool/arena_playtest/**"
-      - ".github/workflows/arena-playtest.yml"
-      - "lib/**"
+    paths: ["tool/arena_lab/**","lib/**","integration_test/arena_playtest_test.dart",".github/workflows/arena-playtest.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: arena-playtest-${{ github.ref }}
+  group: arena-lab-${{ github.ref }}
   cancel-in-progress: true
 env:
   FLUTTER_VERSION: "3.50.1"
 jobs:
   tarayici:
     name: Flutter playtest • geçici PostgreSQL
+    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'lab:')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -71,7 +68,7 @@ jobs:
         run: |
           flutter pub get
           (cd server && dart pub get)
-      - name: Oyuncu testi
+      - name: Chrome ve geçici sunucu
         env:
           E2E_HEADLESS: "1"
           E2E_BOYUT: "430,900"
@@ -79,18 +76,60 @@ jobs:
           set -euo pipefail
           export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
           mkdir -p build/playtest
-          if test -f integration_test/arena_playtest_test.dart; then
-            sed 's|integration_test/uctan_uca_test.dart|integration_test/arena_playtest_test.dart|g' scripts/uctan-uca-test.sh > scripts/arena-ci.sh
-            bash scripts/arena-ci.sh
-            cp build/integration_response_data.json build/playtest/report.json
-          else
-            bash scripts/uctan-uca-test.sh
-          fi
-      - name: Rapor
+          sed 's|integration_test/uctan_uca_test.dart|integration_test/arena_playtest_test.dart|g' scripts/uctan-uca-test.sh > scripts/arena-ci.sh
+          bash scripts/arena-ci.sh
+          cp build/integration_response_data.json build/playtest/report.json
+      - name: Akış kayıtları
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: arena-playtest
+          name: chrome-playtest
+          path: build/playtest/
+          if-no-files-found: ignore
+          retention-days: 7
+  academy:
+    name: Academy • Qwen • Flutter
+    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'browser:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    env:
+      ARENA_MODEL: ${{ github.workspace }}/build/player.gguf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Yerel model
+        run: |
+          set -euo pipefail
+          mkdir -p build/playtest
+          python -m pip install --quiet --only-binary=llama-cpp-python llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+          curl --retry 3 -fsSL --max-time 240 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true' -o "$ARENA_MODEL"
+          echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $ARENA_MODEL" | sha256sum -c -
+          python tool/arena_lab/player.py < /dev/null
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Flutter kurulumu
+        run: |
+          cp .env.example .env
+          (cd packages/shared_models && dart pub get && dart run build_runner build --delete-conflicting-outputs)
+          flutter pub get
+      - name: Akademi denemeleri
+        run: |
+          flutter test --reporter expanded --timeout 25m tool/arena_lab/academy_test.dart
+      - name: Türkçe döküm
+        if: always() && hashFiles('build/playtest/trace.jsonl') != ''
+        run: python tool/arena_lab/report.py
+      - name: Denemeler ve ekranlar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: academy-playtest
           path: build/playtest/
           if-no-files-found: ignore
           retention-days: 7
