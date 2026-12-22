@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: arena-lab-${{ github.ref }}
+  group: arena-lab-${{ github.ref }}-${{ startsWith(github.event.head_commit.message, 'browser:') }}
   cancel-in-progress: true
 env:
   FLUTTER_VERSION: "3.50.1"
@@ -93,6 +93,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 32
     env:
+      ARENA_FOCUS: ${{ startsWith(github.event.head_commit.message, 'lab: first') && 'first' || 'all' }}
       ARENA_MODEL: ${{ github.workspace }}/build/player.gguf
     steps:
       - uses: actions/checkout@v4
@@ -123,7 +124,7 @@ jobs:
         run: |
           flutter test --reporter expanded --timeout 25m tool/arena_lab/academy_test.dart
       - name: Türkçe döküm
-        if: always() && hashFiles('build/playtest/trace.jsonl') != ''
+        if: always() && hashFiles('build/playtest/control.jsonl', 'build/playtest/trace.jsonl') != ''
         run: python tool/arena_lab/report.py
       - name: Denemeler ve ekranlar
         if: always()
