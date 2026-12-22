@@ -4,6 +4,25 @@ from collections import Counter
 import json, os
 
 root=Path('build/playtest')
+paired=root/'paired.jsonl'
+if paired.exists():
+    pairs=[json.loads(line) for line in paired.read_text().splitlines()]
+    assert len(pairs)==20 and len({(p['profile'],p['i']) for p in pairs})==20
+    for p in pairs:
+        a,b=p['original']['input'],p['variant']['input']
+        assert all(a[k]==b[k] for k in ('profile','seed','moves')) and a['screen']!=b['screen']
+    summary=['## İlk ders metin karşılaştırması','',
+             'Aynı profil, seçenek sırası ve tohumla iki ayrı model kararı alındı. Yalnızca modele sunulan ilk yönerge değişti. Oyun dosyaları değişmedi. İnsanlar üzerinde deney yapılmadı.',
+             '', '| Yönerge | Geçti | Kazandı, tekrar | Diğer tekrar | Mevki uyarısı |','|---|---:|---:|---:|---:|']
+    for k,label in [('original','Mevcut'),('variant','Açık yönerge')]:
+        n=Counter(p[k]['result'] for p in pairs)
+        summary.append('| '+label+' | '+' | '.join(str(n[x]) for x in ('pass','win_retry','retry','position'))+' |')
+    t='\n'.join(summary)+'\n'
+    print(t)
+    (root/'karsilastirma.md').write_text(t)
+    if 'GITHUB_STEP_SUMMARY' in os.environ:
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as stream: stream.write(t)
+    if not (root/'trace.jsonl').exists(): raise SystemExit(0)
 rows=[json.loads(s) for s in (root/'trace.jsonl').read_text().splitlines() if s]
 labels=['Aceleci','Futbol odaklı','Koleksiyoncu','Deneyci','Tasarrufçu','Savunmacı','Hücumcu','Yönergeyi okuyan','Rekabetçi','Düşük güçle deneyen']
 core=[r for r in rows if r['i']<=9]
