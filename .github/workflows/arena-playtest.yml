@@ -1,0 +1,96 @@
+name: Arena playtest
+on:
+  push:
+    branches: ["codex/arena-playtest-20261223"]
+    paths:
+      - "integration_test/arena_playtest_test.dart"
+      - "tool/arena_playtest/**"
+      - ".github/workflows/arena-playtest.yml"
+      - "lib/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-playtest-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: "3.50.1"
+jobs:
+  tarayici:
+    name: Flutter playtest • geçici PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: futbol
+          POSTGRES_PASSWORD: ci_gecici_sifre
+          POSTGRES_DB: futbol_card
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U futbol -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: futbol
+      PGPASSWORD: ci_gecici_sifre
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: psql istemcisi
+        run: |
+          for attempt in 1 2 3; do
+            if sudo apt-get update -o Acquire::Retries=3 -qq &&
+               sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Acquire::Retries=3 postgresql-client; then
+              psql --version
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "PostgreSQL istemcisi 3 denemede de kurulamadi"
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
+      - name: .env olustur
+        run: cp .env.example .env
+      - name: Ortak modellerin kodunu uret
+        working-directory: packages/shared_models
+        run: |
+          dart pub get
+          dart run build_runner build --delete-conflicting-outputs
+      - name: Bagimliliklar
+        run: |
+          flutter pub get
+          (cd server && dart pub get)
+      - name: Oyuncu testi
+        env:
+          E2E_HEADLESS: "1"
+          E2E_BOYUT: "430,900"
+        run: |
+          set -euo pipefail
+          export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
+          mkdir -p build/playtest
+          if test -f integration_test/arena_playtest_test.dart; then
+            sed 's|integration_test/uctan_uca_test.dart|integration_test/arena_playtest_test.dart|g' scripts/uctan-uca-test.sh > scripts/arena-ci.sh
+            bash scripts/arena-ci.sh
+            cp build/integration_response_data.json build/playtest/report.json
+          else
+            bash scripts/uctan-uca-test.sh
+          fi
+      - name: Rapor
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arena-playtest
+          path: build/playtest/
+          if-no-files-found: ignore
+          retention-days: 7
