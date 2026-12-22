@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 32
     env:
-      ARENA_FOCUS: ${{ startsWith(github.event.head_commit.message, 'lab: first') && 'first' || 'all' }}
+      ARENA_FOCUS: "${{ startsWith(github.event.head_commit.message, 'lab: first') && 'first' || 'all' }}"
       ARENA_MODEL: ${{ github.workspace }}/build/player.gguf
     steps:
       - uses: actions/checkout@v4
