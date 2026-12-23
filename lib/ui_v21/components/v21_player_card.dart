@@ -4,6 +4,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
+import 'v21_card_skin.dart';
 import 'v21_character.dart';
 import 'v21_painters.dart';
 import 'v21_tap.dart';
@@ -73,6 +74,9 @@ class V21PlayerCard extends StatelessWidget {
   /// Nadirlik çerçevesi, güç ve yazılar değişmez.
   final String? skin;
 
+  /// 103: hareketli görünüm bu kartta oynasın mı (elde yalnız seçili kart)
+  final bool skinMotion;
+
   static const double baseWidth = 165;
   static const double baseHeight = 235;
 
@@ -89,6 +93,7 @@ class V21PlayerCard extends StatelessWidget {
     this.favorite = false,
     this.onTap,
     this.skin,
+    this.skinMotion = true,
   });
 
   /// Sunucu kart modelinden
@@ -125,6 +130,8 @@ class V21PlayerCard extends StatelessWidget {
     );
     final art = skin == 'card_skin_night'
         ? CustomPaint(painter: _SkinPainter(skin!, k), child: _portrait(k))
+        : V21CardSkin.supports(skin)
+        ? V21CardSkin(slug: skin!, scale: k, motion: skinMotion, child: _portrait(k))
         : zemin;
 
     final card = Container(

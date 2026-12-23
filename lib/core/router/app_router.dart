@@ -25,6 +25,7 @@ import 'app_routes.dart';
 import '../../features/onboarding/academy_progress.dart';
 import '../../ui_v21/screens/captain/v21_captain_screen.dart';
 import '../../ui_v21/screens/albums/v21_album_screen.dart';
+import '../../ui_v21/screens/inner/v21_card_skin_screen.dart';
 import '../../ui_v21/screens/cup/v21_cup_screen.dart';
 import '../../ui_v21/screens/tutorial/v21_academy_screen.dart';
 import '../../core/l10n/app_language.dart';
@@ -73,6 +74,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.albums,
         builder: (context, state) => const V21AlbumScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.cardSkins,
+        builder: (context, state) => const V21CardSkinScreen(),
       ),
       GoRoute(
         path: AppRoutes.home,

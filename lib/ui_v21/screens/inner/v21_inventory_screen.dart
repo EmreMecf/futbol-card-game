@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
@@ -9,6 +10,7 @@ import '../../components/v21_emotes.dart';
 import '../monetization/v21_cosmetic_shop.dart' show CosmeticOfferArt;
 import '../../ui_v21.dart';
 import '../../../core/l10n/app_language.dart';
+import 'v21_card_skin_screen.dart' show v21AnimatedSkins;
 
 /// V2.1 ENVANTER (referans `assets/v21/screens/inventory.png`).
 ///
@@ -80,6 +82,22 @@ class _Body extends StatelessWidget {
               ),
             ),
             SizedBox(height: 10 * k),
+          ],
+          // 103: özellik kapalıyken katalogda tema yok, düğme de yok
+          if (v21AnimatedSkins(e).isNotEmpty) ...[
+            V21GameButton(
+              key: const Key('gorunumler-ac'),
+              label: 'KART GÖRÜNÜMLERİ'.tr,
+              tone: V21ButtonTone.purple,
+              size: V21ButtonSize.medium,
+              leadingIcon: Icons.style_rounded,
+              scale: k,
+              onPressed: () async {
+                await context.push(AppRoutes.cardSkins);
+                await vm.load();
+              },
+            ),
+            SizedBox(height: 12 * k),
           ],
           if (owned.isEmpty)
             V21EmptyState(

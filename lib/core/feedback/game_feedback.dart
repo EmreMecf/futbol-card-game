@@ -54,6 +54,9 @@ class GameFeedback {
   /// azaltılabilir").
   static bool get cardAnimationsEnabled => _ayarlar?.cardAnimations ?? true;
 
+  /// 103: hareketli kart görünümü (yalnız arka plan) açık mı?
+  static bool get cardSkinMotionEnabled => _ayarlar?.cardSkinMotion ?? true;
+
   /// Son saniyelerde sayacın kırmızıya dönmesi açık mı?
   static bool get turnWarningEnabled => _ayarlar?.turnWarning ?? true;
 

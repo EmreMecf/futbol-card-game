@@ -21,6 +21,7 @@ class SettingsViewModel extends ChangeNotifier {
   static const _anahtarAnimasyon = 'ayar_kart_animasyonlari';
   static const _anahtarSureUyarisi = 'ayar_sure_uyarisi';
   static const _anahtarEmoji = 'ayar_mac_emojileri';
+  static const _anahtarKartHareketi = 'ayar_kart_gorunumu_hareketi';
 
   SharedPreferences? _depo;
 
@@ -30,6 +31,7 @@ class SettingsViewModel extends ChangeNotifier {
   bool _kartAnimasyonlari = true;
   bool _sureUyarisi = true;
   bool _macEmojileri = true;
+  bool _kartHareketi = true;
 
   bool get soundEffects => _sesEfektleri;
   bool get music => _muzik;
@@ -39,6 +41,9 @@ class SettingsViewModel extends ChangeNotifier {
 
   /// 070: maçta emoji düğmesi ve rakip emojileri
   bool get matchEmotes => _macEmojileri;
+
+  /// 103: hareketli kart görünümü oynasın mı (kapalıyken tema durağan çizilir)
+  bool get cardSkinMotion => _kartHareketi;
 
   bool _yuklendi = false;
   bool get isLoaded => _yuklendi;
@@ -57,6 +62,7 @@ class SettingsViewModel extends ChangeNotifier {
       _kartAnimasyonlari = _depo?.getBool(_anahtarAnimasyon) ?? true;
       _sureUyarisi = _depo?.getBool(_anahtarSureUyarisi) ?? true;
       _macEmojileri = _depo?.getBool(_anahtarEmoji) ?? true;
+      _kartHareketi = _depo?.getBool(_anahtarKartHareketi) ?? true;
     } catch (_) {
       // Varsayılanlarla devam
     }
@@ -81,6 +87,9 @@ class SettingsViewModel extends ChangeNotifier {
 
   Future<void> setMatchEmotes(bool acik) =>
       _yaz(_anahtarEmoji, acik, () => _macEmojileri = acik);
+
+  Future<void> setCardSkinMotion(bool acik) =>
+      _yaz(_anahtarKartHareketi, acik, () => _kartHareketi = acik);
 
   /// Önce arayüzü günceller, sonra diske yazar.
   ///

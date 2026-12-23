@@ -54,7 +54,8 @@ begin
     (select count(*)::int from item_definitions
      where slug not like 'frame_league_%' and not coalesce((params ->> 'shop')::boolean, false)
        and not coalesce((params ->> 'pass')::boolean, false)
-       and not (category = 'profile_avatar' and coalesce((params ->> 'free')::boolean, false))), 23);  -- 063 pas, 078 ucretsiz avatarlar
+       and not (category = 'profile_avatar' and coalesce((params ->> 'free')::boolean, false))
+       and not (params ? 'flag')), 23);  -- 063 pas, 078 ucretsiz avatarlar, 103 anahtarli temalar
   perform pg_temp.beklenen('043 lig cerceveleri en fazla 3',
     (select count(*)::int from item_definitions where slug like 'frame_league_%') <= 3, true);
   perform pg_temp.beklenen('kozmetiklerin yuvasi var',

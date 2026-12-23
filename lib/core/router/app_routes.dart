@@ -18,6 +18,9 @@ class AppRoutes {
 
   /// 101: koleksiyon albümleri
   static const String albums = '/albumler';
+
+  /// 103: hareketli kart görünümleri
+  static const String cardSkins = '/kart-gorunumleri';
   static const String deck = '/kadro';
   static const String matchmaking = '/eslesme';
   static const String friends = '/arkadaslar';

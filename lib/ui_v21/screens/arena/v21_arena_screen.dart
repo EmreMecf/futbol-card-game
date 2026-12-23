@@ -1023,6 +1023,8 @@ class _Hand extends StatelessWidget {
                   opacity: ok ? 1 : 0.4,
                   child: V21PlayerCard(
                     skin: EquippedCosmetics.current?.cardSkin,
+                    // Elde yalnız seçili kart oynar: göz yormaz, zayıf cihazda ucuz
+                    skinMotion: isSel,
                     name: c.fullName,
                     artKey: c.slug,
                     position: c.position,

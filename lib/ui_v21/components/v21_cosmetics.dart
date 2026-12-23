@@ -9,6 +9,7 @@ import '../../features/items/cosmetics/avatar_art.dart';
 import '../foundation/v21_colors.dart';
 import '../foundation/v21_typography.dart';
 import '../../core/l10n/app_language.dart';
+import 'v21_card_skin.dart';
 import 'v21_cosmetic_effects.dart';
 export 'v21_cosmetic_effects.dart';
 
@@ -30,7 +31,7 @@ bool cosmeticDrawable(String slot, String slug) => switch (slot) {
   'avatar' => avatarAsset(slug) != null,
   'frame' => cosmeticFramePalette(slug) != null,
   'victory' => cosmeticVictoryDrawable(slug),
-  'card_skin' => slug == 'card_skin_night',
+  'card_skin' => slug == 'card_skin_night' || V21CardSkin.supports(slug),
   'card_back' => cosmeticCardBackColors(slug) != null,
   'stadium' => cosmeticStadiumColors(slug) != null,
   'arena' => slug == 'arena_rainy_night',

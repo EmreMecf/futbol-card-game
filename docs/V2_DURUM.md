@@ -24,7 +24,7 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `weekend_cup_v1`, kapalı |
 | 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `albums_v1`, kapalı |
 | 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `friend_rematch_v1`, kapalı |
-| 07 | Hareketli kart görünümleri | Başlamadı | |
+| 07 | Hareketli kart görünümleri | Kod ve yerel testler bitti; gerçek telefon ölçümü yok | `animated_cards_v1`, kapalı |
 | 08–10 | Kulüp, turnuva, kariyer | Başlamadı | |
 
 ## A0 ve 01: denetim
@@ -150,6 +150,38 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 - Sınır: 1.0.1 kullanan rakip rövanşı göremez; isteyene "bu ekranda değil" yazılır.
 - Sınır: uygulama açıkken sonuç ekranından ayrılmış oyuncuya ayrıca bildirim gitmez.
 
+## 07: denetim ve yapılan
+
+- Kozmetik eşya, kuşanma, sunucu sahiplik denetimi ve "kart görünümü" yuvası (034) hazırdı; tek durağan tema vardı. Hepsi
+  yeniden kullanıldı. Yeni para birimi, reklam ya da ikinci envanter yok.
+- Göç `103_animated_card_skins.sql`: Kuzey Işıkları ücretsiz; Kor Alevi ve Kuyruklu Yıldız yalnız sahip olunca kuşanılır.
+  İkisinin mağaza teklifi **taslaktır** (öneri fiyat 150 elmas); proje sahibi onaylamadan satılmaz.
+- Envanter → KART GÖRÜNÜMLERİ: tema, oyuncunun kendi kartlarında denenir, kuşanılır, çıkarılır. Kilitli tema da denenebilir.
+- Hareket üç yoldan durur: ekrandaki "Kart hareketi" düğmesi, Ayarlar → "Kart parıltısı", telefonun "animasyonları azalt" ayarı.
+  Tema o zaman durağan çizilir.
+- Tema yalnız portrenin arkasındaki zemindir. Güç, mevki ve ad kendi zeminleriyle üstte kalır; süre sayacına dokunulmaz.
+- Maçta masadaki kart ve elde seçili kart oynar, öteki kartlar durağandır. Tema rakibe gitmez; yalnız sahibi görür.
+- Temalar kodla çizilir; ücretli görsel üretimi yapılmadı, uygulama boyutuna görsel eklenmedi.
+
+**Kare maliyeti** (`tool/kart_olcum.dart`, web profil derlemesi, Intel HD 530, 9 kartlı maç yerleşimi, durum başına 6 sn):
+
+| Durum | Normal işlemci: kare/sn, çizim ortancası | 3 kat yavaşlatılmış: kare/sn, çizim ortancası |
+|---|---|---|
+| Klasik kart (başta / sonda) | 59,8 / 59,3; 1,7 / 1,6 ms | 31,3 / 34,5; 13,2 / 12,5 ms |
+| Kuzey Işıkları | 60,3; 2,7 ms | 26,3; 17,7 ms |
+| Kor Alevi | 60,3; 2,3 ms | 27,0; 16,4 ms |
+| Kuyruklu Yıldız | 59,3; 2,3 ms | 26,3; 15,7 ms |
+
+- Normal işlemcide akıcılık değişmiyor. Yavaşlatılmış işlemcide temalar kare hızını yaklaşık beşte bir düşürüyor; orada klasik
+  kart da 60'a ulaşmıyor. Durağan temanın maliyeti oynayana yakın (25,5 kare/sn): en hafif seçenek klasik karttır.
+- Ölçüm iki israfı buldu: durağan kart boşuna ayrı katman açıyordu, Kuzey Işıkları eğri yollarla çiziliyordu. Düzeltmeyle
+  Kuzey Işıkları'nın yavaş işlemcideki çizim süresi 23,8 ms'den 17,7 ms'ye indi.
+- **Sınır: gerçek zayıf telefonda ölçülmedi.** Web çizimi telefon uygulamasından farklıdır. Açmadan önce telefonda
+  `flutter run --profile -t tool/kart_olcum.dart` çalıştırılmalı.
+- Sınır: 1.0.1 yeni temaları çizemez; kuşanmış oyuncu orada klasik kartını görür. Teklif açılsa da 1.0.1'e satılmaz (en az 1.0.2).
+- Bulunan, bu işin dışında: 550 karakter görselinden 40'ının arkası saydam değil, siyah. 1.0.1'de de var; katalogda 5 kart
+  etkileniyor (Mason Cooper, Vincent Leclerc, Nolan Chevalier, Santiago Herrera, Emilia Molina).
+
 ## Kanıt (23.12.2026)
 
 | Test | Sonuç |
@@ -178,7 +210,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 06: iki taraf aynı anda, kabul ile vazgeçme aynı anda, rakip o an başka maça girerken; ayrı bağlantılarla | Hep tek maç; geçti |
 | 06: derlenmiş yerel sunucuda iki hesapla üç maçlık seri (maçlar teslimle bitirildi), 16 saniyelik kopma ve dönüş | Geçti |
 | 06: ekran 320×568, 430×932, 1280×800; 11 durum; TR ve EN | Geçti |
-| Flutter testleri | 1474 geçti, 45 atlandı, 29 kaldı |
+| 07: kapalı/açık, ücretsiz tema, sahiplik reddi, taslak teklif, eski sürüm, geri alma, varlıkların değişmemesi (103 testi) | Geçti |
+| 07: derlenmiş yerel sunucuda aynı anda 8 kuşanma | Tek sahiplik; geçti |
+| 07: güç ve mevki alanı üç temanın üç anında klasik kartla piksel piksel aynı; ad plakasında en çok 16/255 ton farkı | Geçti |
+| 07: ekran 280×653 – 2560×1440 arası 19 boyut, yazı 1,2 kat; TR ve EN | Geçti |
+| Flutter testleri | 1503 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -192,10 +228,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1` ya da `friend_rematch_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
-1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
+`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1`, `friend_rematch_v1` ya da `animated_cards_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
+1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. Kart temaları görünmez olur, sahiplik ve seçim durur;
+anahtar açılınca geri gelir. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
 alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-07 Hareketli kart görünümleri.
+08 Kulüpler.
