@@ -445,6 +445,26 @@ Router matchRoutes(Database db) {
   });
 
   // ------------------------------------------------------------------
+  // RÖVANŞ (102): biten dostluk maçından. Kuralları veritabanı belirler.
+  //   GET  durum (soran oyuncuyu "burada" sayar)
+  //   POST iste ya da karşı tarafın isteğini kabul et
+  //   POST /close reddet, vazgeç ya da ekrandan ayrıl
+  // Hata kodları: rematch_closed, rematch_busy, rematch_deck,
+  // rematch_opponent_away, rematch_opponent_busy, rematch_opponent_deck
+  // ------------------------------------------------------------------
+  Future<Response> rematch(Request request, String matchId, String sql) {
+    final params = {'u': requireUserId(request), 'm': requireMatchUuid(matchId)};
+    return withRuleCodes(() async => jsonOk(RowMappers.asMap(await db.scalar(sql, params: params))));
+  }
+
+  router.get('/<matchId>/rematch', (Request request, String matchId) =>
+      rematch(request, matchId, 'select friend_rematch_state(@u::uuid, @m::uuid)'));
+  router.post('/<matchId>/rematch', (Request request, String matchId) =>
+      rematch(request, matchId, 'select friend_rematch_request(@u::uuid, @m::uuid)'));
+  router.post('/<matchId>/rematch/close', (Request request, String matchId) =>
+      rematch(request, matchId, 'select friend_rematch_close(@u::uuid, @m::uuid)'));
+
+  // ------------------------------------------------------------------
   // TESLIM OL
   // ------------------------------------------------------------------
   router.post('/<matchId>/surrender', (Request request, String matchId) async {
@@ -457,6 +477,14 @@ Router matchRoutes(Database db) {
   });
 
   return router;
+}
+
+/// Biçimi bozuk maç kimliği veritabanına gitmeden 404 olur.
+String requireMatchUuid(String id) {
+  if (!RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$').hasMatch(id)) {
+    throw const ApiException('Maç bulunamadı.', status: 404, code: 'match_not_found');
+  }
+  return id;
 }
 
 /// 097: oyuncu bilgisi içermeyen günlük sayaç; hata isteği bozmaz.

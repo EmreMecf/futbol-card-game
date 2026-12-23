@@ -100,7 +100,12 @@ class AppRouter {
       ),
       GoRoute(
         path: '${AppRoutes.match}/:matchId',
-        builder: (context, state) => V21ArenaScreen(matchId: state.pathParameters['matchId']!),
+        // Anahtar: rövanşta bir maçtan ötekine geçilir; adres kalıbı aynı olduğu için
+        // anahtarsız ekran eski maçta kalırdı
+        builder: (context, state) => V21ArenaScreen(
+          key: ValueKey(state.pathParameters['matchId']),
+          matchId: state.pathParameters['matchId']!,
+        ),
       ),
       GoRoute(
         path: AppRoutes.profile,

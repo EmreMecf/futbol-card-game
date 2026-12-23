@@ -414,7 +414,10 @@ const SAYAC = {
   "weekend_cup.stage3_played": "Bölüm 3: maç kuruldu", "weekend_cup.stage3_won": "Bölüm 3: kazanıldı",
   albums: "Koleksiyon albümleri", "albums.opened_sets_0": "Açıldı: tamamlanan set yok", "albums.opened_sets_1": "Açıldı: 1 set tamam",
   "albums.opened_sets_2": "Açıldı: 2 set tamam", "albums.opened_sets_3": "Açıldı: 3 set tamam",
-  "albums.showcase_saved": "Vitrin kaydedildi", "albums.showcase_cleared": "Vitrin kaldırıldı"};
+  "albums.showcase_saved": "Vitrin kaydedildi", "albums.showcase_cleared": "Vitrin kaldırıldı",
+  friend_rematch: "Dostluk rövanşı", "friend_rematch.offered": "Rövanş yapılabilen maç bitti", "friend_rematch.requested": "Rövanş istendi",
+  "friend_rematch.game2_started": "Serinin 2. maçı kuruldu", "friend_rematch.game3_started": "Serinin 3. maçı kuruldu",
+  "friend_rematch.declined": "İstek reddedildi", "friend_rematch.cancelled": "İsteyen vazgeçti", "friend_rematch.left": "İstek yokken ayrılındı"};
 
 function basitTablo(rows, cols) {
   if (!rows || !rows.length) return el("p", {class: "state", text: "Kayıt yok."});

@@ -23,7 +23,8 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | A2 | Aramada antrenmana erken geçiş deneyi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `early_training_v1`, kapalı |
 | 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `weekend_cup_v1`, kapalı |
 | 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `albums_v1`, kapalı |
-| 06–07 | Rövanş, hareketli kart | Başlamadı | |
+| 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `friend_rematch_v1`, kapalı |
+| 07 | Hareketli kart görünümleri | Başlamadı | |
 | 08–10 | Kulüp, turnuva, kariyer | Başlamadı | |
 
 ## A0 ve 01: denetim
@@ -133,13 +134,29 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
   sandıkta biter; oyuncuların %90'ı üç seti 124 sandıkta bitirir. Paketler ve mevki koruması hesaba katılmadı.
 - Sınır: sahiplik kaydı bırakmadan silinen kart (ör. yönetici elle silerse) albümde sayılmaz.
 
+## 06: denetim ve yapılan
+
+- Özel oda (047), arkadaşı çağırma (058) ve ödülsüz maç bitişi vardı. Maçtan sonra yeniden oynamak için yeni oda ve kod
+  gerekiyordu; seri kaydı yoktu.
+- Göç `102_friend_rematch.sql`: rövanş aynı odada kurulur, bir odada en fazla üç maç oynanır.
+- Çift onay: biri ister, öteki 60 saniye içinde kabul eder. İkisi aynı anda isterse tek maç kurulur. İki tarafın o anki
+  etkin kadrosu kullanılır.
+- İstek maçtan sonraki 5 dakikada yapılabilir. Ret, vazgeçme ya da ekrandan ayrılma o maçın rövanşını kapatır; cevapsız
+  kalan istek yeniden gönderilebilir.
+- Bağlantı: son 15 saniyede ekranda görülmeyen oyuncunun isteği kabul edilemez; dönünce istek kaldığı yerden sürer.
+- Maç her zamanki dostluk maçıdır: puan, altın, sandık, enerji ve arkadaş daveti ilerlemesi değişmez.
+- Panel sonuç ekranının altına sabittir; dostluk dışı maçlarda çizilmez. Rövanşa geçerken reklam gösterilmez.
+- Bulunan sorun: yönlendirici, bir maçtan ötekine geçince eski maç ekranını koruyordu. Maç ekranı artık maç kimliğiyle ayrılır.
+- Sınır: 1.0.1 kullanan rakip rövanşı göremez; isteyene "bu ekranda değil" yazılır.
+- Sınır: uygulama açıkken sonuç ekranından ayrılmış oyuncuya ayrıca bildirim gitmez.
+
 ## Kanıt (23.12.2026)
 
 | Test | Sonuç |
 |---|---|
 | `scripts/db-testleri.sh`: temiz kurulum, kural testleri, maç sürerken yükseltme | Geçti; eskiden beri bilinen "ikinci kez uygulanamaz" uyarısı sürüyor |
 | 094'ten 095'e, eski `-1` ve süren akademi kaydıyla | Geçti |
-| Sunucu analiz + 131 test, ortak modeller 53 test | Geçti |
+| Sunucu analiz + 132 test, ortak modeller 53 test | Geçti |
 | A1: gece yarısı, Türkiye günü, terk, izin, saklama süresi, yetki (096 testi) | Geçti |
 | 02: gerçek kurallarla oynanan 40 rastgele maçta 80 kırılma anı kayıtla karşılaştırıldı; rakip eli sızmıyor, kayıt değişmiyor | Geçti |
 | 02: yerel gerçek sunucuda iki hesapla tam maç; cevap 16 ms | Geçti |
@@ -157,7 +174,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 05: derlenmiş yerel sunucuda iki hesapla uçlar; envanter adresi hatası burada bulunup düzeltildi | Geçti |
 | 05: aynı anda 6 vitrin kaydı, ayrı bağlantılarla | Tek vitrin kaldı; geçti |
 | 05: ekran 320×568, 430×932, 1280×800; TR ve EN; Kartlarım'daki düğme 320×568 – 1920×1080 | Geçti |
-| Flutter testleri | 1463 geçti, 45 atlandı, 29 kaldı |
+| 06: çift onay, ret, süre aşımı, bağlantı kopması, seri sınırı, bozuk kadro, engel, varlıkların değişmemesi (102 testi) | Geçti |
+| 06: iki taraf aynı anda, kabul ile vazgeçme aynı anda, rakip o an başka maça girerken; ayrı bağlantılarla | Hep tek maç; geçti |
+| 06: derlenmiş yerel sunucuda iki hesapla üç maçlık seri (maçlar teslimle bitirildi), 16 saniyelik kopma ve dönüş | Geçti |
+| 06: ekran 320×568, 430×932, 1280×800; 11 durum; TR ve EN | Geçti |
+| Flutter testleri | 1474 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -171,10 +192,10 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1` ya da `albums_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
+`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1` ya da `friend_rematch_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
 1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
 alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-06 Dostluk maçı ve rövanş.
+07 Hareketli kart görünümleri.

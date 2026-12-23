@@ -165,4 +165,46 @@ paralel 6 "select weekend_cup_start('$A', '2027-01-09 12:00+03')"
 kontrol "6 paralel kupa istegi: tek mac, 22 kart" \
   "$(sql "select (select count(*) from matches where status = 'active' and '$A' in (player1_id, player2_id)) || ':' || (select count(*) from match_hands h join weekend_cup_matches c using (match_id))")" "1:22"
 
+# ---- 10) Dostluk rovansi (102): ayni anda istek, kabul, ret ve baska eslesme ----
+sql "select surrender_match('$A', (select id from matches where status = 'active' and '$A' in (player1_id, player2_id)));
+     delete from matchmaking_queue;
+     insert into users (email, password_hash, username) values ('y3@test.local','x','yaris_3'); select grant_starter_pack(id) from users where username = 'yaris_3';
+     insert into economy_config_versions (kind, version, payload, note)
+     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"friend_rematch_v1\": true}'::jsonb, 'yaris testi'
+     from economy_config_versions where kind = 'feature_flags'" >/dev/null
+C=$(sql "select id from users where username = 'yaris_3'")
+suren() { sql "select count(*) from matches where status = 'active' and ('$A' in (player1_id, player2_id) or '$B' in (player1_id, player2_id))"; }
+teslim() { for m in $(sql "select id from matches where status = 'active' and mode in ('friendly', 'ranked')"); do sql "select surrender_match(player1_id, id) from matches where id = '$m'" >/dev/null; done; }
+# Yeni odada bir dostluk maci oynanir ve biter; F = biten mac, iki taraf da sonuc ekraninda
+dostluk() {
+  teslim
+  local k; k=$(sql "select friend_room_create('$A') ->> 'code'")
+  sql "select friend_room_join('$B', '$k'); select friend_room_ready('$A', '$k', $(deste "$A")); select friend_room_ready('$B', '$k', $(deste "$B"))" >/dev/null
+  F=$(sql "select match_id from friend_rooms where invite_code = '$k'")
+  sql "select surrender_match('$B', '$F')" >/dev/null
+  sql "select friend_rematch_state('$A', '$F')" >/dev/null; sql "select friend_rematch_state('$B', '$F')" >/dev/null
+}
+arka() { "$PSQL" -d "$DB" -q -tA -c "$1" >/dev/null 2>&1 & }
+
+dostluk
+for i in 1 2 3; do arka "select friend_rematch_request('$A', '$F')"; arka "select friend_rematch_request('$B', '$F')"; done; wait
+kontrol "rovans: iki taraf ayni anda (3+3 istek): tek mac, tek oda" \
+  "$(suren):$(sql "select status || ':' || (select match_id = next_match_id from friend_rooms r where r.id = room_id) from friend_rematches where match_id = '$F'")" "1:accepted:true"
+
+dostluk
+sql "select friend_rematch_request('$A', '$F')" >/dev/null
+paralel 5 "select friend_rematch_request('$A', '$F')"
+kontrol "rovans: ayni oyuncunun 5 paralel istegi mac kurmaz" "$(suren):$(sql "select status from friend_rematches where match_id = '$F'")" "0:pending"
+for i in 1 2 3; do arka "select friend_rematch_request('$B', '$F')"; arka "select friend_rematch_close('$A', '$F')"; done; wait
+kontrol "rovans: kabul ile vazgecme ayni anda: ya mac var ya kapali" \
+  "$(sql "select (status = 'accepted')::int = $(suren) and status in ('accepted', 'closed') from friend_rematches where match_id = '$F'")" "t"
+
+# A istek gonderip dereceli aramaya girdi; C onunla mac kurarken B kabul ediyor
+dostluk
+sql "select friend_rematch_request('$A', '$F'); select find_match('$A', $(deste "$A"))" >/dev/null
+arka "begin; select find_match('$C', $(deste "$C")); select pg_sleep(1.5); commit;"
+sleep 0.6
+YANIT=$("$PSQL" -d "$DB" -q -tA -c "select friend_rematch_request('$B', '$F')" 2>&1 | grep -o 'rematch_opponent_busy' | head -1 || true); wait
+kontrol "rovans: rakip o an baska maca girdi: ikinci mac kurulmaz" "$(suren):$YANIT" "1:rematch_opponent_busy"
+
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

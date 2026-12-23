@@ -277,6 +277,7 @@ class _BodyState extends State<_Body> {
             : vm.result == null ? 'YENİ MAÇ'.tr : newMatchLabel(vm.result!),
         result: vm.result,
         rewardDelta: vm.rewardDelta,
+        onRematch: (id) => context.go(AppRoutes.matchWithId(id)),
         onClose: () async {
           // 093: süresi geldiyse zorunlu reklam (maç bitti, doğal ara)
           // Öğreticide ve hafta sonu kupasında zorunlu reklam yok

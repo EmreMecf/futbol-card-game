@@ -6,6 +6,9 @@ import '../../../core/audio/game_audio.dart';
 import '../../../core/audio/sound_cues.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/feedback/game_feedback.dart';
+import '../../../core/di/injection.dart';
+import '../../../core/network/api_client.dart';
+import '../../../features/friends/friend_rematch.dart';
 import '../../../features/items/cosmetics/equipped_cosmetics.dart';
 import '../../../features/match/presentation/viewmodel/match_view_model.dart' show MatchRewardDelta;
 import '../../../ui_v21/components/v21_cosmetics.dart';
@@ -14,6 +17,7 @@ import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
 import '../match/v21_match_energy.dart';
 import 'v21_match_panels.dart';
+import 'v21_rematch.dart';
 import 'v21_turning_point.dart';
 import '../../../core/l10n/app_language.dart';
 import '../monetization/v21_ad_widgets.dart';
@@ -46,6 +50,12 @@ class V21MatchResultView extends StatefulWidget {
   /// "YENİ MAÇ" düğmesinin metni (öğreticide "ÖĞRETİCİYE DEVAM" vb.)
   final String newMatchLabel;
 
+  /// 102: dostluk maçının rövanşı kuruldu; yeni maça geçilir
+  final void Function(String matchId)? onRematch;
+
+  /// Testlerde sahte rövanş uçları
+  final FriendRematchGateway? debugRematch;
+
   const V21MatchResultView({
     super.key,
     required this.result,
@@ -53,6 +63,8 @@ class V21MatchResultView extends StatefulWidget {
     this.rewardDelta,
     this.onNewMatch,
     this.newMatchLabel = 'YENİ MAÇ',
+    this.onRematch,
+    this.debugRematch,
   });
 
   @override
@@ -64,6 +76,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
   bool _hapticDone = false;
   bool _promotionClosed = false;
   bool _started = false;
+  FriendRematchController? _rematch;
 
   @override
   void didChangeDependencies() {
@@ -94,8 +107,26 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
     });
   }
 
+  /// Özet sonradan gelebilir; dostluk maçıysa rövanş bir kez başlatılır
+  void _startRematch(MatchResultSummary s) {
+    if (_rematch != null || s.mode != 'friendly' || widget.onRematch == null) return;
+    final api = widget.debugRematch ??
+        (getIt.isRegistered<ApiClient>() ? FriendRematchApi(getIt<ApiClient>(), s.matchId) : null);
+    if (api == null) return;
+    _rematch = FriendRematchController(api, onStarted: (id) {
+      if (mounted) widget.onRematch!(id);
+    })..start();
+  }
+
+  /// Çıkış düğmeleri: araya reklam girse de rakip hemen haber alır
+  void _leaveTo(VoidCallback go) {
+    _rematch?.leave();
+    go();
+  }
+
   @override
   void dispose() {
+    _rematch?.dispose();
     _enter.dispose();
     super.dispose();
   }
@@ -110,6 +141,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
       );
     }
     _haptic(s);
+    _startRematch(s);
     // Giyilen zafer animasyonu varsa varsayılan konfetinin yerine o çizilir
     final zafer = EquippedCosmetics.current?.victory;
     final fireworks = cosmeticVictoryDrawable(zafer);
@@ -140,9 +172,16 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
                   child: Center(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: V21Metrics.maxContentWidth * k),
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(18 * k, 14 * k, 18 * k, 24 * k),
-                        children: _content(context, s, k),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: ListView(
+                              padding: EdgeInsets.fromLTRB(18 * k, 14 * k, 18 * k, 24 * k),
+                              children: _content(context, s, k),
+                            ),
+                          ),
+                          if (_rematch case final r?) V21RematchPanel(controller: r, scale: k),
+                        ],
                       ),
                     ),
                   ),
@@ -317,7 +356,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
               tone: V21ButtonTone.blue,
               size: V21ButtonSize.large,
               scale: k,
-              onPressed: widget.onClose,
+              onPressed: () => _leaveTo(widget.onClose),
             ),
           ),
           if (widget.onNewMatch != null) ...[
@@ -327,7 +366,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
                 label: widget.newMatchLabel.tr,
                 size: V21ButtonSize.large,
                 scale: k,
-                onPressed: widget.onNewMatch,
+                onPressed: () => _leaveTo(widget.onNewMatch!),
               ),
             ),
           ],
