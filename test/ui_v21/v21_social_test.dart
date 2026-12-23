@@ -126,6 +126,9 @@ class FakeSocialApi extends SocialApi {
     return [_p('u2', 'oyuncu_u2')].where((p) => p.username.startsWith(q)).toList();
   }
 
+  /// 101: sunucunun verdiği vitrin (eski sunucuda alan yok)
+  List<Map<String, dynamic>>? showcase;
+
   @override
   Future<PublicProfile> profile(String id) async => PublicProfile.fromJson({
     'id': id,
@@ -146,6 +149,7 @@ class FakeSocialApi extends SocialApi {
       {'card_id': 'c2', 'full_name': 'Taren Volsk', 'position': 'GK', 'tier': 'legend', 'power': 95},
       {'card_id': 'c3', 'full_name': 'Usta Kaleci', 'position': 'GK', 'tier': 'diamond', 'power': 90},
     ],
+    'showcase': showcase,
     'recent_form': ['win', 'loss', 'win', 'draw'],
     'head_to_head': {'matches': 3, 'my_wins': 2, 'their_wins': 1, 'draws': 0},
     'email': 'gizli@ornek.com',
@@ -361,6 +365,16 @@ void main() {
       await settle(t);
       expect(api.calls, contains('request:u2'));
       expect(find.text('İSTEĞİ GERİ ÇEK'), findsOneWidget);
+    });
+
+    testWidgets('101: vitrin varsa en güçlü kartların yerine o görünür', (t) async {
+      api.showcase = [
+        {'card_id': 'v1', 'slug': 'x', 'full_name': 'Vitrin Oyuncusu', 'position': 'MID', 'tier': 'bronze', 'power': 50},
+      ];
+      await pump(t, const V21PlayerProfileScreen(playerId: 'u2'));
+      expect(find.text('VİTRİN'), findsOneWidget);
+      expect(find.text('EN GÜÇLÜ KARTLARI'), findsNothing);
+      expect(find.byType(V21PlayerCard), findsOneWidget);
     });
 
     testWidgets('088: BİLDİR neden seçtirir, sonra engellemeyi önerir; ENGELİ KALDIR geri açar', (t) async {

@@ -411,7 +411,10 @@ const SAYAC = {
   weekend_cup: "Bronz Kupası", "weekend_cup.started": "Etkinliğe başlandı", "weekend_cup.badge_earned": "Rozet kazanıldı",
   "weekend_cup.stage1_played": "Bölüm 1: maç kuruldu", "weekend_cup.stage1_won": "Bölüm 1: kazanıldı",
   "weekend_cup.stage2_played": "Bölüm 2: maç kuruldu", "weekend_cup.stage2_won": "Bölüm 2: kazanıldı",
-  "weekend_cup.stage3_played": "Bölüm 3: maç kuruldu", "weekend_cup.stage3_won": "Bölüm 3: kazanıldı"};
+  "weekend_cup.stage3_played": "Bölüm 3: maç kuruldu", "weekend_cup.stage3_won": "Bölüm 3: kazanıldı",
+  albums: "Koleksiyon albümleri", "albums.opened_sets_0": "Açıldı: tamamlanan set yok", "albums.opened_sets_1": "Açıldı: 1 set tamam",
+  "albums.opened_sets_2": "Açıldı: 2 set tamam", "albums.opened_sets_3": "Açıldı: 3 set tamam",
+  "albums.showcase_saved": "Vitrin kaydedildi", "albums.showcase_cleared": "Vitrin kaldırıldı"};
 
 function basitTablo(rows, cols) {
   if (!rows || !rows.length) return el("p", {class: "state", text: "Kayıt yok."});

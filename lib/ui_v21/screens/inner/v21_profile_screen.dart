@@ -13,6 +13,7 @@ import '../../../features/profile/presentation/viewmodel/profile_view_model.dart
 import '../../../features/social/social_api.dart';
 import '../../../ui_v21/components/v21_cosmetics.dart';
 import '../../ui_v21.dart';
+import '../albums/v21_showcase.dart';
 import '../social/v21_social_screens.dart';
 import 'v21_avatar_picker.dart';
 import '../../../features/items/presentation/viewmodel/items_view_model.dart';
@@ -94,6 +95,8 @@ class _Body extends StatelessWidget {
             ],
           ),
           SizedBox(height: 16 * k),
+          // 101: profil vitrini (özellik kapalıyken yer kaplamaz)
+          V21ShowcaseSection(scale: k),
           V21SectionTitle('BAŞARIMLAR {unlockedAchievementCount}/{length}'.trArgs({'unlockedAchievementCount': vm.unlockedAchievementCount, 'length': achievements.length}), scale: k),
           LayoutBuilder(
             builder: (context, c) {

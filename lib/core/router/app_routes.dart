@@ -15,6 +15,9 @@ class AppRoutes {
   static const String captainQuestion = '/kaptanin-hamlesi';
   static const String weekendCup = '/bronz-kupasi';
   static const String collection = '/koleksiyon';
+
+  /// 101: koleksiyon albümleri
+  static const String albums = '/albumler';
   static const String deck = '/kadro';
   static const String matchmaking = '/eslesme';
   static const String friends = '/arkadaslar';

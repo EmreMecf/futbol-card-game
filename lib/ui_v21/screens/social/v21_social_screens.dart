@@ -11,6 +11,7 @@ import '../../../features/social/social_view_models.dart';
 import '../../components/v21_cosmetics.dart';
 import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
+import '../albums/v21_showcase.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/social/friend_challenge.dart';
 import '../../../core/error/app_exception.dart';
@@ -562,8 +563,11 @@ class _ProfileBody extends StatelessWidget {
             ),
           ],
           SizedBox(height: 16 * k),
-          V21SectionTitle('EN GÜÇLÜ KARTLARI'.tr, scale: k),
-          if (pr.topCards.isEmpty)
+          // 101: oyuncu vitrin seçtiyse en güçlü kartların yerine o görünür
+          V21SectionTitle(pr.showcase.isEmpty ? 'EN GÜÇLÜ KARTLARI'.tr : 'VİTRİN'.tr, scale: k),
+          if (pr.showcase.isNotEmpty)
+            V21ShowcaseRow(cards: pr.showcase, scale: k)
+          else if (pr.topCards.isEmpty)
             Text('Henüz kartı yok.'.tr, style: V21Type.label(13 * k, weight: FontWeight.w600, color: V21Colors.textMuted))
           else
             Row(

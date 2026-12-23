@@ -22,7 +22,8 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | A2 | Kuyruk çakışması düzeltmesi | Kod ve yerel testler bitti | yok (hata düzeltmesi) |
 | A2 | Aramada antrenmana erken geçiş deneyi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `early_training_v1`, kapalı |
 | 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `weekend_cup_v1`, kapalı |
-| 05–07 | Albüm, rövanş, hareketli kart | Başlamadı | |
+| 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `albums_v1`, kapalı |
+| 06–07 | Rövanş, hareketli kart | Başlamadı | |
 | 08–10 | Kulüp, turnuva, kariyer | Başlamadı | |
 
 ## A0 ve 01: denetim
@@ -117,13 +118,28 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 - Sınır: maç kaydında türü "antrenman"dır; ilk maç ve davet ölçümlerinde bota karşı antrenmanla birlikte sayılır.
 - Sınır: rozet başka oyuncuların gördüğü profilde yoktur. Bota karşı kazanma oranı ölçülmedi.
 
+## 05: denetim ve yapılan
+
+- Albüm ya da vitrin yoktu. Açık profil "en güçlü 3 kartı" kendiliğinden gösteriyordu. Oyuncu kimliği `cards.id`'dir;
+  `characters` tablosu hiçbir karta bağlı değil. Katalogda aynı adlı iki oyuncu yok.
+- Göç `101_albums.sql`: kaleci, orta saha ve forvet için 6'şar belirli oyuncu (4 bronz, 2 gümüş).
+- İlerleme ayrı tabloda tutulmaz; eldeki kartlar, oyuncu ilerlemesi, kart devirleri ve görevde eritilen kartlardan hesaplanır.
+  Eski sahiplik bu yüzden taşınmadan sayılır ve bir kez alınan oyuncu albümden düşmez. Kopya, seviye ve görünüm ilerleme sağlamaz.
+- Eksik oyuncuların çıkabildiği sandık, paket ve görevler canlı ayarlardan okunur; kapalı olan kaynak gösterilmez.
+- Vitrin isteğe bağlıdır: en fazla 3 farklı oyuncu, yalnız şu an sahip olunan kartlar. Vitrin seçen oyuncunun açık profilinde
+  "en güçlü kartları" yerine vitrini görünür. Hesap silinince vitrin de silinir.
+- Set tamamlamanın ödülü yoktur; albüm ekranı reklam göstermez.
+- Ulaşılabilirlik (gerçek oranlarla 1500 oyuncu benzetimi, maçların yarısı kazanılır): ilk set ortanca 28, ikinci 45, üçüncü 71
+  sandıkta biter; oyuncuların %90'ı üç seti 124 sandıkta bitirir. Paketler ve mevki koruması hesaba katılmadı.
+- Sınır: sahiplik kaydı bırakmadan silinen kart (ör. yönetici elle silerse) albümde sayılmaz.
+
 ## Kanıt (23.12.2026)
 
 | Test | Sonuç |
 |---|---|
 | `scripts/db-testleri.sh`: temiz kurulum, kural testleri, maç sürerken yükseltme | Geçti; eskiden beri bilinen "ikinci kez uygulanamaz" uyarısı sürüyor |
 | 094'ten 095'e, eski `-1` ve süren akademi kaydıyla | Geçti |
-| Sunucu analiz + 130 test, ortak modeller 53 test | Geçti |
+| Sunucu analiz + 131 test, ortak modeller 53 test | Geçti |
 | A1: gece yarısı, Türkiye günü, terk, izin, saklama süresi, yetki (096 testi) | Geçti |
 | 02: gerçek kurallarla oynanan 40 rastgele maçta 80 kırılma anı kayıtla karşılaştırıldı; rakip eli sızmıyor, kayıt değişmiyor | Geçti |
 | 02: yerel gerçek sunucuda iki hesapla tam maç; cevap 16 ms | Geçti |
@@ -137,7 +153,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 04: aynı anda 6 "OYNA" ve canlı eşleşmeyle çakışma, ayrı bağlantılarla | Tek maç; geçti |
 | 04: derlenmiş yerel sunucuda bota karşı baştan sona bir maç (57 sn, kayıp; aynı bölümde kaldı) | Geçti |
 | 04: ekran 320×568, 430×932, 1280×800; TR ve EN; ana sayfada soru ve kupa şeridi birlikte bütün boyutlarda | Geçti |
-| Flutter testleri | 1444 geçti, 45 atlandı, 29 kaldı |
+| 05: kopya/seviye, eski sahiplik, elden çıkan kart, kaldırılan oyuncu, kaynaklar, vitrin kuralları, hesap silme (101 testi) | Geçti |
+| 05: derlenmiş yerel sunucuda iki hesapla uçlar; envanter adresi hatası burada bulunup düzeltildi | Geçti |
+| 05: aynı anda 6 vitrin kaydı, ayrı bağlantılarla | Tek vitrin kaldı; geçti |
+| 05: ekran 320×568, 430×932, 1280×800; TR ve EN; Kartlarım'daki düğme 320×568 – 1920×1080 | Geçti |
+| Flutter testleri | 1463 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -151,10 +171,10 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1` ya da `weekend_cup_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
+`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1` ya da `albums_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
 1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
 alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-05 Koleksiyon albümleri.
+06 Dostluk maçı ve rövanş.

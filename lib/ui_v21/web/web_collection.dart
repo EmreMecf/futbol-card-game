@@ -31,6 +31,24 @@ class _WebCollectionState extends State<WebCollection> {
       route: AppRoutes.collection,
       children: [
         wBox(258, 100, 1010, 165, Text('KARTLARIM / KOLEKSİYON'.tr, maxLines: 1, style: wTitle(56))),
+        // 101: albümler (özellik kapalıyken görünmez)
+        wBox(
+          800,
+          112,
+          1010,
+          156,
+          V21AlbumGate(
+            builder: (context, s, _, _, reload) => WButton(
+              'ALBÜMLER · {n}/{t}'.trArgs({'n': s.done, 't': s.total}),
+              key: const Key('albumler-ac'),
+              fontSize: 20,
+              onTap: () async {
+                await context.push(AppRoutes.albums);
+                await reload();
+              },
+            ),
+          ),
+        ),
         wBox(
           1020,
           110,

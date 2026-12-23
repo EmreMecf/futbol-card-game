@@ -9,6 +9,7 @@ import '../../../features/collection/presentation/viewmodel/collection_view_mode
 import '../rewards/v21_card_sheets.dart';
 import '../../../features/progress/domain/progress_repository.dart';
 import '../../ui_v21.dart';
+import '../albums/v21_album_gate.dart';
 import '../home/v21_home_nav.dart';
 import '../../web/web_kit.dart';
 import '../../web/web_screens.dart';
@@ -140,6 +141,23 @@ class _BodyState extends State<_Body> {
           ),
           SizedBox(height: 11 * k),
           _CatalogBar(vm: vm, scale: k),
+          // 101: albümler (özellik kapalıyken yer kaplamaz)
+          V21AlbumGate(
+            builder: (context, s, _, _, reload) => Padding(
+              padding: EdgeInsets.only(top: 6 * k, right: 8 * k),
+              child: V21GameButton(
+                key: const Key('albumler-ac'),
+                label: 'ALBÜMLER · {n}/{t}'.trArgs({'n': s.done, 't': s.total}),
+                tone: V21ButtonTone.purple,
+                size: V21ButtonSize.small,
+                scale: k,
+                onPressed: () async {
+                  await context.push(AppRoutes.albums);
+                  await reload();
+                },
+              ),
+            ),
+          ),
           SizedBox(height: 10 * k),
           _TierRow(vm: vm, scale: k),
           SizedBox(height: 10 * k),

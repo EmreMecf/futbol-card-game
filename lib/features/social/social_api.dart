@@ -226,6 +226,9 @@ class PublicProfile {
   final String? badge;
   final List<ShownCard> topCards;
 
+  /// 101: oyuncunun seçtiği vitrin; seçmediyse, özellik kapalıysa ya da sunucu eskiyse boş
+  final List<ShownCard> showcase;
+
   /// 'win' | 'loss' | 'draw', en yeni önce (en fazla 5)
   final List<String> recentForm;
   final HeadToHead headToHead;
@@ -250,6 +253,7 @@ class PublicProfile {
     this.frame,
     this.badge,
     this.topCards = const [],
+    this.showcase = const [],
     this.recentForm = const [],
     this.headToHead = const HeadToHead(),
     this.blocked = false,
@@ -282,6 +286,9 @@ class PublicProfile {
       collectionCount: _i(j['collection_count']),
       frame: eq['frame']?.toString(),
       badge: eq['badge']?.toString(),
+      showcase: [
+        for (final c in j['showcase'] as List? ?? const []) ShownCard.fromJson(Map<String, dynamic>.from(c as Map)),
+      ],
       topCards: [
         for (final c in j['top_cards'] as List? ?? const []) ShownCard.fromJson(Map<String, dynamic>.from(c as Map)),
       ],

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:futbol_card/core/network/api_client.dart';
 import 'package:futbol_card/core/di/injection.dart';
 import 'package:futbol_card/core/error/app_exception.dart';
 import 'package:futbol_card/core/theme/app_theme.dart';
@@ -83,6 +84,19 @@ class _Repo implements CollectionRepository {
   Future<Result<int>> devGrantAllCards() async => const Success(0);
 }
 
+/// Yalnız `/albums` cevabını bilen sunucu
+class _AlbumClient implements ApiClient {
+  @override
+  dynamic noSuchMethod(Invocation i) => i.memberName == #get && i.positionalArguments.first == '/albums'
+      ? Future<Map<String, dynamic>>.value({
+          'open': true,
+          'sets': [
+            {'position': 'GK', 'done': 12, 'total': 18, 'cards': <Object>[]},
+          ],
+        })
+      : super.noSuchMethod(i);
+}
+
 void main() {
   final skipGolden = v21GoldenSkipReason;
   late _Repo repo;
@@ -119,6 +133,17 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
   }
+
+  group('101: albüm düğmesi', () {
+    for (final size in const [Size(320, 568), Size(390, 844), Size(844, 390), Size(1024, 768), Size(1280, 800), Size(1920, 1080)]) {
+      testWidgets('${size.width.toInt()}x${size.height.toInt()} açıkken görünür ve taşmaz', (t) async {
+        getIt.registerSingleton<ApiClient>(_AlbumClient());
+        await pump(t, size);
+        expect(t.takeException(), isNull);
+        expect(find.byKey(const Key('albumler-ac')).hitTestable(), findsOneWidget);
+      });
+    }
+  });
 
   testWidgets('başlık, farklı kart / katalog sayısı ve kartlar sunucudan', (t) async {
     await pump(t, const Size(390, 844));

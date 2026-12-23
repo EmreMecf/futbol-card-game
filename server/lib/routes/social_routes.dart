@@ -144,7 +144,11 @@ Router socialRoutes(Database db) {
 
   router.get('/players/<id>', (Request request, String id) async {
     final userId = await kim(request);
-    final ham = await db.scalar('select public_profile(@u::uuid, @t::uuid)', params: {'u': userId, 't': _id(id)});
+    final ham = await db.scalar(
+      // 101: oyuncunun seçtiği vitrin (anahtar kapalıysa boş)
+      "select public_profile(@u::uuid, @t::uuid) || jsonb_build_object('showcase', profile_showcase(@t::uuid))",
+      params: {'u': userId, 't': _id(id)},
+    );
     if (ham == null) throw const ApiException('Oyuncu bulunamadi.', status: 404, code: 'player_not_found');
     // 088: profili açan bu oyuncuyu engellemiş mi (ENGELİ KALDIR düğmesi)
     final engel = await db.scalar(
