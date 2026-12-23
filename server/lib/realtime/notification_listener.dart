@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:postgres/postgres.dart';
+
 import '../db/database.dart';
 import 'ws_hub.dart';
 
@@ -28,10 +30,77 @@ class NotificationListener {
   StreamSubscription<String>? _ekonomiAboneligi;
   StreamSubscription<String>? _sosyalAboneligi;
 
-  NotificationListener(this._db, this._hub);
+  /// Yoklama araligi ve yeniden baglanma beklemesi (test icin kisaltilir)
+  final Duration heartbeat;
+  final Duration retryDelay;
+
+  Timer? _yoklama;
+  bool _durduruldu = false;
+
+  NotificationListener(
+    this._db,
+    this._hub, {
+    this.heartbeat = const Duration(seconds: 30),
+    this.retryDelay = const Duration(seconds: 2),
+  });
 
   Future<void> start() async {
-    final conn = _db.listenConnection;
+    _dinle(_db.listenConnection);
+    // ignore: avoid_print
+    print('[NOTIFY] Veritabani bildirimleri dinleniyor.');
+  }
+
+  /// Baglanti koparsa (veritabani bakimi, ag kesintisi) kendini yeniler.
+  /// Yenilenmezse oyuncularin soketi acik kalir ama rakip hamlesi hic gelmez:
+  /// uygulama yalniz SOKET kopukken yokladigi icin butun maclar donar.
+  void _dinle(Connection conn) {
+    _abone(conn);
+    unawaited(conn.closed.then((_) => _koptu(conn), onError: (Object _) => _koptu(conn)));
+
+    // Sessizce olen baglanti (karsi taraf kapanis gondermeden gider) ancak
+    // sorgu cevapsiz kalinca anlasilir.
+    _yoklama?.cancel();
+    _yoklama = Timer.periodic(heartbeat, (_) async {
+      try {
+        await conn.execute('select 1').timeout(const Duration(seconds: 10));
+      } catch (_) {
+        _koptu(conn);
+      }
+    });
+  }
+
+  Connection? _aktif;
+
+  Future<void> _koptu(Connection kopan) async {
+    // Ayni kopmayi hem kapanis hem yoklama bildirebilir: bir kez isle
+    if (_durduruldu || !identical(kopan, _aktif)) return;
+    _aktif = null;
+    _yoklama?.cancel();
+    // ignore: avoid_print
+    print('[NOTIFY] Dinleme baglantisi koptu, yenileniyor.');
+    await _abonelikleriBirak();
+
+    while (!_durduruldu) {
+      try {
+        final yeni = await _db.reopenListenConnection();
+        if (_durduruldu) return;
+        _dinle(yeni);
+        // Kopukken kacan olaylar geri gelmez. Soketler kapaninca uygulama
+        // kendiliginden yeniden baglanir ve mac durumunu sunucudan ceker.
+        _hub.disconnectAll();
+        // ignore: avoid_print
+        print('[NOTIFY] Dinleme baglantisi yenilendi.');
+        return;
+      } catch (e) {
+        // ignore: avoid_print
+        print('[NOTIFY] Dinleme baglantisi acilamadi: ${e.runtimeType}');
+        await Future<void>.delayed(retryDelay);
+      }
+    }
+  }
+
+  void _abone(Connection conn) {
+    _aktif = conn;
 
     // ---- MAC OLAYLARI ----
     _macAboneligi = conn.channels['match_events'].listen(
@@ -68,9 +137,6 @@ class NotificationListener {
         print('[NOTIFY] social_events hatasi: $e');
       },
     );
-
-    // ignore: avoid_print
-    print('[NOTIFY] Veritabani bildirimleri dinleniyor.');
   }
 
   void _handleMatchEvent(String payload) {
@@ -166,9 +232,19 @@ class NotificationListener {
   }
 
   Future<void> stop() async {
-    await _sosyalAboneligi?.cancel();
-    await _ekonomiAboneligi?.cancel();
-    await _macAboneligi?.cancel();
-    await _kuyrukAboneligi?.cancel();
+    _durduruldu = true;
+    _yoklama?.cancel();
+    await _abonelikleriBirak();
+  }
+
+  Future<void> _abonelikleriBirak() async {
+    for (final a in [_sosyalAboneligi, _ekonomiAboneligi, _macAboneligi, _kuyrukAboneligi]) {
+      try {
+        await a?.cancel();
+      } catch (_) {
+        // Paket iptalde UNLISTEN gonderir; kopmus baglantida hata firlatir.
+        // Yakalanmazsa sunucu sureci kapanir.
+      }
+    }
   }
 }

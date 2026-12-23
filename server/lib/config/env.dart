@@ -68,6 +68,10 @@ class Env {
   /// /auth uclarina IP basina dakikada izin verilen istek
   static int get authRateLimitPerMinute => intVal('AUTH_RATE_LIMIT', 20);
 
+  /// /auth/refresh icin ayri sinir. Mobil operatorler cok sayida oyuncuyu tek
+  /// IP'den cikarir; jeton 256 bit rastgele oldugu icin deneme riski yoktur.
+  static int get refreshRateLimitPerMinute => intVal('REFRESH_RATE_LIMIT', 300);
+
   // ---- GOOGLE / APPLE GIRISI ----
   /// Kabul edilen Google istemci kimlikleri (virgulle ayrilmis: web, iOS).
   /// Bos ise Google girisi kapalidir.

@@ -40,6 +40,14 @@ class WsHub {
     }
   }
 
+  /// Butun oyuncularin baglantisini kapatir; uygulama yeniden baglanip
+  /// guncel durumu ceker (kacan bildirimlerin telafisi).
+  void disconnectAll() {
+    for (final id in _connections.keys.toList()) {
+      disconnect(id);
+    }
+  }
+
   /// Tek bir kullaniciya mesaj gonderir.
   void sendTo(String userId, Map<String, dynamic> payload) {
     final kume = _connections[userId];

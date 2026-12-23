@@ -141,12 +141,16 @@ Future<void> main(List<String> args) async {
         .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler((Request r) async => hesapSilme.deleteWithPassword(await readJsonBody(r))),
   );
-  api.mount(
-    '/auth',
-    Pipeline()
-        .addMiddleware(rateLimit(authSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
-        .addHandler(authRoutes(db, jwt).call),
+  final yenilemeSiniri = RateLimiter(
+    maxRequests: Env.refreshRateLimitPerMinute,
+    window: const Duration(minutes: 1),
   );
+  final authUclari = authRoutes(db, jwt).call;
+  Handler sinirli(RateLimiter sinir) =>
+      rateLimit(sinir, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops)(authUclari);
+  final auth = sinirli(authSiniri);
+  final yenileme = sinirli(yenilemeSiniri);
+  api.mount('/auth', (Request r) => r.url.path == 'refresh' ? yenileme(r) : auth(r));
 
   // Korumali uc noktalar (jeton GEREKLI)
   final korumali = Pipeline().addMiddleware(requireAuth(jwt, revoked: silinenler));

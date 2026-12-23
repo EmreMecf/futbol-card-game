@@ -72,6 +72,12 @@ class Database {
     }
   }
 
+  /// Kopan dinleme baglantisinin yerine yenisini acar.
+  Future<Connection> reopenListenConnection() async {
+    _listenConnection?.close(force: true).ignore();
+    return _listenConnection = await Connection.open(_endpoint, settings: _settings);
+  }
+
   Future<void> close() async {
     await _listenConnection?.close();
     await _pool.close();

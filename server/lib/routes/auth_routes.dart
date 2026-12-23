@@ -47,6 +47,9 @@ Future<void> _usernameAllowed(Database db, String username) async {
   }
 }
 
+/// Yenilenmis jetonun tekrar kabul edildigi sure (kayip cevap telafisi)
+const refreshReuseWindow = Duration(minutes: 2);
+
 Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerifier}) {
   final router = Router();
   final social = socialVerifier ?? SocialTokenVerifier.fromEnv();
@@ -307,7 +310,8 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
 
     final kayit = await db.queryOne(
       '''
-      select rt.id, rt.user_id, rt.expires_at, rt.revoked_at, u.username
+      select rt.id, rt.user_id, rt.expires_at, rt.revoked_at,
+             u.username, u.is_banned, u.ban_reason
       from refresh_tokens rt
       join users u on u.id = rt.user_id
       where rt.token_hash = @hash
@@ -315,8 +319,20 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
       params: {'hash': hash},
     );
 
-    if (kayit == null || kayit['revoked_at'] != null) {
+    // Kisa sure once yenilenmis jeton bir kez daha kabul edilir: cevap
+    // yolda kaybolduysa oyuncunun elinde yalniz eski jeton vardir ve
+    // haksiz yere cikis yapmis olurdu. Cikista satir silinir, bu kapsamda degil.
+    final yenilendi = kayit?['revoked_at'] as DateTime?;
+    if (kayit == null ||
+        (yenilendi != null && DateTime.now().toUtc().difference(yenilendi) > refreshReuseWindow)) {
       throw const ApiException.unauthorized();
+    }
+
+    if (kayit['is_banned'] == true) {
+      throw ApiException(
+        'Hesabiniz askiya alinmis. Sebep: ${kayit['ban_reason'] ?? 'Belirtilmemis'}',
+        status: 403,
+      );
     }
 
     final expiresAt = kayit['expires_at'] as DateTime;
@@ -328,9 +344,9 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
     }
 
     // ROTASYON: Eski jetonu iptal edip yenisini veriyoruz.
-    // Boylece calinan bir jeton en fazla bir kez kullanilabilir.
+    // Boylece calinan bir jeton [refreshReuseWindow] sonunda ise yaramaz.
     await db.query(
-      'update refresh_tokens set revoked_at = now() where id = @id::uuid',
+      'update refresh_tokens set revoked_at = now() where id = @id::uuid and revoked_at is null',
       params: {'id': kayit['id'].toString()},
     );
 
@@ -353,7 +369,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
 
     if (refreshToken is String && refreshToken.isNotEmpty) {
       await db.query(
-        'update refresh_tokens set revoked_at = now() where token_hash = @hash',
+        'delete from refresh_tokens where token_hash = @hash',
         params: {'hash': jwt.hashRefreshToken(refreshToken)},
       );
     }

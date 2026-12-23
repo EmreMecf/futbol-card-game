@@ -103,13 +103,20 @@ class ApiClient {
       return handler.next(error);
     }
 
-    final yenilendi = await _refreshToken();
+    final gonderilen = _session.refreshToken;
+    final (sonuc, yenilemeHatasi) = await _refreshToken();
 
-    if (!yenilendi) {
-      // Yenileme de basarisiz -> oturum gercekten bitti
-      await _session.clear();
-      onSessionExpired?.call();
+    if (sonuc == _Yenileme.reddedildi) {
+      // Sunucu jetonu reddetti -> oturum gercekten bitti
+      if (_session.refreshToken == gonderilen) {
+        await _session.clear();
+        onSessionExpired?.call();
+      }
       return handler.next(error);
+    }
+    if (sonuc == _Yenileme.gecici) {
+      // Ag kesintisi ya da sunucu mesgul: oturum durur, oyuncu yeniden dener
+      return handler.next(yenilemeHatasi ?? error);
     }
 
     // Ayni istegi yeni jetonla tekrar gonder
@@ -138,16 +145,18 @@ class ApiClient {
   /// Basarisizsa oturumu kapatmaz; o karar REST isteklerine aittir.
   Future<bool> refreshSession() {
     if (_session.refreshToken == null) return Future.value(false);
-    return _refreshToken();
+    return _refreshToken().then((r) => r.$1 == _Yenileme.basarili);
   }
 
-  Completer<bool>? _yenilemeIslemi;
+  Completer<(_Yenileme, DioException?)>? _yenilemeIslemi;
 
-  Future<bool> _refreshToken() async {
+  Future<(_Yenileme, DioException?)> _refreshToken() async {
     final mevcut = _yenilemeIslemi;
     if (mevcut != null) return mevcut.future;
 
-    final islem = Completer<bool>();
+    final islem = Completer<(_Yenileme, DioException?)>();
+    (_Yenileme, DioException?) sonuc = (_Yenileme.gecici, null);
+    final gonderilen = _session.refreshToken;
     _yenilemeIslemi = islem;
 
     try {
@@ -155,31 +164,37 @@ class ApiClient {
 
       // Yenileme istegi ana Dio ornegini kullanmaz ki araya giren
       // interceptor tekrar tetiklenmesin.
-      final temizDio = Dio(BaseOptions(baseUrl: '${AppConfig.apiBaseUrl}/api'));
+      final sure = Duration(seconds: AppConfig.requestTimeoutSeconds);
+      final temizDio = Dio(BaseOptions(
+        baseUrl: '${AppConfig.apiBaseUrl}/api',
+        connectTimeout: sure,
+        receiveTimeout: sure,
+        sendTimeout: sure,
+      ));
       final cevap = await temizDio.post<Map<String, dynamic>>(
         '/auth/refresh',
-        data: {'refresh_token': _session.refreshToken},
+        data: {'refresh_token': gonderilen},
       );
 
       final jetonlar = cevap.data?['tokens'] as Map<String, dynamic>?;
-      if (jetonlar == null) {
-        islem.complete(false);
-        return false;
+      // Beklerken cikis yapildiysa ya da hesap degistiyse oturumu diriltme
+      if (jetonlar != null && _session.refreshToken == gonderilen) {
+        // Paylasilan model: sunucunun gonderdigi bicimle birebir ayni.
+        await _session.updateTokens(AuthTokens.fromJson(jetonlar));
+        AppLogger.info('Jeton yenilendi.', tag: 'AG');
+        sonuc = (_Yenileme.basarili, null);
       }
-
-      // Paylasilan model: sunucunun gonderdigi bicimle birebir ayni.
-      await _session.updateTokens(AuthTokens.fromJson(jetonlar));
-
-      AppLogger.info('Jeton yenilendi.', tag: 'AG');
-      islem.complete(true);
-      return true;
+    } on DioException catch (e) {
+      final kod = e.response?.statusCode;
+      AppLogger.warning('Jeton yenilenemedi: ${kod ?? e.type.name}', tag: 'AG');
+      sonuc = (kod == 401 || kod == 403 ? _Yenileme.reddedildi : _Yenileme.gecici, e);
     } catch (e) {
       AppLogger.warning('Jeton yenilenemedi: $e', tag: 'AG');
-      islem.complete(false);
-      return false;
     } finally {
       _yenilemeIslemi = null;
+      islem.complete(sonuc);
     }
+    return sonuc;
   }
 
   bool _isAuthEndpoint(String yol) =>
@@ -261,3 +276,6 @@ class ApiClient {
     return <String, dynamic>{};
   }
 }
+
+/// Jeton yenileme sonucu: yalniz [reddedildi] oturumu kapatir.
+enum _Yenileme { basarili, reddedildi, gecici }
