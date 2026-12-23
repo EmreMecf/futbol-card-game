@@ -162,6 +162,9 @@ abstract class MatchState with _$MatchState {
     /// maçı değilse null.
     int? tutorialStep,
 
+    /// 100: hafta sonu kupasının bölümü (1-3); kupa maçı değilse null.
+    int? cupStage,
+
     /// Maçın kural sürümünde kart el değiştirir mi? null: eski sunucu.
     bool? cardTransfer,
   }) = _MatchState;

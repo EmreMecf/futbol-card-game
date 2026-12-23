@@ -72,7 +72,9 @@ class Achievement {
   ///
   /// [rank] null ise (henüz yüklenmedi ya da hata) lig başarımları
   /// "kilitli" görünür; yanlışlıkla "açık" görünmesinden iyidir.
-  static List<Achievement> evaluate(UserModel? user, PlayerRank? rank) {
+  /// [bronzeCup]: 100, Bronz Kupası kazanıldı mı? null ise (etkinlik kapalı,
+  /// eski sunucu ya da hata) rozet listede hiç yer almaz.
+  static List<Achievement> evaluate(UserModel? user, PlayerRank? rank, {bool? bronzeCup}) {
     final g = user?.wins ?? 0;
     final toplam = g + (user?.losses ?? 0) + (user?.draws ?? 0);
     final lig = _ligSeviyesi(rank);
@@ -134,6 +136,16 @@ class Achievement {
         current: lig >= 2 ? 1 : 0,
         target: 1,
       ),
+      if (bronzeCup != null)
+        Achievement(
+          id: 'bronz_kupa',
+          title: 'Bronz Kupası'.tr,
+          description: 'Hafta sonu etkinliğinin üç bölümünü kazan'.tr,
+          icon: Icons.emoji_events_rounded,
+          color: const Color(0xFFD08A4E),
+          current: bronzeCup ? 1 : 0,
+          target: 1,
+        ),
     ];
   }
 }

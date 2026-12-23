@@ -279,7 +279,8 @@ class _BodyState extends State<_Body> {
         rewardDelta: vm.rewardDelta,
         onClose: () async {
           // 093: süresi geldiyse zorunlu reklam (maç bitti, doğal ara)
-          if (vm.matchState?.isTutorial != true) await showForcedAdIfDue();
+          // Öğreticide ve hafta sonu kupasında zorunlu reklam yok
+          if (vm.matchState?.isTutorial != true && vm.matchState?.cupStage == null) await showForcedAdIfDue();
           if (context.mounted) context.go(AppRoutes.home);
         },
         onNewMatch: () async {
@@ -292,6 +293,8 @@ class _BodyState extends State<_Body> {
             } else {
               context.go('${AppRoutes.matchmaking}?academy=1');
             }
+          } else if (state?.cupStage != null) {
+            context.go(AppRoutes.weekendCup);
           } else {
             await showForcedAdIfDue();
             if (!context.mounted) return;
@@ -493,7 +496,9 @@ class _Scoreboard extends StatelessWidget {
             'earlyFinishCards': d.earlyFinishCards,
           })
         : 'TUR {roundNumber}/{squadSize}'.trArgs({'roundNumber': d.roundNumber, 'squadSize': GameRules.squadSize});
-    final mode = d.mode == 'friendly'
+    final mode = d.cupStage != null
+        ? 'BRONZ KUPASI {p}/3 · ÖDÜLSÜZ'.trArgs({'p': d.cupStage!})
+        : d.mode == 'friendly'
         ? 'ARKADAŞ MAÇI · ÖDÜL YOK'.tr
         : (d.isTutorial ? 'ÖĞRETİCİ · ÖDÜLSÜZ'.tr : (d.isTraining ? 'ANTRENMAN · ÖDÜLSÜZ'.tr : 'DERECELİ'.tr));
     return Semantics(

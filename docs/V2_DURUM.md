@@ -21,7 +21,8 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | 03 | Kaptanın Hamlesi (7 günlük soru) | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `captain_daily_v1`, kapalı |
 | A2 | Kuyruk çakışması düzeltmesi | Kod ve yerel testler bitti | yok (hata düzeltmesi) |
 | A2 | Aramada antrenmana erken geçiş deneyi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `early_training_v1`, kapalı |
-| 04–07 | Etkinlik, albüm, rövanş, hareketli kart | Başlamadı | |
+| 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `weekend_cup_v1`, kapalı |
+| 05–07 | Albüm, rövanş, hareketli kart | Başlamadı | |
 | 08–10 | Kulüp, turnuva, kariyer | Başlamadı | |
 
 ## A0 ve 01: denetim
@@ -97,8 +98,24 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 - Deney `early_training_v1`: oyuncuların kimliğe bağlı sabit yarısı "Botla antrenman" düğmesini 20 yerine 8. saniyede görür.
   Kuyruktan yalnız oyuncu düğmeye basınca çıkılır. Kuyruğa giren her arama grubuyla sayılır; hemen eşleşen arama kuyruğa girmediği için sayılmaz.
   `training_mode` kapalıysa düğme iki grupta da çıkmaz.
+- İki hatanın düzeltmesi `main` dalına da eklendi (`095_queue_race_fix.sql`). Göçler dosya adıyla izlendiği için V2'nin 095'iyle
+  çakışmaz; V2'nin 099'u aynı işlevleri deney sayaçlarıyla yeniden yazar.
 - Denetlenmeyen konu: `bots_v1` anahtarı açıksa dereceli arama belli süre sonra oyuncuya sormadan bot verir (041'den beri). Üretimdeki değeri
   buradan görülmedi; "onaysız bot yok" kuralı için kapalı olmalı.
+
+## 04: denetim ve yapılan
+
+- Etkinlik, turnuva ya da zamanlı içerik yoktu. Bot rakip (041), ödülsüz maç bitişi (041), eşleştirme kilidi (099), sayaç (097) ve
+  profildeki başarımlar hazırdı; yeniden kullanıldı. Yeni maç motoru, ekonomi ya da canlı eşleşme sırası yok.
+- Göç `100_weekend_cup.sql`: cumartesi 00:00 – pazartesi 00:00 (Türkiye saati), üç bölüm (bronz, gümüş, altın kartlar).
+- İki taraf aynı 11 hazır kartla oynar. Kadro o hafta sonu herkeste aynıdır, her hafta değişir. Kartlar botun üstünde durur;
+  oyuncunun koleksiyonu, kadrosu, puanı, enerjisi ve sandıkları değişmez. Seviye bonusu yoktur.
+- Kazanan sıradaki bölüme geçer; kaybeden ya da berabere kalan aynı bölümü ücretsiz tekrarlar.
+- Süre bitmeden başlatılan maç, sonra bitse de sayılır. Yarım maç ana sayfadan ve kupa ekranından sürdürülür.
+- Rozet "Bronz Kupası" bir kez kazanılır, profildeki başarımlarda görünür. Anahtar kapansa da kazanılmış rozet durur.
+- Kupa maçının sonunda zorunlu reklam gösterilmez.
+- Sınır: maç kaydında türü "antrenman"dır; ilk maç ve davet ölçümlerinde bota karşı antrenmanla birlikte sayılır.
+- Sınır: rozet başka oyuncuların gördüğü profilde yoktur. Bota karşı kazanma oranı ölçülmedi.
 
 ## Kanıt (23.12.2026)
 
@@ -116,7 +133,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 03: yerel gerçek sunucuda aynı anda 6 yanıt; yalnız biri "ilk" sayıldı | Geçti |
 | 03: ekran 320×568, 430×932, 1280×800; yazı uygulama sınırı 1,2 kata kadar; TR ve EN; ekran okuyucu etiketleri | Geçti |
 | A2: iptal, antrenman ve yeniden arama, eşleşmeyle aynı anda, ayrı bağlantılarla (`scripts/esz-zamanli-yaris-testi.sh`) | Düzeltmeden önce ilk ikisi kaldı, sonra üçü de geçti |
-| Flutter testleri | 1429 geçti, 45 atlandı, 29 kaldı |
+| 04: pencere sınırları, eşit kart, ilerleme, devam, süre sonrası bitiş, tek rozet, oyuncunun varlığının değişmemesi (100 testi) | Geçti |
+| 04: aynı anda 6 "OYNA" ve canlı eşleşmeyle çakışma, ayrı bağlantılarla | Tek maç; geçti |
+| 04: derlenmiş yerel sunucuda bota karşı baştan sona bir maç (57 sn, kayıp; aynı bölümde kaldı) | Geçti |
+| 04: ekran 320×568, 430×932, 1280×800; TR ve EN; ana sayfada soru ve kupa şeridi birlikte bütün boyutlarda | Geçti |
+| Flutter testleri | 1444 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -130,10 +151,10 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1` ya da `early_training_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
+`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1` ya da `weekend_cup_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
 1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
 alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-04 Hafta sonu etkinlikleri (Bronz Kupası).
+05 Koleksiyon albümleri.

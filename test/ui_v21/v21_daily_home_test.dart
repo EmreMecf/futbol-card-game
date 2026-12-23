@@ -40,10 +40,15 @@ class _SahteGunluk implements DailyLoopService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 098: yalnız günün sorusunu bilen sunucu
+/// 098, 100: günün sorusu ve hafta sonu kupası açık (en dolu ana sayfa)
 class _SoruluApi implements ApiClient {
   @override
-  dynamic noSuchMethod(Invocation i) => i.memberName == #get && i.positionalArguments.first == '/captain'
+  dynamic noSuchMethod(Invocation i) => i.memberName == #get && i.positionalArguments.first == '/cup'
+      ? Future<Map<String, dynamic>>.value({
+          'open': true, 'badge': false, 'live': true, 'starts_at': '2027-01-08T21:00:00Z', 'ends_at': '2027-01-10T21:00:00Z',
+          'server_time': '2027-01-09T10:00:00Z', 'stage_won': 1, 'stages': 3, 'match_id': null, 'cards': <Object>[],
+        })
+      : i.memberName == #get && i.positionalArguments.first == '/captain'
       ? Future<Map<String, dynamic>>.value({'open': true, 'day': '2026-12-23', 'played': 2, 'length': 7, 'first_correct': 1, 'answered': false, 'solved': false})
       : throw StateError('beklenmeyen istek');
 }
@@ -116,11 +121,12 @@ void main() {
   }
 
   for (final boyut in kV21AllSizes) {
-    testWidgets('günlük soru şeridiyle ${v21SizeName(boyut)} taşmaz', (t) async {
+    testWidgets('soru ve kupa şeridiyle ${v21SizeName(boyut)} taşmaz', (t) async {
       getIt.registerSingleton<ApiClient>(_SoruluApi());
       await kur(t, boyut);
       expect(t.takeException(), isNull);
       expect(find.text('KAPTANIN HAMLESİ · 2/7'), findsOneWidget);
+      expect(find.text('BRONZ KUPASI · 1/3'), findsOneWidget);
       expect(find.text('MAÇA BAŞLA'), findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
     });

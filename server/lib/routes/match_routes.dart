@@ -488,7 +488,8 @@ Future<Map<String, dynamic>> _macModuEkle(
   Map<String, dynamic> harita,
 ) async {
   final satir = await db.queryOne(
-    'select m.mode, m.tutorial_step, g.card_transfer '
+    'select m.mode, m.tutorial_step, g.card_transfer, '
+    '(select c.stage from weekend_cup_matches c where c.match_id = m.id) as cup_stage '
     'from matches m left join game_rule_versions g on g.version = m.rules_version '
     'where m.id = @matchId::uuid',
     params: {'matchId': matchId},
@@ -496,6 +497,7 @@ Future<Map<String, dynamic>> _macModuEkle(
   final sonuc = Map<String, dynamic>.from(harita);
   sonuc['mode'] = satir?['mode']?.toString() ?? 'ranked';
   sonuc['tutorial_step'] = satir?['tutorial_step'];
+  sonuc['cup_stage'] = satir?['cup_stage']; // 100
   // Maçın kural sürümünde kart el değiştirir mi? (sonuç ekranı metni için)
   sonuc['card_transfer'] = satir?['card_transfer'];
   if (opponentNameHidden(sonuc['mode'].toString()) && sonuc['opponent'] is Map) {

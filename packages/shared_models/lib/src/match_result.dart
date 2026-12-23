@@ -52,6 +52,9 @@ abstract class MatchResultSummary with _$MatchResultSummary {
     /// 042: öğretici adımı (yalnız öğretici maçında)
     int? tutorialStep,
 
+    /// 100: hafta sonu kupasının bölümü (1-3); kupa maçı değilse null.
+    int? cupStage,
+
     /// Maçın kural sürümünde kart el değiştirir mi? null: eski sunucu
     /// (bilinmiyor; eski metinler gösterilir).
     bool? cardTransfer,

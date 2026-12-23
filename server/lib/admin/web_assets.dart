@@ -398,7 +398,7 @@ const yuzde = (v) => v === null || v === undefined ? "veri yok" : "%" + (v * 100
 const kart = (ad, deger, not) => el("div", {class: "card"}, el("span", {class: "muted", text: ad}), el("b", {text: fmt(deger)}),
   not ? el("span", {class: "muted", text: not}) : null);
 
-// 097/098: feature_counters adları
+// 097 ve sonrası: feature_counters adları
 const SAYAC = {
   turning_point: "Kırılma anı", "turning_point.shown": "Panel gösterildi", "turning_point.tried": "Başka hamle denendi",
   captain_daily: "Kaptanın Hamlesi", "captain_daily.started": "Soru açıldı", "captain_daily.answered": "İlk yanıt verildi",
@@ -407,7 +407,11 @@ const SAYAC = {
   early_training: "Erken antrenman deneyi", "early_training.early_search": "8 sn grubu: kuyruğa girdi", "early_training.early_matched": "8 sn grubu: eşleşti",
   "early_training.early_left": "8 sn grubu: aramadan çıktı", "early_training.early_training": "8 sn grubu: aramadan antrenmana geçti",
   "early_training.control_search": "20 sn grubu: kuyruğa girdi", "early_training.control_matched": "20 sn grubu: eşleşti",
-  "early_training.control_left": "20 sn grubu: aramadan çıktı", "early_training.control_training": "20 sn grubu: aramadan antrenmana geçti"};
+  "early_training.control_left": "20 sn grubu: aramadan çıktı", "early_training.control_training": "20 sn grubu: aramadan antrenmana geçti",
+  weekend_cup: "Bronz Kupası", "weekend_cup.started": "Etkinliğe başlandı", "weekend_cup.badge_earned": "Rozet kazanıldı",
+  "weekend_cup.stage1_played": "Bölüm 1: maç kuruldu", "weekend_cup.stage1_won": "Bölüm 1: kazanıldı",
+  "weekend_cup.stage2_played": "Bölüm 2: maç kuruldu", "weekend_cup.stage2_won": "Bölüm 2: kazanıldı",
+  "weekend_cup.stage3_played": "Bölüm 3: maç kuruldu", "weekend_cup.stage3_won": "Bölüm 3: kazanıldı"};
 
 function basitTablo(rows, cols) {
   if (!rows || !rows.length) return el("p", {class: "state", text: "Kayıt yok."});

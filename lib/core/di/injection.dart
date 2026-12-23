@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+import '../../features/cup/weekend_cup.dart';
+import '../utils/result.dart';
 import '../../features/account/account_deletion.dart';
 import '../../features/emotes/emote_api.dart';
 import '../../features/items/cosmetics/player_frames.dart';
@@ -350,6 +352,10 @@ Future<void> configureDependencies() async {
         getIt<SessionManager>(),
         collectionRepository: getIt<CollectionRepository>(),
         favorites: getIt<FavoritesStore>(),
+        bronzeCup: () async {
+          final s = (await Result.guard(CupApi(getIt<ApiClient>()).state)).dataOrNull;
+          return s == null || !(s.open || s.badge) ? null : s.badge;
+        },
       ),
     )
     // Ayarlar cihazda saklandigi icin repository'ye ihtiyaci yok.

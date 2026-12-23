@@ -81,7 +81,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
     if (_hapticDone) return;
     _hapticDone = true;
     // 093: çıkışta gösterilecek zorunlu reklam arka planda hazırlansın
-    if (s.mode != 'tutorial') prepareForcedAd();
+    if (s.mode != 'tutorial' && s.cupStage == null) prepareForcedAd();
     GameFeedback.haptic(s.didIWin ? HapticStrength.heavy : (s.isDraw ? HapticStrength.light : HapticStrength.medium));
     // Jingle maç müziğini durdurur; ödül sesleri jingle başladıktan sonra
     GameAudio.jingle(s.didIWin ? Jingle.victory : (s.isDraw ? Jingle.draw : Jingle.defeat));
@@ -179,7 +179,9 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
     return [
       if (!ranked)
         Text(
-          s.mode == 'tutorial'
+          s.cupStage != null
+              ? 'BRONZ KUPASI · BÖLÜM {p}/3'.trArgs({'p': s.cupStage!})
+              : s.mode == 'tutorial'
               ? 'ÖĞRETİCİ {p}/3 · ÖDÜL VE PUAN YOK'.trArgs({'p': s.tutorialStep ?? 1})
               : (s.mode == 'training' ? 'ANTRENMAN · ÖDÜL VE PUAN YOK'.tr : 'ÖDÜL VE PUAN YOK'.tr),
           textAlign: TextAlign.center,
@@ -220,6 +222,19 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
       ],
       SizedBox(height: 4 * k),
       _ScorePanel(result: s, me: me, scale: k),
+      if (s.cupStage case final stage?) ...[
+        SizedBox(height: 10 * k),
+        Text(
+          !s.didIWin
+              ? 'Bölümü geçmek için kazanman gerekir. Ücretsiz yeniden deneyebilirsin.'.tr
+              : stage < 3
+              ? 'Bölümü geçtin!'.tr
+              : 'Bronz Kupası\'nı kazandın!'.tr,
+          key: const Key('kupa-sonuc'),
+          textAlign: TextAlign.center,
+          style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop),
+        ),
+      ],
       if (s.mode == 'tutorial' && s.tutorialStep == 3) ...[
         SizedBox(height: 10 * k),
         Text(
@@ -506,6 +521,10 @@ class _CardsRow extends StatelessWidget {
 
 /// Sonuç ekranının ana düğmesi: öğreticide sıradaki adıma yönlendirir.
 String newMatchLabel(MatchResultSummary s) {
+  if (s.cupStage case final stage?) {
+    if (!s.didIWin) return 'YENİDEN DENE'.tr;
+    return stage < 3 ? 'SIRADAKİ BÖLÜM'.tr : 'KUPAYA DÖN'.tr;
+  }
   if (s.mode != 'tutorial') return 'YENİ MAÇ'.tr;
   return (s.tutorialStep ?? 1) >= 3 ? 'DERECELİ MAÇA GEÇ'.tr : 'ÖĞRETİCİYE DEVAM'.tr;
 }

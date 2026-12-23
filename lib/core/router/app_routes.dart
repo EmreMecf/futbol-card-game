@@ -13,6 +13,7 @@ class AppRoutes {
 
   /// 098: günlük taktik sorusu
   static const String captainQuestion = '/kaptanin-hamlesi';
+  static const String weekendCup = '/bronz-kupasi';
   static const String collection = '/koleksiyon';
   static const String deck = '/kadro';
   static const String matchmaking = '/eslesme';

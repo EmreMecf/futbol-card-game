@@ -143,10 +143,11 @@ kontrol "es zamanli iki kabulde sinir asilmadi (100)" \
 # B maci kurar ve islemi 1.5 sn acik tutar; A o sirada istek gonderir.
 # A hep O maca gitmeli ve tek maci olmali.
 sql "insert into economy_config_versions (kind, version, payload, note)
-     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"training_mode\": true}'::jsonb, 'yaris testi'
+     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"training_mode\": true, \"weekend_cup_v1\": true}'::jsonb, 'yaris testi'
      from economy_config_versions where kind = 'feature_flags'" >/dev/null
 deste() { echo "(select id from decks where owner_id = '$1' and is_active)"; }
-for istek in "cancel_matchmaking('$A')" "start_training_match('$A', $(deste "$A"))" "find_match_or_bot('$A', $(deste "$A"))"; do
+for istek in "cancel_matchmaking('$A')" "start_training_match('$A', $(deste "$A"))" "find_match_or_bot('$A', $(deste "$A"))" \
+  "weekend_cup_start('$A', '2027-01-09 12:00+03')"; do
   ad="${istek%%(*}"
   sql "select find_match('$A', $(deste "$A"))" >/dev/null
   "$PSQL" -d "$DB" -q -tA -c "begin; select find_match('$B', $(deste "$B")); select pg_sleep(1.5); commit;" >/dev/null 2>&1 &
@@ -158,5 +159,10 @@ for istek in "cancel_matchmaking('$A')" "start_training_match('$A', $(deste "$A"
   for m in $(sql "select id from matches where status = 'active' and '$A' in (player1_id, player2_id)"); do sql "select surrender_match('$A', '$m')" >/dev/null; done
   sql "delete from matchmaking_queue" >/dev/null
 done
+
+# ---- 9) Bronz Kupasi (100): iki cihazdan ayni anda "OYNA" ----
+paralel 6 "select weekend_cup_start('$A', '2027-01-09 12:00+03')"
+kontrol "6 paralel kupa istegi: tek mac, 22 kart" \
+  "$(sql "select (select count(*) from matches where status = 'active' and '$A' in (player1_id, player2_id)) || ':' || (select count(*) from match_hands h join weekend_cup_matches c using (match_id))")" "1:22"
 
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

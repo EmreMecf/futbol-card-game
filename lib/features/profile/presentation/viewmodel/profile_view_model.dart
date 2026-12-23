@@ -27,6 +27,10 @@ class ProfileViewModel extends BaseViewModel {
   final CollectionRepository? _collectionRepository;
   final FavoritesStore? _favoriler;
 
+  /// 100: Bronz Kupası rozeti (null: gösterilmez)
+  final Future<bool?> Function()? _kupaSor;
+  bool? _bronzKupa;
+
   ProfileViewModel(
     this._matchRepository,
     this._authRepository,
@@ -34,11 +38,13 @@ class ProfileViewModel extends BaseViewModel {
     this._session, {
     CollectionRepository? collectionRepository,
     FavoritesStore? favorites,
+    Future<bool?> Function()? bronzeCup,
   }) // Yeni "özel adlı parametre" yazımı projede başka hiçbir yerde
     // kullanılmıyor; okunurluk için alışılmış yazım korunuyor.
     // ignore: prefer_initializing_formals
     : _collectionRepository = collectionRepository,
-       _favoriler = favorites;
+       _favoriler = favorites,
+       _kupaSor = bronzeCup;
 
   // ------------------------------------------------------------------
   // BAŞARIMLAR
@@ -46,7 +52,7 @@ class ProfileViewModel extends BaseViewModel {
   /// Gerçek sayaçlardan hesaplanan, ödülsüz başarımlar.
   /// Bkz. [Achievement] — neyin bilerek eklenmediği orada yazıyor.
   List<Achievement> get achievements =>
-      Achievement.evaluate(_session.user, _rutbe);
+      Achievement.evaluate(_session.user, _rutbe, bronzeCup: _bronzKupa);
 
   int get unlockedAchievementCount =>
       achievements.where((a) => a.isUnlocked).length;
@@ -108,7 +114,12 @@ class ProfileViewModel extends BaseViewModel {
     // spinner göstermek ekranı gereksiz yere boşaltırdı.
     await _tazeleSayaclar();
     // Rütbe, geçmiş ve favoriler birbirini beklemesin
-    await Future.wait([loadRank(), loadHistory(), loadFavorites()]);
+    await Future.wait([loadRank(), loadHistory(), loadFavorites(), _loadCup()]);
+  }
+
+  Future<void> _loadCup() async {
+    _bronzKupa = await _kupaSor?.call() ?? _bronzKupa;
+    safeNotify();
   }
 
   Future<void> loadRank() async {

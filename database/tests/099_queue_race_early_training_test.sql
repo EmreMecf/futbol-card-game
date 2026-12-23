@@ -24,6 +24,8 @@ BEGIN
   -- Arama + bırakma, sonra arama + eşleşme: süren maç iptal edilemez, antrenman ikinci maç açmaz
   perform find_match(a, da); perform find_match(a, da); perform cancel_matchmaking(a);
   perform find_match(a, da);
+  -- Kadro gücü farkı (rastgele başlangıç kartları) beklemeyle aşılır
+  update matchmaking_queue set created_at = now() - interval '30 minutes' where user_id = a;
   r := find_match(b, db); v := (r ->> 'match_id')::uuid;
   IF r ->> 'status' <> 'matched' THEN RAISE EXCEPTION 'BASARISIZ eşleşme %', r; END IF;
   IF cancel_matchmaking(a) ->> 'match_id' <> v::text OR start_training_match(a, da) ->> 'match_id' <> v::text THEN RAISE EXCEPTION 'BASARISIZ süren maç'; END IF;
