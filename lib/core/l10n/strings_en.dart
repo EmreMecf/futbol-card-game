@@ -1549,4 +1549,27 @@ const Map<String, String> kEnStrings = {
   'Enerji içeceği çantana eklendi.': 'Energy drink added to your bag.',
   'Maç enerjin {p} oldu.': 'Your match energy is now {p}.',
   'Kaybettiğin her dereceli maç 1 enerji harcar.': 'Each ranked match you lose costs 1 energy.',
+  // V2: kısa Kaptan Akademisi
+  'SERBEST HAMLE': 'FREE MOVE',
+  'Bu kez ipucu yok. Orta saha kartını ve istersen bir taktiği kendin seç. Sonuç ne olursa olsun kısa eğitimin tamamlanır.':
+      'No hints this time. Pick a midfielder and, if you like, a tactic. Whatever the result, your short training is complete.',
+  'AKADEMİDEN ÇIK': 'LEAVE ACADEMY',
+  'DERSLER VE REHBERLER': 'LESSONS AND GUIDES',
+  'İstediğin alıştırmayı ya da rehberi aç. Tekrar oynamak ilerlemeni değiştirmez.':
+      'Open any drill or guide. Replaying does not change your progress.',
+  'KALDIĞIN YERDEN DEVAM ET': 'CONTINUE WHERE YOU LEFT OFF',
+  'Kendi hamleni dene': 'Try your own move',
+  'Taktik seçmeden berabere kal': 'Draw without a tactic',
+  'Turu kazan': 'Win the round',
+  'Taktik seçmeden turu kazan': 'Win the round without a tactic',
+  '{t} taktiğiyle turu kazan': 'Win the round with {t}',
+  'BOTLA DENE': 'TRY AGAINST A BOT',
+  'DERSLERE DEVAM ET': 'CONTINUE LESSONS',
+  'DERS HEDEFİ': 'LESSON GOAL',
+  'TUR SONUCU': 'ROUND RESULT',
+  'DERS': 'LESSON',
+  'TAMAMLANDI': 'COMPLETE',
+  'Kartının gücü {a}, rakibin {b}. Kısa eğitimi tamamladın!':
+      'Your card has {a} power, your rival has {b}. Short training complete!',
+  'Taktikler ikinci derste açılır.': 'Tactics unlock in the second lesson.',
 };

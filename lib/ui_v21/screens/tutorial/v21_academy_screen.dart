@@ -21,8 +21,21 @@ class V21AcademyScreen extends StatefulWidget {
   State<V21AcademyScreen> createState() => _V21AcademyScreenState();
 }
 
-class _V21AcademyScreenState extends State<V21AcademyScreen> {
+class _V21AcademyScreenState extends State<V21AcademyScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
+  final _duel = GlobalKey();
+
+  /// 095: kısa akademi (sunucu anahtarı). Kapalıyken 1.0.1 ekranı aynen çalışır.
+  bool _short = false;
+
+  /// Kısa akademi: dört dersten sonraki ipucusuz hamle sayfası
+  bool _free = false;
+
+  /// Ayarlar'dan açılıp kaldığı dersten sürdürülüyor: ilerleme kaydedilir.
+  bool _resumed = false;
+  int? _resumeStep;
+  int? _pausedStep;
+  bool get _saving => !widget.replay || _resumed;
   int? _step;
   bool _welcome = true;
   int _guideAction = 0;
@@ -39,19 +52,36 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
   void initState() {
     super.initState();
     _userId = getIt<SessionManager>().userId;
+    WidgetsBinding.instance.addObserver(this);
     _restore();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     super.dispose();
   }
 
+  /// Uygulama ders ortasında arka plana alındı: "ara verdi" (atlama değildir).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.paused && state != AppLifecycleState.hidden) return;
+    final step = _step;
+    if (!_saving || _busy || _welcome || step == null || step >= AcademyProgress.lastStep || _pausedStep == step) return;
+    _pausedStep = step;
+    AcademyProgress.record(_userId, AcademyEvent.paused, step);
+  }
+
   Future<void> _restore() async {
-    final saved = widget.replay ? null : await AcademyProgress.read(_userId);
+    final state = await AcademyProgress.load(_userId);
+    final saved = widget.replay ? null : state.step;
     if (!mounted) return;
     setState(() {
+      _short = state.short;
+      final step = state.step ?? 0;
+      _resumeStep = step > 0 && step < AcademyProgress.lastStep ? step : null;
+      _free = _short && !widget.replay && step == AcademyLesson.coreCount && state.freeMove;
       _step = (saved == null || saved < 0 || saved > AcademyProgress.lastStep) ? 0 : saved;
       _welcome = _step == 0;
     });
@@ -61,10 +91,16 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     if (_busy || !_correct) return;
     setState(() => _busy = true);
     final next = _step! + 1;
-    if (!widget.replay) await AcademyProgress.save(_userId, next);
+    final free = _short && !_free && next == AcademyLesson.coreCount;
+    if (_saving) {
+      if (free) await AcademyProgress.setFreeMove(_userId, true);
+      await AcademyProgress.save(_userId, next);
+      if (next == AcademyProgress.lastStep) await AcademyProgress.record(_userId, AcademyEvent.completed, next);
+    }
     if (!mounted) return;
     setState(() {
       _step = next;
+      _free = free;
       _guideAction = 0;
       _position = null;
       _card = null;
@@ -77,12 +113,49 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  Future<void> _leave(String route) async {
+  Future<void> _leave(String route, {AcademyEvent reason = AcademyEvent.completed}) async {
     if (_busy) return;
     setState(() => _busy = true);
-    if (!widget.replay) await AcademyProgress.save(_userId, AcademyProgress.done);
+    if (_saving) {
+      await AcademyProgress.record(_userId, reason, _step!, exit: true);
+      // Kısa akademide adım korunur: kalan dersler Ayarlar'dan sürdürülür.
+      if (!_short) await AcademyProgress.save(_userId, AcademyProgress.done);
+    }
     if (!mounted) return;
     context.go(route);
+  }
+
+  /// Kısa akademi: dört dersi bitirmiş oyuncunun ayrılması atlama sayılmaz.
+  Future<void> _exitShort() => widget.replay && context.canPop()
+      ? Future.sync(context.pop)
+      : _leave(AppRoutes.home, reason: AcademyEvent.coreCompleted);
+
+  Widget _exitLink() {
+    final past = _short && (widget.replay || _step! >= AcademyLesson.coreCount);
+    return TextButton(
+      onPressed: past ? _exitShort : _skip,
+      child: Text(past ? 'AKADEMİDEN ÇIK'.tr : 'ATLA'.tr, style: V21Type.label(13, color: V21Colors.textMuted)),
+    );
+  }
+
+  /// Bir sayfayı baştan açar (katalog, kaldığı ders, serbest hamleden sonrası).
+  void _open(int step, {bool resume = false}) {
+    if (widget.replay && !resume) AcademyProgress.record(_userId, AcademyEvent.replayed, step);
+    setState(() {
+      _resumed = resume;
+      _step = step;
+      _free = false;
+      _welcome = false;
+      _guideAction = 0;
+      _position = null;
+    });
+    _retry();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _continueLessons() {
+    AcademyProgress.setFreeMove(_userId, false);
+    _open(AcademyLesson.coreCount, resume: _saving);
   }
 
   Future<void> _skip() async {
@@ -96,7 +169,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
         V21DialogAction('ATLA'.tr, tone: V21ButtonTone.purple, result: true),
       ],
     );
-    if (confirmed == true && mounted) await _leave(AppRoutes.home);
+    if (confirmed == true && mounted) await _leave(AppRoutes.home, reason: AcademyEvent.skipped);
   }
 
   void _play(AcademyLesson lesson, int energy) {
@@ -105,8 +178,17 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
     if (AcademyLesson.cost(_tactic) > energy) return;
     setState(() {
       _result = lesson.resolve(card, _tactic);
-      _correct = lesson.succeeds(card, _tactic);
+      _correct = _free || lesson.succeeds(card, _tactic);
       _hint = null;
+    });
+    if (!_short) return;
+    if (_free && _saving) AcademyProgress.record(_userId, AcademyEvent.coreCompleted, _step!);
+    // Düğme altta sabit; sonuç satırları görünür alana getirilir.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _duel.currentContext;
+      if (!mounted || target == null) return;
+      final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      Scrollable.ensureVisible(target, alignment: 1, duration: still ? Duration.zero : const Duration(milliseconds: 250));
     });
   }
 
@@ -182,29 +264,134 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
       const SizedBox(height: 16),
       _coach('KADRON'.tr, 'Kadroda 1 kaleci, 4 defans, 4 orta saha ve 2 forvet bulunur. Aynı futbolcuyu iki kez kullanamazsın.'.tr),
       const SizedBox(height: 16),
-      V21GameButton(label: 'BAŞLAYALIM'.tr, size: V21ButtonSize.large, onPressed: () => setState(() => _welcome = false)),
-      TextButton(onPressed: _skip, child: Text('ATLA'.tr, style: V21Type.label(13, color: V21Colors.textMuted))),
+      V21GameButton(label: 'BAŞLAYALIM'.tr, size: V21ButtonSize.large, onPressed: () {
+        if (widget.replay) AcademyProgress.record(_userId, AcademyEvent.replayed, 0);
+        setState(() => _welcome = false);
+      }),
+      _exitLink(),
     ],
   );
 
+  /// Kısa akademi, Ayarlar'dan açılış: dokuz alıştırma ve sekiz rehber.
+  Widget _cataloguePage() {
+    Widget entry(String title, int step) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: V21GameButton(
+        key: ValueKey('academy-entry-$step'),
+        label: title,
+        tone: V21ButtonTone.purple,
+        size: V21ButtonSize.medium,
+        onPressed: () => _open(step),
+      ),
+    );
+    const lessons = AcademyLesson.lessons;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _coach('DERSLER VE REHBERLER'.tr, 'İstediğin alıştırmayı ya da rehberi aç. Tekrar oynamak ilerlemeni değiştirmez.'.tr),
+        const SizedBox(height: 12),
+        if (_resumeStep != null) ...[
+          V21GameButton(label: 'KALDIĞIN YERDEN DEVAM ET'.tr, onPressed: () => _open(_resumeStep!, resume: true)),
+          const SizedBox(height: 12),
+        ],
+        for (var i = 0; i < lessons.length; i++) entry('${i + 1}. ${lessons[i].title.tr}', i),
+        const SizedBox(height: 8),
+        for (var i = 0; i < AcademyGuide.modules.length; i++) entry(AcademyGuide.modules[i].title.tr, lessons.length + i),
+        _exitLink(),
+      ],
+    );
+  }
+
+  AcademyLesson get _lesson => _free ? AcademyLesson.freeMove : AcademyLesson.lessons[_step!];
+  int get _energy => _free ? AcademyLesson.freeMoveEnergy : AcademyLesson.energyAt(_step!);
+
+  /// Dersin hedefi; turun sonucundan ayrı gösterilir.
+  String _goal(AcademyLesson lesson) {
+    if (_free) return 'Kendi hamleni dene'.tr;
+    if (lesson.expectedResult == CardDuelResult.draw) return 'Taktik seçmeden berabere kal'.tr;
+    if (lesson.freeTactic) return 'Turu kazan'.tr;
+    if (lesson.expectedTactic.isNone) return 'Taktik seçmeden turu kazan'.tr;
+    return '{t} taktiğiyle turu kazan'.trArgs({'t': lesson.expectedTactic.label});
+  }
+
+  Widget _outcomeRow(String label, String value, Color color) => MergeSemantics(
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: V21Type.label(13, color: Colors.white, weight: FontWeight.w700)),
+        const SizedBox(width: 8),
+        Flexible(child: Text(value, textAlign: TextAlign.end, style: V21Type.title(18, color: color))),
+      ],
+    ),
+  );
+
+  /// Kısa akademi: ana düğme listenin altında kaybolmasın diye sabit çubukta
+  /// durur. Liste çubuğun üstünde biter, kartlar örtülmez.
+  Widget _actionBar() {
+    final lesson = _lesson;
+    final result = _result;
+    return Container(
+      key: const Key('academy-action-bar'),
+      color: V21Colors.inkDeep,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_hint != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Semantics(liveRegion: true, child: Text(_hint!, textAlign: TextAlign.center, style: V21Type.label(13, color: V21Colors.goldTop))),
+            ),
+          if (result == null)
+            V21GameButton(
+              label: 'KARTI OYNA'.tr,
+              status: _card == null ? V21ButtonStatus.disabled : V21ButtonStatus.normal,
+              onPressed: () => _play(lesson, _energy),
+            )
+          else if (_free) ...[
+            V21GameButton(
+              label: 'BOTLA DENE'.tr,
+              size: V21ButtonSize.medium,
+              onPressed: () => _leave('${AppRoutes.matchmaking}?academy=1', reason: AcademyEvent.botMatch),
+            ),
+            const SizedBox(height: 8),
+            V21GameButton(label: 'DERSLERE DEVAM ET'.tr, tone: V21ButtonTone.blue, size: V21ButtonSize.medium, onPressed: _busy ? null : _continueLessons),
+          ] else if (_correct)
+            V21GameButton(label: 'SONRAKİ'.tr, onPressed: _advance, status: _busy ? V21ButtonStatus.loading : V21ButtonStatus.normal)
+          else
+            V21GameButton(label: 'TEKRAR DENE'.tr, tone: V21ButtonTone.blue, onPressed: _retry),
+        ],
+      ),
+    );
+  }
+
   Widget _lessonPage(int index) {
-    final lesson = AcademyLesson.lessons[index];
-    final energy = AcademyLesson.energyAt(index);
+    final lesson = _lesson;
+    final energy = _energy;
+    final total = _short && index < AcademyLesson.coreCount ? AcademyLesson.coreCount : AcademyLesson.lessons.length;
+    // İlk derste yalnız "Taktik Yok": oyuncu turu taktikle kazanıp dersi geçemiyordu.
+    final tacticsLocked = _short && !_free && index == 0;
+    final last = !_free && index == AcademyLesson.lessons.length - 1;
     final positionReady = !lesson.choosePosition || _position == lesson.position;
     final result = _result;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('ALIŞTIRMA {n}/{total}'.trArgs({'n': index + 1, 'total': AcademyLesson.lessons.length}),
+        if (!_free) Text('ALIŞTIRMA {n}/{total}'.trArgs({'n': index + 1, 'total': total}),
           textAlign: TextAlign.center, style: V21Type.title(20, color: V21Colors.goldTop)),
         const SizedBox(height: 6),
-        LinearProgressIndicator(value: index / AcademyLesson.lessons.length, color: V21Colors.goldTop, backgroundColor: const Color(0xFF3B2F66)),
+        LinearProgressIndicator(value: _free ? 1 : index / total, color: V21Colors.goldTop, backgroundColor: const Color(0xFF3B2F66)),
         const SizedBox(height: 12),
         _coach(lesson.title.tr, lesson.instruction.tr),
         const SizedBox(height: 12),
         V21GamePanel(
           scale: 1, radius: 16, padding: const EdgeInsets.all(12),
           child: Column(children: [
+            if (_short) ...[
+              _outcomeRow('DERS HEDEFİ'.tr, _goal(lesson), V21Colors.goldTop),
+              const SizedBox(height: 8),
+            ],
             Text('ENERJİ {n}/5'.trArgs({'n': energy}), style: V21Type.title(18, color: V21Colors.goldTop)),
             const SizedBox(height: 6),
             V21EnergyBar(value: energy, max: 5, scale: 1.1),
@@ -244,9 +431,9 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
                 ],
               ),
             ),
-            if (lesson.rivalTactic != MatchTactic.none)
+            if (lesson.rivalTactic != MatchTactic.none && (!_free || result != null))
               Text(lesson.rivalTactic.label, style: V21Type.label(13, color: V21Colors.goldTop)),
-            if (index == AcademyLesson.lessons.length - 1 && result == null)
+            if (last && result == null)
               Text('MASADA {pot}'.trArgs({'pot': 2}), style: V21Type.title(16, color: V21Colors.goldTop)),
             if (result != null && _card != null) ...[
               const SizedBox(height: 8),
@@ -254,12 +441,37 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
                 style: V21Type.title(26, color: V21Colors.goldTop)),
               Text('{base} + {bonus} = {total}'.trArgs({'base': _card!.power, 'bonus': AcademyLesson.bonus(_tactic, lesson.rivalTactic, lesson.lead), 'total': lesson.myPower(_card!, _tactic)}),
                 style: V21Type.label(13, color: V21Colors.goldTop)),
-              Text(switch (result) {
+              if (_short) Column(key: _duel, children: [
+                _outcomeRow('TUR SONUCU'.tr, switch (result) {
+                  CardDuelResult.win => 'TURU KAZANDIN'.tr,
+                  CardDuelResult.lose => 'TURU KAYBETTİN'.tr,
+                  CardDuelResult.draw => 'BERABERLİK'.tr,
+                }, switch (result) {
+                  CardDuelResult.win => V21Colors.successText,
+                  CardDuelResult.lose => V21Colors.danger,
+                  CardDuelResult.draw => V21Colors.goldTop,
+                }),
+                _outcomeRow('DERS'.tr, _correct ? 'TAMAMLANDI'.tr : 'BİR DAHA DENE'.tr, _correct ? V21Colors.successText : V21Colors.goldTop),
+                const SizedBox(height: 6),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _free
+                        ? 'Kartının gücü {a}, rakibin {b}. Kısa eğitimi tamamladın!'.trArgs({'a': lesson.myPower(_card!, _tactic), 'b': lesson.opponentPower(_tactic)})
+                        : _correct
+                        ? 'Doğru hamle! Sonraki tur enerjin: {n}/5.'.trArgs({'n': AcademyLesson.nextEnergy(energy, _tactic)})
+                        : _whyFailed(lesson),
+                    textAlign: TextAlign.center,
+                    style: V21Type.label(14, color: Colors.white, weight: FontWeight.w700, height: 1.4),
+                  ),
+                ),
+              ]) else
+                Text(switch (result) {
                 CardDuelResult.win => 'TURU KAZANDIN'.tr,
                 CardDuelResult.lose => 'TURU KAYBETTİN'.tr,
                 CardDuelResult.draw => 'BERABERLİK'.tr,
               }, style: V21Type.title(20, color: _correct ? V21Colors.successText : V21Colors.danger)),
-              if (_correct && index == AcademyLesson.lessons.length - 1)
+              if (_correct && last)
                 Text('4 KART TOPLADIN!'.tr, style: V21Type.title(18, color: V21Colors.goldTop)),
             ],
           ]),
@@ -306,12 +518,16 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
                 key: ValueKey('academy-${t.code}'),
                 label: Text('${t.label} · ${AcademyLesson.cost(t)}'),
                 selected: _tactic == t,
-                onSelected: result != null || AcademyLesson.cost(t) > energy ? null : (_) => setState(() => _tactic = t),
+                onSelected: result != null || (tacticsLocked && !t.isNone) || AcademyLesson.cost(t) > energy ? null : (_) => setState(() => _tactic = t),
               ),
           ]),
+          if (tacticsLocked) Text('Taktikler ikinci derste açılır.'.tr, style: V21Type.label(13, color: V21Colors.textMuted)),
           if (!_tactic.isNone) Text(_tactic.hint, style: V21Type.label(13, color: V21Colors.textMuted)),
           const SizedBox(height: 14),
-          if (result == null)
+          if (_short) ...[
+            if (_free && result != null)
+              TextButton(onPressed: _retry, child: Text('TEKRAR DENE'.tr, style: V21Type.label(13, color: V21Colors.goldTop))),
+          ] else if (result == null)
             V21GameButton(
               label: 'KARTI OYNA'.tr,
               status: _card == null ? V21ButtonStatus.disabled : V21ButtonStatus.normal,
@@ -327,8 +543,8 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
             V21GameButton(label: 'TEKRAR DENE'.tr, tone: V21ButtonTone.blue, onPressed: _retry),
           ],
         ],
-        if (_hint != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_hint!, style: V21Type.label(13, color: V21Colors.goldTop))),
-        TextButton(onPressed: _skip, child: Text('ATLA'.tr, style: V21Type.label(13, color: V21Colors.textMuted))),
+        if (_hint != null && !_short) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_hint!, style: V21Type.label(13, color: V21Colors.goldTop))),
+        _exitLink(),
       ],
     );
   }
@@ -413,7 +629,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
           const SizedBox(height: 8),
           V21GameButton(label: 'SONRAKİ'.tr, onPressed: _advance, status: _busy ? V21ButtonStatus.loading : V21ButtonStatus.normal),
         ],
-        TextButton(onPressed: _skip, child: Text('ATLA'.tr, style: V21Type.label(13, color: V21Colors.textMuted))),
+        _exitLink(),
       ],
     );
   }
@@ -442,7 +658,7 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: _step == null ? const CircularProgressIndicator(color: V21Colors.goldTop)
-              : ListView(
+              : Column(children: [Expanded(child: ListView(
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
@@ -450,12 +666,14 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> {
                   const SizedBox(height: 8),
                   Text('ALIŞTIRMA · KART KAYBI VE LİG PUANI YOK'.tr, textAlign: TextAlign.center, style: V21Type.label(12, color: V21Colors.textMuted)),
                   const SizedBox(height: 14),
-                  if (_welcome) _welcomePage()
+                  if (_welcome) (_short && widget.replay ? _cataloguePage() : _welcomePage())
                   else if (_step! < AcademyLesson.lessons.length) _lessonPage(_step!)
                   else if (_step! < AcademyProgress.lastStep) _guidePage(_step! - AcademyLesson.lessons.length)
                   else _finishPage(),
                 ],
-              ),
+              )),
+              if (_short && !_welcome && _step! < AcademyLesson.lessons.length) _actionBar(),
+              ]),
         ),
       ),
     ),

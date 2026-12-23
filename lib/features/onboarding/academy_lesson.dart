@@ -82,6 +82,22 @@ class AcademyLesson {
     return energy;
   }
 
+  /// Kısa akademi (V2): ilk dört ders (mevki, Pres, enerji, Kontra) ve
+  /// ipucusuz [freeMove]. Diğer dersler isteğe bağlıdır; sıraları değişmez,
+  /// böylece eski kayıtların adımı aynı dersi gösterir.
+  static const coreCount = 4;
+  static const freeMoveEnergy = 3;
+  static const freeMove = AcademyLesson(
+    title: academyFreeTitle,
+    instruction: academyFreeInstruction,
+    position: CardPosition.midfielder, freeTactic: true,
+    rival: AcademyCard('Rakip F', CardPosition.midfielder, CardTier.gold, 77),
+    hand: [
+      AcademyCard('Kaptan L', CardPosition.midfielder, CardTier.silver, 75),
+      AcademyCard('Kaptan M', CardPosition.midfielder, CardTier.bronze, 71),
+    ],
+  );
+
   static const lessons = [
     AcademyLesson(
       title: academyCopy0,

@@ -900,7 +900,11 @@ const VIEWS = {
       basitTablo(adimlar, [["adim", "Adım"], ["oyuncu", "Oyuncu"], ["toplam", "Kayıtlara oranı"], ["kayip", "Önceki adımdan kayıp"]]),
       el("h2", {text: "Platforma göre"}), basitTablo((f.by_platform || []).map(satir), kolon),
       el("h2", {text: "Ülkeye göre (ilk 20)"}), basitTablo((f.by_country || []).map(satir), kolon),
-      el("h2", {text: "Akademiyi bitirmeyenler hangi adımda kaldı"}),
+      el("h2", {text: "Akademiden ilk çıkış nedeni"}),
+      basitTablo([["in_progress", "Henüz çıkmadı"], ["skipped", "Atladı"], ["bot_match", "Bot maçına geçti"], ["core_completed", "Kısa eğitimi bitirip ana sayfaya döndü"], ["completed", "Tamamını bitirdi"], ["unknown", "Bilinmiyor (eski kayıt)"]]
+        .map(([k, ad]) => ({neden: ad, oyuncu: (f.academy || {})[k] || 0, oran: oran((f.academy || {})[k] || 0, (f.academy || {}).enrolled || 0)})),
+        [["neden", "Neden"], ["oyuncu", "Oyuncu"], ["oran", "Akademi kaydı olanlara oranı"]]),
+      el("h2", {text: "Akademiden çıkmayanlar hangi adımda"}),
       basitTablo(f.academy_stuck, [["step", "Adım"], ["players", "Oyuncu"]])];
   },
   async ads() {

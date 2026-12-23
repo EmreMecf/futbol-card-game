@@ -17,3 +17,5 @@ const academyCopy14 = 'BERABERLİK';
 const academyCopy15 = 'Bu tur eşit güçte kartı taktik kullanmadan oyna. Beraberlikte kartlar masada kalır; sonraki turu kazanan biriken kartları alır.';
 const academyFinalTitle = 'SON HAMLE';
 const academyFinalInstruction = 'Beraberlikten iki kart masada kaldı. Şimdi kendi kararını ver: uygun kartı ve istersen enerjine uygun bir taktiği seç. Bu turu kazanırsan dört kartı toplarsın.';
+const academyFreeTitle = 'SERBEST HAMLE';
+const academyFreeInstruction = 'Bu kez ipucu yok. Orta saha kartını ve istersen bir taktiği kendin seç. Sonuç ne olursa olsun kısa eğitimin tamamlanır.';

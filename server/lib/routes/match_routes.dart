@@ -91,20 +91,37 @@ Router matchRoutes(Database db) {
   });
 
   // 076: account-scoped FTUE checkpoints; not match results or rewards.
-  router.get('/academy', (Request request) async {
-    final userId = requireUserId(request);
-    final step = await db.scalar('select step from user_academy where user_id = @u::uuid', params: {'u': userId});
-    return jsonOk({'step': step});
-  });
+  // 095: cikis nedeni ve akademi surumu (2 = kisa akademi anahtari acik).
+  Future<Response> akademiDurumu(String userId) async =>
+      jsonOk(RowMappers.asMap(await db.scalar('select academy_state(@u::uuid)', params: {'u': userId})));
+  router.get('/academy', (Request request) async => akademiDurumu(requireUserId(request)));
+  // Govde: { "step": -1..17, "event"?: { "id", "name", "step", "exit" } }.
+  // Olay once islenir: ayni istekteki -1, nedeni 'unknown' yapmasin.
   router.post('/academy', (Request request) async {
     final userId = requireUserId(request);
     final body = await readJsonBody(request);
     final step = body['step'];
-    if (step is! int || step < -1 || step > 17) {
+    if (step != null && (step is! int || step < -1 || step > 17)) {
       throw const ApiException('Invalid academy step.', code: 'academy_invalid_step');
     }
-    final saved = await db.scalar('select academy_save(@u::uuid, @s::int)', params: {'u': userId, 's': step});
-    return jsonOk({'step': saved});
+    final event = body['event'];
+    if (step == null && event == null) {
+      throw const ApiException('Invalid academy step.', code: 'academy_invalid_step');
+    }
+    if (event != null) {
+      if (!validAcademyEvent(event)) {
+        throw const ApiException('Invalid academy event.', code: 'academy_invalid_event');
+      }
+      event as Map;
+      await db.scalar(
+        'select academy_event(@u::uuid, @id::uuid, @n, @s::int, @x::boolean)',
+        params: {'u': userId, 'id': event['id'], 'n': event['name'], 's': event['step'], 'x': event['exit'] ?? false},
+      );
+    }
+    if (step != null) {
+      await db.scalar('select academy_save(@u::uuid, @s::int)', params: {'u': userId, 's': step});
+    }
+    return akademiDurumu(userId);
   });
 
   // Govde: { "deck_id": "..." }. Siradaki adimin macini hemen kurar.
@@ -422,6 +439,16 @@ Router matchRoutes(Database db) {
   });
 
   return router;
+}
+
+/// 095: istemciden gelen akademi olayı geçerli mi?
+bool validAcademyEvent(Object? e) {
+  if (e is! Map) return false;
+  final name = e['name'], step = e['step'], exit = e['exit'] ?? false, id = e['id'];
+  const exits = {'skipped', 'bot_match', 'core_completed', 'completed'};
+  if (exit is! bool || step is! int || step < 0 || step > 17) return false;
+  if (!exits.contains(name) && (exit || !const {'paused', 'replayed'}.contains(name))) return false;
+  return id is String && RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$').hasMatch(id);
 }
 
 /// 041: maçın türünü ('ranked' | 'training' | 'tutorial') yanıta ekler.

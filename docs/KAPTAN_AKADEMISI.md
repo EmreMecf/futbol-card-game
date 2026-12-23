@@ -16,3 +16,5 @@
 - 076 SQL testi yeni kullanıcı, bot, eski hesap, monoton ilerleme, terminal tamamlanma ve hesap izolasyonunu denetler.
 
 - Her rehber modülünün sonunda gerçek ilgili ekranı açma seçeneği bulunur; gerçek işlemler kullanıcının kendi onayıyla yapılır. Üçüncü bot maçı sonucu sunucu tutorial durumunu kontrol eder, tamamlandıysa Sandıklar'a götürür.
+
+- V2 (095, `academy_v2` anahtarı, varsayılan kapalı): dört derslik kısa akademi, serbest hamle ve çıkış nedeni kaydı. Ayrıntı: `docs/V2_DURUM.md`.
