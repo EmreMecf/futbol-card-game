@@ -427,6 +427,24 @@ Router matchRoutes(Database db) {
   });
 
   // ------------------------------------------------------------------
+  // KIRILMA ANI (097): biten maçtan tek tur + denenebilir hamleler.
+  // Yalniz okur; anahtar kapaliysa ya da kayit yetersizse null doner.
+  // ------------------------------------------------------------------
+  router.get('/<matchId>/turning-point', (Request request, String matchId) async {
+    final an = await db.scalar(
+      'select match_turning_point(@userId::uuid, @matchId::uuid)',
+      params: {'userId': requireUserId(request), 'matchId': matchId},
+    );
+    if (an != null) await _say(db, 'turning_point', 'shown');
+    return jsonOk({'turning_point': an == null ? null : RowMappers.asMap(an)});
+  });
+  router.post('/<matchId>/turning-point/tried', (Request request, String matchId) async {
+    requireUserId(request);
+    await _say(db, 'turning_point', 'tried');
+    return jsonOk({'ok': true});
+  });
+
+  // ------------------------------------------------------------------
   // TESLIM OL
   // ------------------------------------------------------------------
   router.post('/<matchId>/surrender', (Request request, String matchId) async {
@@ -439,6 +457,16 @@ Router matchRoutes(Database db) {
   });
 
   return router;
+}
+
+/// 097: oyuncu bilgisi içermeyen günlük sayaç; hata isteği bozmaz.
+Future<void> _say(Database db, String ozellik, String olay) async {
+  try {
+    await db.scalar('select feature_count(@f, @e)', params: {'f': ozellik, 'e': olay});
+  } catch (e) {
+    // ignore: avoid_print
+    print('[SAYAC] $ozellik/$olay yazilamadi: $e');
+  }
 }
 
 /// 095: istemciden gelen akademi olayı geçerli mi?

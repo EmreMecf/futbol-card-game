@@ -107,6 +107,13 @@ Router monetizationAdminRoutes(SqlCall sql) {
     return cagir('select admin_funnel(@u::uuid, @d)', {'u': u, 'd': gun});
   });
 
+  // 096: ilk hamle, ilk maç, ikinci maç ve D1/D7 (pay/payda ayrı)
+  router.get('/first-session', (Request r) {
+    final u = requireUserId(r);
+    final gun = int.tryParse(r.url.queryParameters['days'] ?? '') ?? 30;
+    return cagir('select admin_first_session(@u::uuid, @d)', {'u': u, 'd': gun});
+  });
+
   router.post('/config', (Request r) async {
     final u = requireUserId(r);
     final g = await readJsonBody(r);
@@ -324,6 +331,14 @@ Router monetizationAdminRoutes(SqlCall sql) {
     final g = await readJsonBody(r);
     return cagir('select admin_set_ban(@u::uuid, @i::uuid, @b, @g)',
         {'u': u, 'i': _oyuncu(id), 'b': g['banned'] == true, 'g': _gerekce(g)});
+  });
+
+  // 095: deneme hesabını ölçüm raporlarından çıkar
+  router.post('/players/<id>/metrics', (Request r, String id) async {
+    final u = requireUserId(r);
+    final g = await readJsonBody(r);
+    return cagir('select admin_set_metrics_excluded(@u::uuid, @i::uuid, @b, @g)',
+        {'u': u, 'i': _oyuncu(id), 'b': g['excluded'] == true, 'g': _gerekce(g)});
   });
 
   router.post('/players/<id>/rename', (Request r, String id) async {

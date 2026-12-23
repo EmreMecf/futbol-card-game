@@ -90,6 +90,13 @@ class TimeoutSweeper {
       // ignore: avoid_print
       print('[ZAMANLAYICI] Jeton temizligi basarisiz: $e');
     }
+    // 095/096: izinli kullanım olaylarının 180 günlük saklama süresi
+    try {
+      await _db.scalar('select purge_behaviour_events()');
+    } catch (e) {
+      // ignore: avoid_print
+      print('[ZAMANLAYICI] Kullanim olayi temizligi basarisiz: $e');
+    }
     // 064: monetizasyon olaylarının saklama süresi (ayrı: önceki adımlar
     // hata alsa da çalışsın; tablo yoksa sessizce geçer)
     try {

@@ -642,7 +642,10 @@ async function oyuncuAc(id) {
             fields: p.is_banned ? [] : [{note: "Oyuncu giriş yapamaz ve maç arayamaz. Gerekçe oyuncunun hesabına askı nedeni olarak yazılır."}]})}),
       el("button", {class: "ghost", type: "button", disabled: !can("operator") || pasif, text: "Adı sıfırla",
         onclick: () => act("Adı oyuncu_xxxx yap: " + p.username, M + "/players/" + p.id + "/rename", {},
-          {danger: true, after: ciz, fields: [{note: "Uygunsuz kullanıcı adı için. Oyuncu adını sonra yeniden seçemez; yeni ad rastgele olur."}]})}));
+          {danger: true, after: ciz, fields: [{note: "Uygunsuz kullanıcı adı için. Oyuncu adını sonra yeniden seçemez; yeni ad rastgele olur."}]})}),
+      el("button", {class: "ghost", type: "button", disabled: !can("operator") || pasif, text: p.metrics_excluded ? "Ölçüme geri al" : "Ölçüm dışı bırak",
+        onclick: () => act((p.metrics_excluded ? "Ölçüme geri al: " : "Ölçüm dışı bırak: ") + p.username, M + "/players/" + p.id + "/metrics", {excluded: !p.metrics_excluded},
+          {after: ciz, fields: [{note: "Deneme hesapları içindir. Yalnız raporları etkiler; oyuncu fark etmez."}]})}));
     const bilgi = (ad, deger) => el("div", {class: "it"}, el("span", {class: "muted", text: ad}), el("span", {}, deger));
     const tablolar = {
       matches: ["Maçlar", d.matches, [["created_at", "Tarih"], ["mode", "Mod"], ["opponent", "Rakip"], ["result", "Sonuç", (r) =>
@@ -881,7 +884,12 @@ const VIEWS = {
     ];
   },
   async funnel() {
-    const f = await api(M + "/funnel?days=30");
+    const [f, o] = await Promise.all([api(M + "/funnel?days=30"), api(M + "/first-session?days=30")]);
+    const sure = (sn) => sn == null ? "veri yok" : sn < 90 ? sn + " sn" : Math.round(sn / 60) + " dk";
+    const pay = (x) => x.num + " / " + x.den;
+    const donus = o.returns.flatMap((d) => [
+      {olcu: "D" + d.day + ": uygulamayı yeniden açtı (izin verenler)", pay: d.open_num + " / " + d.open_den, oran: d.open_den ? yuzde(d.open_num / d.open_den) : "veri yok"},
+      {olcu: "D" + d.day + ": maç bitirdi", pay: d.match_num + " / " + d.match_den, oran: d.match_den ? yuzde(d.match_num / d.match_den) : "veri yok"}]);
     const t = f.total || {registered: 0};
     const oran = (n, d) => d > 0 ? yuzde(n / d) : "veri yok";
     const adimlar = f.steps.map((s, i) => {
@@ -894,16 +902,27 @@ const VIEWS = {
       d1: oran(r.d1_returned, r.d1_cohort), d7: oran(r.d7_returned, r.d7_cohort)});
     const kolon = [["grup", "Grup"], ["registered", "Kayıt"], ["akademi", "Akademi"], ["mac", "İlk maç"], ["paket", "İlk paket"], ["bes", "5 maç"], ["d1", "D1"], ["d7", "D7"]];
     return [el("p", {class: "muted", text: "Son " + f.days + " günde kayıt olan gerçek oyuncular (" + f.from + " sonrası). " + f.note}),
-      el("div", {class: "cards"}, kart("Yeni oyuncu", t.registered), kart("D1", oran(t.d1_returned, t.d1_cohort), t.d1_returned + " / " + t.d1_cohort),
-        kart("D7", oran(t.d7_returned, t.d7_cohort), t.d7_returned + " / " + t.d7_cohort)),
+      el("div", {class: "cards"}, kart("Yeni oyuncu", t.registered), kart("D1 (öğretici dahil maç)", oran(t.d1_returned, t.d1_cohort), t.d1_returned + " / " + t.d1_cohort),
+        kart("D7 (öğretici dahil maç)", oran(t.d7_returned, t.d7_cohort), t.d7_returned + " / " + t.d7_cohort)),
       el("h2", {text: "Adım adım"}),
       basitTablo(adimlar, [["adim", "Adım"], ["oyuncu", "Oyuncu"], ["toplam", "Kayıtlara oranı"], ["kayip", "Önceki adımdan kayıp"]]),
+      el("h2", {text: "İlk oturum ve geri dönüş"}),
+      el("p", {class: "muted", text: o.from + " – " + o.to + " arasında kayıt olanlar, Türkiye saati. Süreler kayıttan başlar. Öğretici maçı sayılmaz; terk edilen maç bitirilmiş sayılmaz. Günü dolmamış oyuncu paydaya girmez."}),
+      basitTablo([
+        {olcu: "Kayıttan ilk hamleye (ortanca / yavaş dörtte bir)", pay: pay(o.first_action), oran: sure(o.first_action.median_seconds) + " / " + sure(o.first_action.p75_seconds)},
+        {olcu: "İlk 24 saatte maç bitirdi", pay: pay(o.match_24h), oran: oran(o.match_24h.num, o.match_24h.den)},
+        {olcu: "— ilk maçı dereceli / antrenman / dostluk", pay: o.match_24h.ranked + " / " + o.match_24h.training + " / " + o.match_24h.friendly, oran: ""},
+        {olcu: "İlk maçtan sonraki 10 dakikada ikinci maç", pay: pay(o.second_match_10m), oran: oran(o.second_match_10m.num, o.second_match_10m.den)},
+        ...donus], [["olcu", "Ölçü"], ["pay", "Pay / payda"], ["oran", "Sonuç"]]),
+      el("h2", {text: "Bu oyuncuların maçları nasıl bitti"}),
+      basitTablo(o.endings, [["mode", "Mod"], ["total", "Maç"], ["played", "Sonuna kadar"], ["opponent_left", "Rakip bıraktı"], ["surrendered", "Teslim oldu"], ["auto_left", "Hamle yapmadı"]]),
       el("h2", {text: "Platforma göre"}), basitTablo((f.by_platform || []).map(satir), kolon),
       el("h2", {text: "Ülkeye göre (ilk 20)"}), basitTablo((f.by_country || []).map(satir), kolon),
       el("h2", {text: "Akademiden ilk çıkış nedeni"}),
       basitTablo([["in_progress", "Henüz çıkmadı"], ["skipped", "Atladı"], ["bot_match", "Bot maçına geçti"], ["core_completed", "Kısa eğitimi bitirip ana sayfaya döndü"], ["completed", "Tamamını bitirdi"], ["unknown", "Bilinmiyor (eski kayıt)"]]
         .map(([k, ad]) => ({neden: ad, oyuncu: (f.academy || {})[k] || 0, oran: oran((f.academy || {})[k] || 0, (f.academy || {}).enrolled || 0)})),
         [["neden", "Neden"], ["oyuncu", "Oyuncu"], ["oran", "Akademi kaydı olanlara oranı"]]),
+      el("p", {class: "muted", text: "Analitiğe izin veren " + ((f.academy || {}).consented || 0) + " oyuncudan: ara veren " + ((f.academy || {}).ever_paused || 0) + ", kısa eğitimi bitiren " + ((f.academy || {}).ever_core_completed || 0) + ", tamamını bitiren " + ((f.academy || {}).ever_completed || 0) + ", tekrar oynayan " + ((f.academy || {}).ever_replayed || 0) + "."}),
       el("h2", {text: "Akademiden çıkmayanlar hangi adımda"}),
       basitTablo(f.academy_stuck, [["step", "Adım"], ["players", "Oyuncu"]])];
   },

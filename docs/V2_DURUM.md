@@ -16,8 +16,8 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 |---|---|---|---|
 | A0 | Akademiden çıkış nedeni | Bitti | yok (yalnız kayıt) |
 | 01 | Kısa Kaptan Akademisi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `academy_v2`, kapalı |
-| A1 | İlk hamle süresi, 24 saatte ilk maç, 10 dakikada ikinci maç, D1/D7 ayrımı | Başlamadı | |
-| 02 | Maçın kırılma anı | Başlamadı | |
+| A1 | İlk hamle süresi, 24 saatte ilk maç, 10 dakikada ikinci maç, D1/D7 ayrımı | Kod ve yerel testler bitti | yok (yalnız kayıt ve rapor) |
+| 02 | Maçın kırılma anı | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `turning_point_v1`, kapalı |
 | 03 | Kaptanın Hamlesi (7 günlük soru) | Başlamadı | |
 | A2 | Aramada antrenmana erken geçiş, kuyruk/bot çakışması | Başlamadı | |
 | 04–07 | Etkinlik, albüm, rövanş, hareketli kart | Başlamadı | |
@@ -42,6 +42,37 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 - Akademiden çıkınca adım korunur. Ayarlar → Kaptan Akademisi: 9 alıştırma, 8 rehber ve "Kaldığın yerden devam et".
 - Hatasız yolda bota kadar 19 dokunuş gerekir (kod üzerinden sayıldı). Süre ölçülmedi.
 
+## A1: denetim
+
+- Uygulamanın açıldığı günler hiç kaydedilmiyordu; D1/D7 yalnız maçtan hesaplanıyor, öğretici maçı da sayılıyordu.
+- Günler sunucu saatine göreydi, Türkiye saatine göre değil.
+- Teslim olan ve hamle yapmayan oyuncu "maç bitirdi" sayılıyordu.
+- Deneme hesaplarını rapordan çıkarmanın yolu yoktu.
+- 095'in ilk hâli akademi olaylarını izin sormadan oyuncuya bağlıyordu. Gizlilik metni izin şartı koyuyor; düzeltildi.
+
+## A1: yapılan
+
+- Göç `096_first_session_metrics.sql` ve yönetim panelinde Yeni oyuncu hunisi → "İlk oturum ve geri dönüş".
+- Her satırda pay, payda ve tarih aralığı var. Süre **kayıttan** başlar; kayıttan önceki bölüm ölçülmez.
+- "Maç bitirdi": öğretici dışı maç bitti ve oyuncu terk etmedi. Teslim, hamle yapmama ve rakibin bırakması ayrı tabloda.
+- D1/D7 yalnız günü tamamen dolmuş oyuncularla hesaplanır. Botlar, yöneticiler ve ölçüm dışı hesaplar sayılmaz.
+- Oyuncu ayrıntısında "Ölçüm dışı bırak" düğmesi: deneme hesaplarını raporlardan çıkarır, işlem denetim kaydına yazılır.
+- Uygulama açılış günü ve akademi adımları yalnız analitiğe izin verenlerden tutulur; 180 gün sonra, izin geri alınınca
+  ya da hesap silinince silinir.
+
+**Sınır:** analitik izni varsayılan olarak kapalı. Bu yüzden "uygulamayı yeniden açtı" oranının paydası küçük kalır ve
+bütün oyuncuları temsil etmez. "Maç bitirdi" oranı bütün oyuncularla hesaplanır. Maç bitirme ölçümünün izne bağlı
+olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; aydınlatma metnini onaylayacak hukukçu bunu da görmeli.
+
+## 02: denetim ve yapılan
+
+- Turu yeniden kurmak için gereken her şey kayıtlıydı: hamleler, taktikler, eldeki kartlar. Enerji kurallardan yeniden hesaplanır.
+- Göç `097_turning_point.sql`: önce başka hamleyle kazanılabilecek turlar, sonra masadaki kart sayısı, sonra maçın sonuna yakınlık.
+- Sonuç ekranında "YENİ MAÇ" düğmesinin altında iki cümle ve "BAŞKA HAMLE DENE". Hesabı sunucu maçın kendi kurallarıyla yapar.
+- Rakibin yalnız o turda açtığı kart ve taktik gösterilir. Kayıt eksik ya da tutarsızsa panel hiç çizilmez.
+- Öğretici maçında yok. Puan, kart, ödül ve maç kaydı değişmez.
+- Ölçüm: gösterim ve deneme için oyuncu bilgisi içermeyen günlük sayaç (`feature_counters`); panelde henüz tablosu yok.
+
 ## Kanıt (23.12.2026)
 
 | Test | Sonuç |
@@ -49,13 +80,17 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | `scripts/db-testleri.sh`: temiz kurulum, kural testleri, maç sürerken yükseltme | Geçti; eskiden beri bilinen "ikinci kez uygulanamaz" uyarısı sürüyor |
 | 094'ten 095'e, eski `-1` ve süren akademi kaydıyla | Geçti |
 | Sunucu analiz + 128 test, ortak modeller 53 test | Geçti |
+| A1: gece yarısı, Türkiye günü, terk, izin, saklama süresi, yetki (096 testi) | Geçti |
+| 02: gerçek kurallarla oynanan 40 rastgele maçta 80 kırılma anı kayıtla karşılaştırıldı; rakip eli sızmıyor, kayıt değişmiyor | Geçti |
+| 02: yerel gerçek sunucuda iki hesapla tam maç; cevap 16 ms | Geçti |
 | Yerel gerçek sunucu: anahtar kapalı/açık, 5 eşzamanlı aynı olay, geçersiz istekler, yetkisiz istek | Geçti |
 | Flutter analiz | Temiz |
-| Flutter testleri | 1385 geçti, 45 atlandı, 29 kaldı |
+| Flutter testleri | 1390 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
+| Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
 
-**Çalıştırılmadı:** gerçek tarayıcıda uçtan uca test (kısa akademi için senaryo da yazılmadı), Android/iOS derlemesi, gerçek telefon, gerçek oyuncu testi, CI.
+**Çalıştırılmadı:** gerçek tarayıcıda uçtan uca test (V2 için senaryo da yazılmadı), yönetim panelinin tarayıcıda açılması (yalnız betik söz dizimi denetlendi), Android/iOS derlemesi, gerçek telefon, gerçek oyuncu testi, CI.
 
 ## Açık konular
 
@@ -64,8 +99,10 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2: false` olan yeni sürüm. Uygulama sonraki açılışta 1.0.1 akademisine döner; veri silinmez.
+`feature_flags` içinde `academy_v2: false` ya da `turning_point_v1: false` olan yeni sürüm. Akademi sonraki açılışta
+1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
+alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-A1 ölçümü, ardından 02. İlk test: gerçek maç kaydında bir turu yeniden kurmaya yetecek bilgi var mı?
+03 Kaptanın Hamlesi, ardından A2.

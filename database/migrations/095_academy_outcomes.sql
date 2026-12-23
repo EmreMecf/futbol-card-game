@@ -9,11 +9,16 @@
 --        skipped | bot_match | core_completed | completed | unknown
 --      Eski -1 kayıtlarında kanıt yok: 'unknown'. step değeri korunur.
 --   2) academy_events: aynı olay bir kez yazılır. Çevrimdışı tekrar gönderim
---      event_id ile, iki cihaz dedupe_key ile elenir.
+--      event_id ile, iki cihaz dedupe_key ile elenir. Gizlilik metni gereği
+--      YALNIZ kullanım analitiğine izin veren oyuncu için yazılır, 180 gün
+--      saklanır; izin geri alınınca ya da hesap silinince silinir.
+--      first_exit oyuncuyu akademiye yeniden zorlamamak için gereken ilerleme
+--      kaydıdır, izne bağlı değildir.
 --        paused   : adım başına bir kez
 --        replayed : Türkiye gününe göre günde bir kez
 --        diğerleri: hesap başına bir kez
 --   3) admin_funnel: çıkış nedenleri ayrı sayılır. Eski alanlar durur.
+--      Ölçüm dışı işaretli hesaplar (metric_exclusions) sayılmaz.
 --   4) Özellik anahtarı: academy_v2 (tanımsız = KAPALI). Bu göç anahtarı
 --      AÇMAZ; ölçüm iki akademide de çalışır.
 --
@@ -50,6 +55,36 @@ create table if not exists academy_events (
 comment on table academy_events is '095: akademi olayları; aynı olay bir kez yazılır.';
 comment on column user_academy.first_exit is '095: akademiden ilk çıkış nedeni; sonradan değişmez.';
 
+-- Deneme hesapları raporları bozmasın: yönetici elle işaretler.
+create table if not exists metric_exclusions (
+  user_id    uuid primary key references users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+comment on table metric_exclusions is '095: ölçüm raporlarında sayılmayan deneme hesapları.';
+
+create or replace function admin_set_metrics_excluded(p_actor uuid, p_user uuid, p_excluded boolean, p_reason text)
+returns jsonb
+language plpgsql as $$
+declare
+  v_label text;
+  u users%rowtype;
+begin
+  v_label := _admin_require(p_actor, 'operator');
+  select * into u from users where id = p_user;
+  if not found or u.is_bot or u.deleted_at is not null then
+    raise exception 'player_not_found: Oyuncu bulunamadi.';
+  end if;
+  perform _admin_audit(v_label, case when p_excluded then 'metrics_exclude' else 'metrics_include' end,
+    jsonb_build_object('user_id', u.id, 'username', u.username), p_reason);
+  if p_excluded then
+    insert into metric_exclusions (user_id) values (u.id) on conflict do nothing;
+  else
+    delete from metric_exclusions where user_id = u.id;
+  end if;
+  return jsonb_build_object('user_id', u.id, 'metrics_excluded', p_excluded);
+end;
+$$;
+
 create or replace function academy_state(p_user uuid) returns jsonb
 language sql stable as $$
   select jsonb_build_object(
@@ -72,12 +107,13 @@ begin
   end if;
 
   insert into academy_events (user_id, dedupe_key, event_id, event, step)
-  values (p_user,
+  select p_user,
           case p_event
             when 'paused' then 'paused:' || p_step
             when 'replayed' then 'replayed:' || (now() at time zone 'Europe/Istanbul')::date
             else p_event end,
-          p_event_id, p_event, p_step)
+          p_event_id, p_event, p_step
+  where analytics_consent(p_user)
   on conflict do nothing;
 
   if p_exit then
@@ -121,6 +157,7 @@ begin
            _signup_country(u.signup_locale) as ulke
     from users u
     where not u.is_bot and u.deleted_at is null and u.created_at::date >= v_bas
+      and not exists (select 1 from metric_exclusions x where x.user_id = u.id)
   ), maclar as (
     select x.uid, count(*) as mac, count(*) filter (where x.kazanan = x.uid) as galibiyet
     from (
@@ -191,6 +228,8 @@ begin
       'core_completed', count(*) filter (where cikis = 'core_completed'),
       'completed', count(*) filter (where cikis = 'completed'),
       'unknown', count(*) filter (where cikis = 'unknown'),
+      -- Aşağıdakiler yalnız analitiğe izin verenlerden; payda budur
+      'consented', count(*) filter (where cikis is not null and analytics_consent(id)),
       'ever_core_completed', count(*) filter (where temel_bitti),
       'ever_completed', count(*) filter (where tam_bitti),
       'ever_paused', count(*) filter (where ara_verdi),
@@ -205,5 +244,98 @@ begin
   ) into v_sonuc;
 
   return v_sonuc;
+end;
+$$;
+
+-- 180 günlük saklama (olaylar) ve hesap silme / izni geri alma
+create or replace function _forget_behaviour(p_user uuid) returns void
+language sql as $$
+  delete from academy_events where user_id = p_user;
+$$;
+
+create or replace function purge_behaviour_events(p_days int default 180) returns int
+language plpgsql as $$
+declare n int;
+begin
+  delete from academy_events where created_at < now() - make_interval(days => p_days);
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+create or replace function _consent_behaviour() returns trigger
+language plpgsql as $$
+begin
+  if new.purpose = 'analytics' and not new.granted then
+    perform _forget_behaviour(new.user_id);
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists trg_consent_behaviour on user_privacy_consents;
+create trigger trg_consent_behaviour after insert on user_privacy_consents
+for each row execute function _consent_behaviour();
+
+create or replace function _deleted_behaviour() returns trigger
+language plpgsql as $$
+begin
+  perform _forget_behaviour(new.id);
+  return null;
+end;
+$$;
+drop trigger if exists trg_deleted_behaviour on users;
+create trigger trg_deleted_behaviour after update of deleted_at on users
+for each row when (old.deleted_at is null and new.deleted_at is not null) execute function _deleted_behaviour();
+
+-- 089'un aynısı; tek ek alan: metrics_excluded
+create or replace function admin_player_detail(p_actor uuid, p_user uuid) returns jsonb
+language plpgsql stable as $$
+declare
+  u users%rowtype;
+  v_owner boolean;
+begin
+  perform _admin_require(p_actor, 'viewer');
+  v_owner := _admin_role(p_actor) = 'owner';
+  select * into u from users where id = p_user;
+  if not found then
+    raise exception 'player_not_found: Oyuncu bulunamadi.';
+  end if;
+  return jsonb_build_object(
+    'player', jsonb_build_object(
+      'id', u.id, 'username', u.username,
+      'email', case when v_owner then u.email::text else _admin_mask_email(u.email::text) end,
+      'created_at', u.created_at, 'last_seen_at', u.last_seen_at,
+      'online', coalesce(u.last_seen_at > now() - interval '10 minutes', false),
+      'is_banned', u.is_banned, 'ban_reason', u.ban_reason, 'is_bot', u.is_bot, 'deleted_at', u.deleted_at,
+      'mmr', u.mmr, 'wins', u.wins, 'losses', u.losses, 'draws', u.draws,
+      'coins', u.coins, 'gems', u.gems, 'paid_gems', u.paid_gems, 'paid_gems_debt', u.paid_gems_debt,
+      'cosmetic_only_gems', u.cosmetic_only_gems, 'style_points', u.style_points,
+      'metrics_excluded', exists (select 1 from metric_exclusions x where x.user_id = u.id),   -- 095
+      'cards', (select count(*) from user_cards c where c.owner_id = u.id),
+      'friends', (select count(*) from friendships f where f.status = 'accepted' and u.id in (f.user_low, f.user_high)),
+      'blocked_by', (select count(*) from user_blocks b where b.blocked_id = u.id)),
+    'matches', (select coalesce(jsonb_agg(t order by t.created_at desc), '[]'::jsonb) from (
+        select m.id, m.mode, m.status::text status, m.created_at, m.finished_at,
+               (select username from users o where o.id = case when m.player1_id = u.id then m.player2_id else m.player1_id end) opponent,
+               case when m.is_draw then 'draw' when m.winner_id = u.id then 'win' when m.winner_id is null then null else 'loss' end result
+        from matches m where u.id in (m.player1_id, m.player2_id)
+        order by m.created_at desc limit 15) t),
+    'gem_ledger', (select coalesce(jsonb_agg(t order by t.created_at desc), '[]'::jsonb) from (
+        select delta, gems_after, reason, source_id, created_at from gem_ledger
+        where user_id = u.id order by created_at desc limit 20) t),
+    'coin_ledger', (select coalesce(jsonb_agg(t order by t.created_at desc), '[]'::jsonb) from (
+        select entry_type, coins_delta, coins_after, source_type, created_at from economy_ledger
+        where user_id = u.id and coins_delta <> 0 order by created_at desc limit 20) t),
+    'purchases', (select coalesce(jsonb_agg(t order by t.created_at desc), '[]'::jsonb) from (
+        select product_id, platform, environment, status, price_micros, currency, created_at from purchase_transactions
+        where user_id = u.id order by created_at desc limit 20) t),
+    'reports', (select coalesce(jsonb_agg(t order by t.created_at desc), '[]'::jsonb) from (
+        select r.id, r.reason, r.status, r.details, r.created_at, r.resolution,
+               (select username from users x where x.id = r.reporter_id) reporter
+        from player_reports r where r.reported_id = u.id order by r.created_at desc limit 20) t),
+    'admin_actions', (select coalesce(jsonb_agg(t order by t.created_at desc), '[]'::jsonb) from (
+        select actor, action, patch, reason, created_at from monetization_admin_audit
+        where patch ->> 'user_id' = u.id::text order by created_at desc limit 20) t)
+  );
 end;
 $$;

@@ -165,10 +165,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
 
     final userId = kullanici['id'].toString();
 
-    await db.query(
-      'update users set last_seen_at = now() where id = @id::uuid',
-      params: {'id': userId},
-    );
+    await _goruldu(db, userId);
 
     final tokens = await _issueTokens(db, jwt, userId, kullanici['username'] as String);
 
@@ -290,7 +287,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
     }
 
     final userId = oyuncu['id'].toString();
-    await db.query('update users set last_seen_at = now() where id = @id::uuid', params: {'id': userId});
+    await _goruldu(db, userId);
 
     final tokens = await _issueTokens(db, jwt, userId, oyuncu['username'] as String);
     return jsonOk(
@@ -357,6 +354,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
       kayit['username'] as String,
     );
 
+    await _uygulamaGunu(db, kayit['user_id'].toString());
     return jsonOk({'tokens': tokens.toJson()});
   });
 
@@ -378,6 +376,22 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
   });
 
   return router;
+}
+
+Future<void> _goruldu(Database db, String userId) async {
+  await db.query('update users set last_seen_at = now() where id = @id::uuid', params: {'id': userId});
+  await _uygulamaGunu(db, userId);
+}
+
+/// 096: uygulamanın açıldığı gün (yalnız analitiğe izin verenler). Ölçüm
+/// hatası girişi ve oturum yenilemeyi bozmaz.
+Future<void> _uygulamaGunu(Database db, String userId) async {
+  try {
+    await db.query('select record_app_day(@id::uuid)', params: {'id': userId});
+  } catch (e) {
+    // ignore: avoid_print
+    print('[OLCUM] Uygulama gunu yazilamadi: $e');
+  }
 }
 
 /// Korumali profil uc noktasi (ayri router, requireAuth ile sarilir)
@@ -437,6 +451,7 @@ Router meRoutes(Database db, {SocialTokenVerifier? socialVerifier}) {
 
   router.get('/', (Request request) async {
     final userId = requireUserId(request);
+    await _uygulamaGunu(db, userId);
 
     final kullanici = await db.queryOne(
       '''

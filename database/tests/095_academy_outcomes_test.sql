@@ -16,6 +16,10 @@ BEGIN
   insert into users(email,password_hash,username) values ('ak_d@test.local','x','dbtest_ak_d') returning id into d;
   insert into users(email,password_hash,username) values ('ak_f@test.local','x','dbtest_ak_f') returning id into f;
 
+  -- Analitiğe izin: a, b, c, f. d izin vermez.
+  insert into user_privacy_consents(user_id, purpose, granted, policy_version, source, platform)
+    select u, 'analytics', true, 'test', 'settings', 'ios' from unnest(array[a, b, c, f]) u;
+
   -- Anahtar varsayılan KAPALI
   IF academy_state(a) <> '{"step":0,"exit":null,"version":1}'::jsonb THEN RAISE EXCEPTION 'BASARISIZ ilk durum %', academy_state(a); END IF;
 
@@ -52,6 +56,14 @@ BEGIN
   perform academy_save(d, 3);
   IF academy_save(d, -1) <> -1 OR (select first_exit from user_academy where user_id = d) <> 'unknown' THEN RAISE EXCEPTION 'BASARISIZ eski istemci'; END IF;
 
+  -- İzin vermeyenin adımları yazılmaz ama çıkış kaydı çalışır
+  update user_academy set step = 0, first_exit = null, first_exit_at = null where user_id = d;
+  perform academy_event(d, gen_random_uuid(), 'paused', 1, false);
+  perform academy_event(d, gen_random_uuid(), 'skipped', 1, true);
+  IF exists(select 1 from academy_events where user_id = d) THEN RAISE EXCEPTION 'BASARISIZ izinsiz olay yazıldı'; END IF;
+  IF (select first_exit from user_academy where user_id = d) <> 'skipped' THEN RAISE EXCEPTION 'BASARISIZ izinsiz çıkış'; END IF;
+  update user_academy set step = -1, first_exit = 'unknown' where user_id = d;
+
   -- Akademi kaydı olmayan eski hesap: olay yazılır, kayıt açılmaz
   delete from user_academy where user_id = f;
   perform academy_event(f, gen_random_uuid(), 'replayed', 0, false);
@@ -85,6 +97,25 @@ BEGIN
                  where x ->> 'grup' = 'FI' and (x ->> 'registered')::int = 3 and (x ->> 'academy_done')::int = 2) THEN
     RAISE EXCEPTION 'BASARISIZ ülke satırı %', r -> 'by_country';
   END IF;
+
+  -- Deneme hesabı ölçüm dışı: yetki ister, denetime yazılır, sayılmaz
+  BEGIN
+    perform admin_set_metrics_excluded(yon, c, true, 'deneme hesabı');
+    RAISE EXCEPTION 'BASARISIZ viewer işaretledi';
+  EXCEPTION WHEN raise_exception THEN IF sqlerrm NOT LIKE 'admin_forbidden:%' THEN RAISE; END IF; END;
+  update admin_users set role = 'operator' where user_id = yon;
+  perform admin_set_metrics_excluded(yon, c, true, 'deneme hesabı');
+  IF (admin_player_detail(yon, c) -> 'player' ->> 'metrics_excluded')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'BASARISIZ ayrıntı'; END IF;
+  IF (admin_funnel(yon, 30) -> 'academy' ->> 'enrolled')::int <> (r -> 'academy' ->> 'enrolled')::int - 1 THEN RAISE EXCEPTION 'BASARISIZ ölçüm dışı sayıldı'; END IF;
+  perform admin_set_metrics_excluded(yon, c, false, 'geri al');
+
+  -- İzin geri alınınca, süre dolunca ve hesap silinince olaylar silinir
+  insert into user_privacy_consents(user_id, purpose, granted, policy_version, source, platform) values (c, 'analytics', false, 'test', 'settings', 'ios');
+  IF exists(select 1 from academy_events where user_id = c) THEN RAISE EXCEPTION 'BASARISIZ izin geri alma'; END IF;
+  update academy_events set created_at = now() - interval '181 days' where user_id = a and event = 'replayed';
+  IF purge_behaviour_events() <> 1 THEN RAISE EXCEPTION 'BASARISIZ saklama süresi'; END IF;
+  perform delete_account(a);
+  IF exists(select 1 from academy_events where user_id = a) THEN RAISE EXCEPTION 'BASARISIZ hesap silme'; END IF;
 
   -- Anahtar açılınca sürüm 2
   insert into economy_config_versions(kind, version, payload, note)
