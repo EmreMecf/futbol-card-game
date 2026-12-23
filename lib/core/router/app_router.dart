@@ -23,6 +23,7 @@ import '../../ui_v21/screens/inner/v21_delete_account_screen.dart';
 import '../../ui_v21/screens/inner/v21_emote_screen.dart';
 import 'app_routes.dart';
 import '../../features/onboarding/academy_progress.dart';
+import '../../ui_v21/screens/captain/v21_captain_screen.dart';
 import '../../ui_v21/screens/tutorial/v21_academy_screen.dart';
 import '../../core/l10n/app_language.dart';
 
@@ -58,6 +59,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.academy,
         builder: (context, state) => V21AcademyScreen(replay: state.uri.queryParameters['replay'] == '1'),
+      ),
+      GoRoute(
+        path: AppRoutes.captainQuestion,
+        builder: (context, state) => const V21CaptainScreen(),
       ),
       GoRoute(
         path: AppRoutes.home,

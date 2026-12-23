@@ -21,8 +21,13 @@ Router economyRoutes(Database db) {
   // ------------------------------------------------------------------
   // Aktif özellik anahtarları ve ayar sürümleri + sunucu saati.
   router.get('/config', (Request request) async {
-    requireUserId(request);
-    final anahtarlar = await db.queryOne("select coalesce(economy_config('feature_flags'), '{}'::jsonb) as f");
+    final userId = requireUserId(request);
+    // 099: deneyde oyuncu yalnız kendi grubunun değerini görür
+    final anahtarlar = await db.queryOne(
+      '''select coalesce(economy_config('feature_flags'), '{}'::jsonb) || jsonb_build_object('early_training_v1',
+           economy_flag('early_training_v1') and early_training_arm(@u::uuid) = 'early') as f''',
+      params: {'u': userId},
+    );
     final surumler = await db.query('''
       select distinct on (kind) kind, version
       from economy_config_versions

@@ -20,14 +20,15 @@ Future<bool> fetchRankedCardLossEnabled(ApiClient api) async {
 }
 
 /// 041: antrenman modu (bota karşı, ödülsüz) açık mı? Okunamazsa kapalı:
-/// düğme görünmez, dereceli akış değişmez.
-Future<bool> fetchTrainingEnabled(ApiClient api) async {
+/// düğme görünmez, dereceli akış değişmez. 099: ikinci değer, aramada
+/// düğmenin kaçıncı saniyede çıkacağıdır (deneyin erken grubu: 8).
+Future<(bool, Duration)> fetchTrainingOffer(ApiClient api) async {
   try {
     final c = await api.get('/economy/config');
     final f = c['flags'] is Map ? c['flags'] as Map : const {};
-    return f['training_mode'] == true;
+    return (f['training_mode'] == true, Duration(seconds: f['early_training_v1'] == true ? 8 : 20));
   } catch (_) {
-    return false;
+    return (false, const Duration(seconds: 20));
   }
 }
 

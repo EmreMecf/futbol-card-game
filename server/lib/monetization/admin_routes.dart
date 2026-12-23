@@ -114,6 +114,13 @@ Router monetizationAdminRoutes(SqlCall sql) {
     return cagir('select admin_first_session(@u::uuid, @d)', {'u': u, 'd': gun});
   });
 
+  // 098: V2 özelliklerinin oyuncusuz günlük sayaçları
+  router.get('/feature-counters', (Request r) {
+    final u = requireUserId(r);
+    final gun = int.tryParse(r.url.queryParameters['days'] ?? '') ?? 30;
+    return cagir('select admin_feature_counters(@u::uuid, @d)', {'u': u, 'd': gun});
+  });
+
   router.post('/config', (Request r) async {
     final u = requireUserId(r);
     final g = await readJsonBody(r);

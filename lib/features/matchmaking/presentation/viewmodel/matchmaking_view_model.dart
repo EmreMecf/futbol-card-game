@@ -56,12 +56,12 @@ class MatchmakingViewModel extends BaseViewModel {
     this._socket,
     this._session, {
     Future<bool> Function()? cardLossEnabled,
-    Future<bool> Function()? trainingEnabled,
+    Future<(bool, Duration)> Function()? trainingOffer,
     Future<TutorialStatus?> Function()? tutorialStatus,
   })  // ignore: prefer_initializing_formals
       : _kartKaybiSor = cardLossEnabled,
         // ignore: prefer_initializing_formals
-        _antrenmanSor = trainingEnabled,
+        _antrenmanSor = trainingOffer,
         // ignore: prefer_initializing_formals
         _ogreticiSor = tutorialStatus;
 
@@ -71,9 +71,16 @@ class MatchmakingViewModel extends BaseViewModel {
   TutorialStatus? get tutorial => _ogretici;
 
   /// 041: antrenman modu açık mı? Kayıt yoksa (testler) kapalı.
-  final Future<bool> Function()? _antrenmanSor;
+  final Future<(bool, Duration)> Function()? _antrenmanSor;
   bool _antrenman = false;
+  Duration _antrenmanOneri = const Duration(seconds: 20);
   bool get trainingEnabled => _antrenman;
+
+  /// Aramada "Botla antrenman" düğmesi çıksın mı? (099: süre gruba göre)
+  bool get offersTraining => _antrenman && searchDuration >= _antrenmanOneri;
+
+  /// Sunucuya gitmiş, cevabı beklenen arama isteği
+  Future<void>? _aramaIstegi;
 
   /// 037 (R2): dereceli maçta kalıcı kart kaybı açık mı? Kayıt yoksa
   /// (testler) bugünkü davranış: açık.
@@ -152,7 +159,11 @@ class MatchmakingViewModel extends BaseViewModel {
       if (!_kartKaybi) _korunanlar.clear();
     }
     final antrenman = _antrenmanSor;
-    if (antrenman != null) _antrenman = await antrenman();
+    if (antrenman != null) {
+      final (acik, sure) = await antrenman();
+      _antrenman = acik;
+      _antrenmanOneri = sure;
+    }
     final ogretici = _ogreticiSor;
     if (ogretici != null) _ogretici = await ogretici();
     await loadDecks();
@@ -255,13 +266,15 @@ class MatchmakingViewModel extends BaseViewModel {
 
     _olaylariDinle();
 
-    final sonuc = await run(
+    final istek = run(
       () => _repository.findMatch(
         deckId: deste.id,
         protectedCardIds: _kartKaybi ? _korunanlar.toList() : const [],
       ),
       showLoading: false,
     );
+    _aramaIstegi = istek;
+    final sonuc = await istek;
 
     if (sonuc == null) {
       // Hata olustu (ornek: kadro gecersiz) -> hazirliga geri don
@@ -317,13 +330,52 @@ class MatchmakingViewModel extends BaseViewModel {
     }
   }
 
-  Future<void> cancelSearch() async {
-    _durdur();
+  bool _cikiliyor = false;
 
+  /// Yoldaki arama isteği iptalden SONRA işlenirse oyuncuyu yeniden kuyruğa
+  /// sokar ve haberi olmadan maç kurulabilir: önce onun cevabı beklenir.
+  /// Olağan dışı yavaş ağda en çok 5 saniye bekletilir.
+  Future<void> _aramayiSustur() async {
+    _yoklamaZamanlayici?.cancel();
+    try {
+      await _aramaIstegi?.timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    _yoklamaZamanlayici?.cancel();
+  }
+
+  Future<void> _tekSefer(Future<void> Function() is_) async {
+    if (_cikiliyor || _asama != MatchmakingStage.searching) return;
+    _cikiliyor = true;
+    try {
+      await _aramayiSustur();
+      if (_bulunanMacId == null) await is_();
+    } finally {
+      _cikiliyor = false;
+    }
+  }
+
+  /// Oyuncu aramayı bırakıp antrenmanı seçti. Tek istek: sunucu aynı işlemde
+  /// kuyruktan çıkarır ve maçı kurar. O anda canlı rakip bulunduysa sunucu
+  /// O maçı döner; canlı rakip botla değiştirilmez.
+  Future<void> switchToTraining() => _tekSefer(() async {
+    final deste = _seciliDeste;
+    if (deste == null || !_antrenman) return;
+    final sonuc = await run(() => _repository.startTraining(deckId: deste.id), showLoading: false);
+    if (sonuc != null && sonuc.shouldEnterMatch) {
+      _macBulundu(sonuc.matchId!);
+    } else if (_asama == MatchmakingStage.searching) {
+      _yoklamayiBaslat(); // antrenman kurulamadı: arama sürer
+    }
+  });
+
+  Future<void> cancelSearch() => _tekSefer(_iptal);
+
+  Future<void> _iptal() async {
     final sonuc = await run(
       () => _repository.cancelMatchmaking(),
       showLoading: false,
     );
+    if (_bulunanMacId != null) return; // WebSocket daha önce haber verdi
 
     // Iptal ederken bu arada eslesmis olabiliriz
     if (sonuc != null && sonuc.shouldEnterMatch) {
@@ -331,6 +383,7 @@ class MatchmakingViewModel extends BaseViewModel {
       return;
     }
 
+    _durdur();
     _asama = MatchmakingStage.preparing;
     _aramaBaslangici = null;
     safeNotify();
@@ -368,10 +421,12 @@ class MatchmakingViewModel extends BaseViewModel {
 
     _pollInFlight = true;
     try {
-      final sonuc = await _repository.findMatch(
+      final istek = _repository.findMatch(
         deckId: deste.id,
         protectedCardIds: _kartKaybi ? _korunanlar.toList() : const [],
       );
+      _aramaIstegi = istek;
+      final sonuc = await istek;
 
       // HTTP yanıtı, WebSocket maça yönlendirdikten sonra da gelebilir
       if (_asama != MatchmakingStage.searching) return;

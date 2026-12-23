@@ -398,6 +398,17 @@ const yuzde = (v) => v === null || v === undefined ? "veri yok" : "%" + (v * 100
 const kart = (ad, deger, not) => el("div", {class: "card"}, el("span", {class: "muted", text: ad}), el("b", {text: fmt(deger)}),
   not ? el("span", {class: "muted", text: not}) : null);
 
+// 097/098: feature_counters adları
+const SAYAC = {
+  turning_point: "Kırılma anı", "turning_point.shown": "Panel gösterildi", "turning_point.tried": "Başka hamle denendi",
+  captain_daily: "Kaptanın Hamlesi", "captain_daily.started": "Soru açıldı", "captain_daily.answered": "İlk yanıt verildi",
+  "captain_daily.first_correct": "İlk yanıt doğru", "captain_daily.hint_before_answer": "İlk yanıttan önce ipucu açıldı",
+  "captain_daily.solved_on_retry": "Tekrarda çözüldü", "captain_daily.series_completed": "Yedi soru tamamlandı",
+  early_training: "Erken antrenman deneyi", "early_training.early_search": "8 sn grubu: kuyruğa girdi", "early_training.early_matched": "8 sn grubu: eşleşti",
+  "early_training.early_left": "8 sn grubu: aramadan çıktı", "early_training.early_training": "8 sn grubu: aramadan antrenmana geçti",
+  "early_training.control_search": "20 sn grubu: kuyruğa girdi", "early_training.control_matched": "20 sn grubu: eşleşti",
+  "early_training.control_left": "20 sn grubu: aramadan çıktı", "early_training.control_training": "20 sn grubu: aramadan antrenmana geçti"};
+
 function basitTablo(rows, cols) {
   if (!rows || !rows.length) return el("p", {class: "state", text: "Kayıt yok."});
   return el("div", {class: "table-wrap"}, el("table", {},
@@ -884,7 +895,7 @@ const VIEWS = {
     ];
   },
   async funnel() {
-    const [f, o] = await Promise.all([api(M + "/funnel?days=30"), api(M + "/first-session?days=30")]);
+    const [f, o, c] = await Promise.all([api(M + "/funnel?days=30"), api(M + "/first-session?days=30"), api(M + "/feature-counters?days=30")]);
     const sure = (sn) => sn == null ? "veri yok" : sn < 90 ? sn + " sn" : Math.round(sn / 60) + " dk";
     const pay = (x) => x.num + " / " + x.den;
     const donus = o.returns.flatMap((d) => [
@@ -924,7 +935,11 @@ const VIEWS = {
         [["neden", "Neden"], ["oyuncu", "Oyuncu"], ["oran", "Akademi kaydı olanlara oranı"]]),
       el("p", {class: "muted", text: "Analitiğe izin veren " + ((f.academy || {}).consented || 0) + " oyuncudan: ara veren " + ((f.academy || {}).ever_paused || 0) + ", kısa eğitimi bitiren " + ((f.academy || {}).ever_core_completed || 0) + ", tamamını bitiren " + ((f.academy || {}).ever_completed || 0) + ", tekrar oynayan " + ((f.academy || {}).ever_replayed || 0) + "."}),
       el("h2", {text: "Akademiden çıkmayanlar hangi adımda"}),
-      basitTablo(f.academy_stuck, [["step", "Adım"], ["players", "Oyuncu"]])];
+      basitTablo(f.academy_stuck, [["step", "Adım"], ["players", "Oyuncu"]]),
+      el("h2", {text: "Yeni özelliklerin kullanımı"}),
+      el("p", {class: "muted", text: "Günlük toplamlar; oyuncu bilgisi tutulmaz. Oyuncu sayısı değil, olay sayısıdır."}),
+      basitTablo(c.rows.map((r) => ({ozellik: SAYAC[r.feature] || r.feature, olay: SAYAC[r.feature + "." + r.event] || r.event, yedi: r.last7, toplam: r.total})),
+        [["ozellik", "Özellik"], ["olay", "Olay"], ["yedi", "Son 7 gün"], ["toplam", "Son " + c.days + " gün"]])];
   },
   async ads() {
     const a = await api(M + "/analytics?days=30");

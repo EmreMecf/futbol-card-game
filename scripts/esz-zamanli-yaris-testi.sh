@@ -139,4 +139,24 @@ wait
 kontrol "es zamanli iki kabulde sinir asilmadi (100)" \
   "$(sql "select count(*) from friendships where status = 'accepted' and '$A' in (user_low, user_high)")" "100"
 
+# ---- 8) Kuyruk (099): rakip eslesmeyi kurarken iptal ve antrenman ----
+# B maci kurar ve islemi 1.5 sn acik tutar; A o sirada istek gonderir.
+# A hep O maca gitmeli ve tek maci olmali.
+sql "insert into economy_config_versions (kind, version, payload, note)
+     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"training_mode\": true}'::jsonb, 'yaris testi'
+     from economy_config_versions where kind = 'feature_flags'" >/dev/null
+deste() { echo "(select id from decks where owner_id = '$1' and is_active)"; }
+for istek in "cancel_matchmaking('$A')" "start_training_match('$A', $(deste "$A"))" "find_match_or_bot('$A', $(deste "$A"))"; do
+  ad="${istek%%(*}"
+  sql "select find_match('$A', $(deste "$A"))" >/dev/null
+  "$PSQL" -d "$DB" -q -tA -c "begin; select find_match('$B', $(deste "$B")); select pg_sleep(1.5); commit;" >/dev/null 2>&1 &
+  sleep 0.6
+  YANIT=$(sql "select $istek ->> 'match_id'")
+  wait
+  kontrol "$ad: eslesmeyle ayni anda, tek suren mac ve dogru yonlendirme" \
+    "$(sql "select count(*) || ':' || min(id::text) from matches where status = 'active' and '$A' in (player1_id, player2_id)")" "1:$YANIT"
+  for m in $(sql "select id from matches where status = 'active' and '$A' in (player1_id, player2_id)"); do sql "select surrender_match('$A', '$m')" >/dev/null; done
+  sql "delete from matchmaking_queue" >/dev/null
+done
+
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

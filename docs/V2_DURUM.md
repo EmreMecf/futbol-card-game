@@ -18,8 +18,9 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | 01 | Kısa Kaptan Akademisi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `academy_v2`, kapalı |
 | A1 | İlk hamle süresi, 24 saatte ilk maç, 10 dakikada ikinci maç, D1/D7 ayrımı | Kod ve yerel testler bitti | yok (yalnız kayıt ve rapor) |
 | 02 | Maçın kırılma anı | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `turning_point_v1`, kapalı |
-| 03 | Kaptanın Hamlesi (7 günlük soru) | Başlamadı | |
-| A2 | Aramada antrenmana erken geçiş, kuyruk/bot çakışması | Başlamadı | |
+| 03 | Kaptanın Hamlesi (7 günlük soru) | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `captain_daily_v1`, kapalı |
+| A2 | Kuyruk çakışması düzeltmesi | Kod ve yerel testler bitti | yok (hata düzeltmesi) |
+| A2 | Aramada antrenmana erken geçiş deneyi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `early_training_v1`, kapalı |
 | 04–07 | Etkinlik, albüm, rövanş, hareketli kart | Başlamadı | |
 | 08–10 | Kulüp, turnuva, kariyer | Başlamadı | |
 
@@ -71,7 +72,33 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 - Sonuç ekranında "YENİ MAÇ" düğmesinin altında iki cümle ve "BAŞKA HAMLE DENE". Hesabı sunucu maçın kendi kurallarıyla yapar.
 - Rakibin yalnız o turda açtığı kart ve taktik gösterilir. Kayıt eksik ya da tutarsızsa panel hiç çizilmez.
 - Öğretici maçında yok. Puan, kart, ödül ve maç kaydı değişmez.
-- Ölçüm: gösterim ve deneme için oyuncu bilgisi içermeyen günlük sayaç (`feature_counters`); panelde henüz tablosu yok.
+- Ölçüm: gösterim ve deneme için oyuncu bilgisi içermeyen günlük sayaç (`feature_counters`). Tablosu 098 ile
+  Yeni oyuncu hunisi → "Yeni özelliklerin kullanımı" bölümüne eklendi.
+
+## 03: denetim ve yapılan
+
+- Günlük soru, deneme kaydı ve giriş noktası yoktu. Türkiye günü (096), sayaç (097) ve taktik işlevleri hazırdı; yeniden kullanıldı.
+- Göç `098_captain_question.sql`: 14 soru gün sırasıyla döner, herkese aynı soru çıkar. Oyuncunun dizisi 7 yanıtta biter.
+- Ana sayfada günlük sandığın altında şerit; ilk öğretici dışı maçtan önce görünmez. Soru ekranı: isteğe bağlı ipucu,
+  hesaplı açıklama, sınırsız ücretsiz tekrar. Reklam, ödül, puan yok.
+- Günü sunucu belirler. Deneme başladığı güne yazılır; ertesi günün sonuna kadar yanıtlanabilir. Kaçırılan gün ilerlemeyi silmez.
+- İlk yanıt değişmez; aynı anda gelen yanıtlardan yalnız biri "ilk" sayılır. Hesap silinince kayıt da silinir.
+- Doğru yanıt, elden çıkabilecek en iyi sonuçtur; bir soruda en iyi sonuç beraberliktir.
+- Sınır: 14 günden uzun ara veren oyuncu aynı soruyu yeniden görebilir. Soruda rakibin hamlesi açıktır; ekranda yazar.
+
+## A2: denetim ve yapılan
+
+- **Bulunan hata 1 (yayındaki 1.0.1 sunucusunda da var):** iptal, eşleşmeyle aynı ana denk gelirse sunucu "iptal edildi" diyor, maç sürüyordu.
+- **Bulunan hata 2 (yayındaki 1.0.1 sunucusunda da var):** antrenman ya da öğretici, eşleşmeyle aynı ana denk gelirse oyuncunun iki süren maçı oluyordu.
+- İkisi de ayrı veritabanı bağlantılarıyla yeniden üretildi. Göç `099_queue_race_early_training.sql` düzeltir: istekler eşleştirme
+  kilidini alır, süren maçı kilitten sonra sorar. Süren maç varsa oyuncu ona gider.
+- Uygulama: yoldaki arama isteğinin cevabı gelmeden iptal ya da antrenman gönderilmez; yoksa geç işlenen istek oyuncuyu yeniden kuyruğa sokuyordu.
+- Aramadan antrenmana geçiş tek istek oldu; antrenman kurulamazsa arama sürer.
+- Deney `early_training_v1`: oyuncuların kimliğe bağlı sabit yarısı "Botla antrenman" düğmesini 20 yerine 8. saniyede görür.
+  Kuyruktan yalnız oyuncu düğmeye basınca çıkılır. Kuyruğa giren her arama grubuyla sayılır; hemen eşleşen arama kuyruğa girmediği için sayılmaz.
+  `training_mode` kapalıysa düğme iki grupta da çıkmaz.
+- Denetlenmeyen konu: `bots_v1` anahtarı açıksa dereceli arama belli süre sonra oyuncuya sormadan bot verir (041'den beri). Üretimdeki değeri
+  buradan görülmedi; "onaysız bot yok" kuralı için kapalı olmalı.
 
 ## Kanıt (23.12.2026)
 
@@ -79,13 +106,17 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 |---|---|
 | `scripts/db-testleri.sh`: temiz kurulum, kural testleri, maç sürerken yükseltme | Geçti; eskiden beri bilinen "ikinci kez uygulanamaz" uyarısı sürüyor |
 | 094'ten 095'e, eski `-1` ve süren akademi kaydıyla | Geçti |
-| Sunucu analiz + 128 test, ortak modeller 53 test | Geçti |
+| Sunucu analiz + 130 test, ortak modeller 53 test | Geçti |
 | A1: gece yarısı, Türkiye günü, terk, izin, saklama süresi, yetki (096 testi) | Geçti |
 | 02: gerçek kurallarla oynanan 40 rastgele maçta 80 kırılma anı kayıtla karşılaştırıldı; rakip eli sızmıyor, kayıt değişmiyor | Geçti |
 | 02: yerel gerçek sunucuda iki hesapla tam maç; cevap 16 ms | Geçti |
 | Yerel gerçek sunucu: anahtar kapalı/açık, 5 eşzamanlı aynı olay, geçersiz istekler, yetkisiz istek | Geçti |
 | Flutter analiz | Temiz |
-| Flutter testleri | 1390 geçti, 45 atlandı, 29 kaldı |
+| 03: 14 sorunun her biri oyunun kendi işlevleriyle; gece yarısı, kaçırılan gün, dizi sonu, geçersiz istek (098 testi) | Geçti |
+| 03: yerel gerçek sunucuda aynı anda 6 yanıt; yalnız biri "ilk" sayıldı | Geçti |
+| 03: ekran 320×568, 430×932, 1280×800; yazı uygulama sınırı 1,2 kata kadar; TR ve EN; ekran okuyucu etiketleri | Geçti |
+| A2: iptal, antrenman ve yeniden arama, eşleşmeyle aynı anda, ayrı bağlantılarla (`scripts/esz-zamanli-yaris-testi.sh`) | Düzeltmeden önce ilk ikisi kaldı, sonra üçü de geçti |
+| Flutter testleri | 1429 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -99,10 +130,10 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2: false` ya da `turning_point_v1: false` olan yeni sürüm. Akademi sonraki açılışta
+`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1` ya da `early_training_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
 1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
 alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-03 Kaptanın Hamlesi, ardından A2.
+04 Hafta sonu etkinlikleri (Bronz Kupası).

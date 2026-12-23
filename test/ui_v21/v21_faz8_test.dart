@@ -105,7 +105,7 @@ void main() {
         (id, _) => MatchViewModel(matchRepo, socket, session, matchId: id),
       )
       ..registerFactory<MatchmakingViewModel>(
-        () => MatchmakingViewModel(queue, socket, session, trainingEnabled: () async => true),
+        () => MatchmakingViewModel(queue, socket, session, trainingOffer: () async => (true, const Duration(seconds: 20))),
       );
   });
 

@@ -365,7 +365,7 @@ Future<void> configureDependencies() async {
         // Ekonomi V2 (037): yeni kurallarda koruma bölümü gizlenir
         cardLossEnabled: () => fetchRankedCardLossEnabled(getIt<ApiClient>()),
         // 041: antrenman düğmesi yalnız anahtar açıkken
-        trainingEnabled: () => fetchTrainingEnabled(getIt<ApiClient>()),
+        trainingOffer: () => fetchTrainingOffer(getIt<ApiClient>()),
         // 042: öğretici durumu (kapalıysa kart görünmez)
         tutorialStatus: () => fetchTutorialStatus(getIt<ApiClient>()),
       ),

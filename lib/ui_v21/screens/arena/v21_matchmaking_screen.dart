@@ -29,6 +29,7 @@ import '../../../core/l10n/app_language.dart';
 ///
 ///   arama:  RAKİP ARANIYOR · radar · ⏱ 00:08 · [ARAMAYI İPTAL ET]
 ///     20 sn+  ARAMA DEVAM EDİYOR (aralık genişliyor) + BOTLA ANTRENMAN
+///             (099 deneyinin erken grubunda düğme 8. saniyede çıkar)
 ///     60 sn+  HENÜZ RAKİP BULUNAMADI (arama SÜRER; sunucu kuyruğu tutar)
 ///     bağlantı kopuk: BAĞLANTI KONTROL EDİLİYOR (yoklama REST'ten sürer)
 ///
@@ -145,14 +146,6 @@ class _BodyState extends State<_Body> {
     if (vm.canSearch) await vm.startSearch();
   }
 
-  /// Aramayı bırakıp bota karşı antrenman (iptal sırasında eşleşme
-  /// gelirse maça gidilir, antrenman başlatılmaz)
-  Future<void> _trainInstead(MatchmakingViewModel vm) async {
-    await vm.cancelSearch();
-    if (!mounted || vm.foundMatchId != null) return;
-    await vm.startTraining();
-  }
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<MatchmakingViewModel>();
@@ -195,7 +188,7 @@ class _BodyState extends State<_Body> {
                   vm: vm,
                   phase: searchPhaseFor(vm.searchDuration, online: _online && vm.searchWarning == null),
                   scale: 1.1,
-                  onTrain: () => _trainInstead(vm),
+                  onTrain: vm.switchToTraining,
                 )
               : null,
         ),
@@ -229,7 +222,7 @@ class _BodyState extends State<_Body> {
                   vm: vm,
                   phase: searchPhaseFor(vm.searchDuration, online: _online && vm.searchWarning == null),
                   scale: k,
-                  onTrain: () => _trainInstead(vm),
+                  onTrain: vm.switchToTraining,
                 )
               else
                 _Prep(vm: vm, scale: k, onFind: () => _findOpponent(vm)),
@@ -618,7 +611,7 @@ class _Search extends StatelessWidget {
         'Bağlantın yeniden deneniyor. Rakip arama otomatik sürüyor.'.tr,
       ),
     };
-    final offerTraining = vm.trainingEnabled && phase != V21SearchPhase.searching && phase != V21SearchPhase.offline;
+    final offerTraining = vm.offersTraining && phase != V21SearchPhase.offline;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

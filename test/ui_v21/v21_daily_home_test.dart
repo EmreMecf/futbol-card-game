@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/core/auth/session_manager.dart';
 import 'package:futbol_card/core/di/injection.dart';
+import 'package:futbol_card/core/network/api_client.dart';
 import 'package:futbol_card/core/theme/app_theme.dart';
 import 'package:futbol_card/features/chests/presentation/viewmodel/chests_view_model.dart';
 import 'package:futbol_card/features/chests/domain/chest_texts.dart' show chestInventoryChanged;
@@ -37,6 +38,14 @@ class _SahteGunluk implements DailyLoopService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// 098: yalnız günün sorusunu bilen sunucu
+class _SoruluApi implements ApiClient {
+  @override
+  dynamic noSuchMethod(Invocation i) => i.memberName == #get && i.positionalArguments.first == '/captain'
+      ? Future<Map<String, dynamic>>.value({'open': true, 'day': '2026-12-23', 'played': 2, 'length': 7, 'first_correct': 1, 'answered': false, 'solved': false})
+      : throw StateError('beklenmeyen istek');
 }
 
 /// V2.1 ana sayfada günlük sandık şeridi: görünür, alınır, hiçbir boyutta taşmaz.
@@ -102,6 +111,17 @@ void main() {
         matchesGoldenFile('goldens/v21_home_daily_${v21SizeName(boyut)}.png'),
         skip: v21GoldenSkipReason != null || !v21GoldenFor(boyut),
       );
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  for (final boyut in kV21AllSizes) {
+    testWidgets('günlük soru şeridiyle ${v21SizeName(boyut)} taşmaz', (t) async {
+      getIt.registerSingleton<ApiClient>(_SoruluApi());
+      await kur(t, boyut);
+      expect(t.takeException(), isNull);
+      expect(find.text('KAPTANIN HAMLESİ · 2/7'), findsOneWidget);
+      expect(find.text('MAÇA BAŞLA'), findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
     });
   }

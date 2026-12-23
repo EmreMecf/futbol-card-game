@@ -127,7 +127,7 @@ void main() {
     });
 
     test('041: antrenman açıkken bota karşı maç hemen kurulur (kuyruk yok)', () async {
-      final yeni = MatchmakingViewModel(repo, soket, oturum, trainingEnabled: () async => true);
+      final yeni = MatchmakingViewModel(repo, soket, oturum, trainingOffer: () async => (true, const Duration(seconds: 20)));
       await yeni.initialize();
       expect(yeni.trainingEnabled, isTrue);
       await yeni.startTraining();
@@ -259,6 +259,58 @@ void main() {
       expect(vm.foundMatchId, 'm-son-an');
     });
 
+    test('099: yoldaki arama cevabı gelmeden iptal gönderilmez', () async {
+      await vm.initialize();
+      repo.bulBekle = Completer<void>();
+      final arama = vm.startSearch();
+      final iptal = vm.cancelSearch();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(repo.sira, isEmpty);
+      repo.bulBekle!.complete();
+      await Future.wait([arama, iptal]);
+      expect(repo.sira, ['bul', 'iptal']);
+      expect(vm.stage, MatchmakingStage.preparing);
+    });
+
+    test('099: yoldaki arama rakip bulduysa ne iptal ne antrenman gider', () async {
+      final yeni = MatchmakingViewModel(repo, soket, oturum, trainingOffer: () async => (true, Duration.zero));
+      await yeni.initialize();
+      repo.bulBekle = Completer<void>();
+      final arama = yeni.startSearch();
+      expect(yeni.offersTraining, isTrue);
+      final gecis = yeni.switchToTraining();
+      repo.bulSonucu = const MatchFindResult(status: MatchmakingStatus.matched, matchId: 'canli');
+      repo.bulBekle!.complete();
+      await Future.wait([arama, gecis]);
+      expect(repo.sira, ['bul']);
+      expect(yeni.foundMatchId, 'canli');
+      yeni.dispose();
+    });
+
+    test('099: antrenmana geçiş tek istektir; o anda canlı maç kurulduysa oraya gidilir', () async {
+      final yeni = MatchmakingViewModel(repo, soket, oturum, trainingOffer: () async => (true, Duration.zero));
+      await yeni.initialize();
+      await yeni.startSearch();
+      repo.antrenmanSonucu = const MatchFindResult(status: MatchmakingStatus.inMatch, matchId: 'canli');
+      await Future.wait([yeni.switchToTraining(), yeni.switchToTraining(), yeni.cancelSearch()]);
+      expect(repo.sira, ['bul', 'antrenman']);
+      expect(yeni.foundMatchId, 'canli');
+      yeni.dispose();
+    });
+
+    testWidgets('099: antrenman kurulamazsa arama sürer', (t) async {
+      final yeni = MatchmakingViewModel(repo, soket, oturum, trainingOffer: () async => (true, Duration.zero));
+      await yeni.initialize();
+      await yeni.startSearch();
+      repo.antrenmanHatasi = true;
+      await yeni.switchToTraining();
+      expect(yeni.stage, MatchmakingStage.searching);
+      final sayi = repo.bulIstegi;
+      await t.pump(GameRules.matchmakingPollInterval);
+      expect(repo.bulIstegi, sayi + 1);
+      yeni.dispose();
+    });
+
     test('maça geçildikten sonra ekran sıfırlanır', () async {
       repo.bulSonucu = const MatchFindResult(
           status: MatchmakingStatus.matched, matchId: 'm1');
@@ -283,6 +335,10 @@ class _Repo implements MatchmakingRepository {
   MatchFindResult iptalSonucu =
       const MatchFindResult(status: MatchmakingStatus.cancelled);
   String? bulHatasi;
+
+  /// Dolu ise arama cevabı bu tamamlanana kadar bekler
+  Completer<void>? bulBekle;
+  final sira = <String>[];
 
   int desteIstegi = 0;
   int bulIstegi = 0;
@@ -315,6 +371,8 @@ class _Repo implements MatchmakingRepository {
   }) async {
     bulIstegi++;
     gonderilenKoruma = protectedCardIds;
+    await bulBekle?.future;
+    sira.add('bul');
     if (bulHatasi != null) {
       return Failure(
           AppException(message: bulHatasi!, type: AppErrorType.gameRule));
@@ -323,8 +381,10 @@ class _Repo implements MatchmakingRepository {
   }
 
   @override
-  Future<Result<MatchFindResult>> cancelMatchmaking() async =>
-      Success(iptalSonucu);
+  Future<Result<MatchFindResult>> cancelMatchmaking() async {
+    sira.add('iptal');
+    return Success(iptalSonucu);
+  }
 
   /// 042
   int ogreticiCagrisi = 0;
@@ -337,9 +397,12 @@ class _Repo implements MatchmakingRepository {
   /// 041
   MatchFindResult antrenmanSonucu = const MatchFindResult(status: MatchmakingStatus.matched, matchId: 'antrenman-1');
   int antrenmanCagrisi = 0;
+  bool antrenmanHatasi = false;
   @override
   Future<Result<MatchFindResult>> startTraining({required String deckId}) async {
     antrenmanCagrisi++;
+    sira.add('antrenman');
+    if (antrenmanHatasi) return const Failure(AppException(message: 'x', type: AppErrorType.server));
     return Success(antrenmanSonucu);
   }
 }
