@@ -47,7 +47,7 @@ declare
   v_out    jsonb;
 begin
   select * into m from matches where id = p_match;
-  if not found or p_user not in (m.player1_id, m.player2_id) then
+  if not found or (p_user in (m.player1_id, m.player2_id)) is not true then
     raise exception 'Bu macin oyuncusu degilsiniz.';
   end if;
   if not economy_flag('turning_point_v1') or m.status <> 'finished' or not rules_tactics_enabled(m.rules_version) then

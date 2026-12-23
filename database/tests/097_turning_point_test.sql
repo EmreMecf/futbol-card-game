@@ -97,8 +97,12 @@ BEGIN
 
   -- Yabancı göremez
   BEGIN
-    perform match_turning_point((select id from users where username = 'dbtest_eski'), v);
+    perform match_turning_point(gen_random_uuid(), v);
     RAISE EXCEPTION 'BASARISIZ yabancı gördü';
+  EXCEPTION WHEN raise_exception THEN IF sqlerrm <> 'Bu macin oyuncusu degilsiniz.' THEN RAISE; END IF; END;
+  BEGIN
+    perform match_turning_point(null, v);
+    RAISE EXCEPTION 'BASARISIZ boş kullanıcı gördü';
   EXCEPTION WHEN raise_exception THEN IF sqlerrm <> 'Bu macin oyuncusu degilsiniz.' THEN RAISE; END IF; END;
 
   -- Eksik kayıt: tahmin yok
