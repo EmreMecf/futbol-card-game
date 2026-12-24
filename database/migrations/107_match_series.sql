@@ -7,8 +7,8 @@
 --   * Her maç BİR KEZ oynanır: başlayan maç sayılır, tekrar edilmez.
 --   * Galibiyet 100, beraberlik 50, yenilgi 0 puan. Eşit puana eşit sıra.
 --   * Hafta bitmeden BAŞLAYAN maç, sonra bitse de başladığı haftaya sayılır.
---   * Ödül 105 ile aynı: altın, elmas, kart, enerji, sandık ve MMR YOK
---     (proje sahibi onayladı, 24.12.2026). Yalnız puan ve sıra.
+--   * On maçı da oynayana haftada BİR KEZ 100 altın (proje sahibi onayladı,
+--     24.12.2026); sonuçlar fark etmez. Elmas, kart, enerji, sandık, MMR yok.
 --
 -- Kurallar ve kartlar 106'dan (daily_match_modes, daily_match_cards), maç
 -- kurma 100'den (_ready_match), hafta 104'ten (club_week, _club_week_start).
@@ -22,11 +22,15 @@ create table if not exists match_series_plays (
   -- Maç kaydı silinse de hak geri gelmez
   match_id    uuid unique references matches(id) on delete set null,
   points      smallint check (points in (0, 50, 100)),   -- null: sürüyor
+  -- Bu maçın verdiği altın (yalnız haftanın onuncu maçı)
+  coins       int not null default 0 check (coins >= 0),
   started_at  timestamptz not null default now(),
   primary key (user_id, week, slot)
 );
 create index if not exists match_series_plays_week_idx on match_series_plays (week);
 comment on table match_series_plays is '107: haftalık serinin maçları; haftayı maçın BAŞLADIĞI an belirler.';
+
+create or replace function _series_coins() returns int language sql immutable as $$ select 100 $$;
 
 -- Maçın kuralını ve kartlarını veren gün: haftanın günü kuralı seçer
 -- (1 pazartesi … 7 pazar, 8-10 yeniden baştan). Geçmişe kaydırılır ki
@@ -48,7 +52,7 @@ begin
   end if;
   select coalesce(max(slot), 0) + 1 into v_next from match_series_plays where user_id = p_user and week = v_week;
   return jsonb_build_object(
-    'open', true, 'week', v_week, 'server_time', p_now, 'ends_at', _club_week_start(v_week + 7),
+    'open', true, 'reward_coins', _series_coins(), 'week', v_week, 'server_time', p_now, 'ends_at', _club_week_start(v_week + 7),
     'matches', (select jsonb_agg(jsonb_build_object('slot', s, 'mode', d.code, 'played', p.slot is not null, 'points', p.points) order by s)
                 from generate_series(1, 10) s
                 join daily_match_modes d on d.weekday = extract(isodow from _series_day(v_week, s))::int
@@ -108,9 +112,20 @@ begin
     update match_series_plays
       set points = case when new.winner_id is null then 50 when new.winner_id = p.user_id then 100 else 0 end
       where match_id = new.id;
-    if p.slot = 10 then perform feature_count('match_series', 'finished'); end if;
   exception when others then
     -- Maç sonucu bozulmaz; hata panelde görünür
+    insert into economy_errors (context, user_id, source_id, error) values ('match_series', p.user_id, new.id::text, sqlerrm);
+  end;
+  if p.slot <> 10 then return null; end if;
+  -- Maçlar sırayla ve tek tek oynandığı için onuncu biterken ötekiler bitmiştir.
+  -- Ayrı blok: ödeme hatası maçın puanını geri almaz.
+  begin
+    -- Anahtar oyuncu + hafta: aynı hafta ikinci kez ödenmez
+    perform _ledger_add(p.user_id, 'match_series', _series_coins(), '{}'::jsonb, 'match_series', new.id::text,
+                        'match_series:' || p.week || ':' || p.user_id);
+    update match_series_plays set coins = _series_coins() where match_id = new.id;
+    perform feature_count('match_series', 'finished');
+  exception when others then
     insert into economy_errors (context, user_id, source_id, error) values ('match_series', p.user_id, new.id::text, sqlerrm);
   end;
   return null;

@@ -295,7 +295,9 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
       if (s.seriesSlot != null) ...[
         SizedBox(height: 10 * k),
         Text(
-          (s.seriesPoints ?? 0) > 0
+          (s.seriesCoins ?? 0) > 0
+              ? 'On maçı da oynadın: +{n} altın!'.trArgs({'n': s.seriesCoins!})
+              : (s.seriesPoints ?? 0) > 0
               ? 'Seri puanın: +{n}'.trArgs({'n': s.seriesPoints!})
               : 'Bu maçtan puan çıkmadı. Seri devam ediyor.'.tr,
           key: const Key('seri-sonuc'),

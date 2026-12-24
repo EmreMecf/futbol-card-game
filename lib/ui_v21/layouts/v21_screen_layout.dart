@@ -77,8 +77,12 @@ class V21ScreenLayout extends StatelessWidget {
   /// Tam ekran zemin (varsayılan: ana sayfa gece göğü)
   final Widget background;
 
+  /// Yeni düzende geniş pencereyi daha çok kullanan sayfa (ana sayfa, mağaza)
+  final bool wide;
+
   const V21ScreenLayout({
     super.key,
+    this.wide = false,
     required this.body,
     this.bottomNavigation,
     this.background = const V21Background(),
@@ -114,7 +118,7 @@ class V21ScreenLayout extends StatelessWidget {
     final content = SafeArea(
       bottom: false,
       child: Center(
-        child: SizedBox(width: scale.contentWidth, child: body(context, scale)),
+        child: SizedBox(width: wide ? scale.wideWidth : scale.contentWidth, child: body(context, scale)),
       ),
     );
     if (navBuilder != null && scale.isExpanded) {

@@ -1073,16 +1073,17 @@ class _MissionsState extends State<_Missions> {
             ),
           )
         else
-          for (final m in liste) ...[_MissionRow(mission: m, scale: k), SizedBox(height: 9 * k)],
+          for (final m in liste) ...[V21MissionRow(mission: m, scale: k), SizedBox(height: 9 * k)],
       ],
     );
   }
 }
 
-class _MissionRow extends StatelessWidget {
+/// Görev satırı (sezon sayfası ve geniş ekranda ana sayfa)
+class V21MissionRow extends StatelessWidget {
   final Mission mission;
   final double scale;
-  const _MissionRow({required this.mission, required this.scale});
+  const V21MissionRow({super.key, required this.mission, required this.scale});
 
   @override
   Widget build(BuildContext context) {

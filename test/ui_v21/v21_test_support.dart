@@ -90,6 +90,17 @@ const kV21ExtraSizes = <Size>[
 /// Taşma denetiminin çalıştığı bütün boyutlar
 const kV21AllSizes = <Size>[...kV21Sizes, ...kV21ExtraSizes];
 
+/// Yeni düzenin (V2) görüntüsü saklanan boyutları: telefon, tablet ve
+/// masaüstü web (dizüstü ile büyük ekran)
+const kV21GoldenSizes = <Size>[
+  Size(320, 568),
+  Size(390, 844),
+  Size(820, 1180),
+  Size(1024, 768),
+  Size(1366, 768),
+  Size(1920, 1080),
+];
+
 /// Bu boyutun görüntüsü karşılaştırılır mı? (V21_TUM_GOLDEN=1: hepsi)
 bool v21GoldenFor(Size s) => kV21Sizes.contains(s) || Platform.environment['V21_TUM_GOLDEN'] == '1';
 

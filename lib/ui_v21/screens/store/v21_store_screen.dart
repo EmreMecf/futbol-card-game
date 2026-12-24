@@ -84,6 +84,7 @@ class _Root extends StatelessWidget {
     }
     return V21ScreenLayout(
       background: V21Background.page,
+      wide: ArenaHub.enabled.value,
       body: (context, sc) => _Body(scale: sc.s),
       bottomNavigation: (context, sc) => V21HomeNav(currentRoute: AppRoutes.store, scale: sc.s),
     );
@@ -202,11 +203,25 @@ class _BodyState extends State<_Body> {
                 label: 'GÜNLÜK'.tr,
                 icon: Icons.today_rounded,
                 children: [
-                  if (vm.dailyOffer != null) ...[
-                    _DailyOffer(vm: vm, scale: k, onBuy: () => _buyOffer(vm)),
-                    SizedBox(height: 10 * k),
+                  // Geniş masaüstünde teklif ve kutular yan yana
+                  if (vm.dailyOffer != null && V21Scale.of(context).wideWidth >= V21Metrics.wideBreakpoint * k)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _DailyOffer(fill: true, vm: vm, scale: k, onBuy: () => _buyOffer(vm))),
+                          SizedBox(width: 10 * k),
+                          Expanded(child: V21StoreDailyRow(scale: k)),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    if (vm.dailyOffer != null) ...[
+                      _DailyOffer(vm: vm, scale: k, onBuy: () => _buyOffer(vm)),
+                      SizedBox(height: 10 * k),
+                    ],
+                    V21StoreDailyRow(scale: k),
                   ],
-                  V21StoreDailyRow(scale: k),
                   SizedBox(height: 10 * k),
                   V21AdRewardPill(
                     key: const Key('magaza-gunluk-reklam'),
@@ -429,7 +444,8 @@ class _DailyOffer extends StatelessWidget {
   final StoreViewModel vm;
   final double scale;
   final VoidCallback onBuy;
-  const _DailyOffer({required this.vm, required this.scale, required this.onBuy});
+  final bool fill;
+  const _DailyOffer({required this.vm, required this.scale, required this.onBuy, this.fill = false});
 
   @override
   Widget build(BuildContext context) {
@@ -445,7 +461,9 @@ class _DailyOffer extends StatelessWidget {
         'discountPct': t.discountPct,
       }),
       child: Container(
-        height: 168 * k,
+        // Yanındaki kutularla eşit boy (fill) ya da sabit boy
+        height: fill ? null : 168 * k,
+        constraints: BoxConstraints(minHeight: 168 * k),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18 * k),
           border: Border.all(color: V21Colors.ink, width: 3 * k),
@@ -659,6 +677,8 @@ class _PackCard extends StatelessWidget {
             children: [
               SizedBox(
                 height: 124 * k,
+                // Geniş sütunda kartlar iki kenara savrulmasın
+                width: ArenaHub.enabled.value ? 150 * k : null,
                 child: _PackArt(tier: pack.signatureTier, scale: k),
               ),
               SizedBox(height: 6 * k),

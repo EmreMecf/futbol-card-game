@@ -79,7 +79,8 @@ class V21SocialTiles extends StatelessWidget {
 /// arkadaş eklenebilir. Sıralama okunamazsa yer kaplamaz.
 class V21TopPlayers extends StatefulWidget {
   final double scale;
-  const V21TopPlayers({super.key, required this.scale});
+  final int count;
+  const V21TopPlayers({super.key, required this.scale, this.count = 5});
 
   @override
   State<V21TopPlayers> createState() => _V21TopPlayersState();
@@ -96,8 +97,8 @@ class _V21TopPlayersState extends State<V21TopPlayers> {
 
   Future<void> _load() async {
     if (!getIt.isRegistered<LeaderboardRepository>()) return;
-    final l = (await getIt<LeaderboardRepository>().fetchLeaderboard(limit: 5)).dataOrNull;
-    if (mounted && l != null) setState(() => _top = l.entries.take(5).toList());
+    final l = (await getIt<LeaderboardRepository>().fetchLeaderboard(limit: widget.count)).dataOrNull;
+    if (mounted && l != null) setState(() => _top = l.entries.take(widget.count).toList());
   }
 
   @override

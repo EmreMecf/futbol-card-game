@@ -39,7 +39,7 @@ const _modlar = ['lightning', 'full_energy', 'raw_power', 'mixed', 'frenzy', 'le
 
 /// 107_match_series.sql cevabının biçimi. [puanlar]: oynanan maçlar (null: sürüyor)
 Map<String, dynamic> _seri(List<int?> puanlar, {String? matchId}) => {
-  'open': true, 'week': '2027-01-04', 'server_time': '2027-01-05T10:00:00Z', 'ends_at': '2027-01-10T21:00:00Z',
+  'open': true, 'reward_coins': 100, 'week': '2027-01-04', 'server_time': '2027-01-05T10:00:00Z', 'ends_at': '2027-01-10T21:00:00Z',
   'matches': [
     for (var i = 0; i < 10; i++)
       {'slot': i + 1, 'mode': _modlar[i % 7], 'played': i < puanlar.length, 'points': i < puanlar.length ? puanlar[i] : null},
@@ -165,7 +165,7 @@ void main() {
 
   Future<void> gorsel(String ad, Size boyut) async {
     if (v21GoldenSkipReason != null) return;
-    if (!const [Size(320, 568), Size(390, 844), Size(820, 1180), Size(1024, 768)].contains(boyut)) return;
+    if (!kV21GoldenSizes.contains(boyut)) return;
     await expectLater(find.byKey(const Key('ekran')), matchesGoldenFile('goldens/v21_${ad}_${v21SizeName(boyut)}.png'));
   }
 
@@ -272,6 +272,52 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await kur(t, telefon, const V21MatchSeriesScreen());
     expect(find.text('ETKİNLİK KAPALI'), findsOneWidget);
+  });
+
+  testWidgets('100 altın satırı: seri sürerken, bitince, eski sunucuda', (t) async {
+    await kur(t, telefon, const V21MatchSeriesScreen());
+    expect(find.text('On maçı da oynayana 100 altın'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    api.seri = _seri(List.filled(10, 0));
+    await kur(t, telefon, const V21MatchSeriesScreen());
+    expect(find.text('Bu haftanın 100 altınını aldın'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    api.seri = _seri([])..remove('reward_coins');
+    await kur(t, telefon, const V21MatchSeriesScreen());
+    expect(find.byKey(const Key('seri-odul')), findsNothing);
+  });
+
+  // Dizüstü ve büyük ekran: etkinlikler alt alta, görevler ve liderler görünür
+  for (final boyut in const [Size(1280, 720), Size(1366, 768), Size(1920, 1080)]) {
+    testWidgets('geniş ana sayfa üç sütun ${v21SizeName(boyut)}', (t) async {
+      ArenaHub.socialBadge.value = 2;
+      addTearDown(() => ArenaHub.socialBadge.value = 0);
+      await kur(t, boyut, const V21HomeScreen());
+      expect(find.byKey(const Key('etkinlik-seridi')), findsNothing);
+      double x(String k) => t.getCenter(find.byKey(Key(k))).dx;
+      expect(x('etkinlik-gunun-maci'), x('etkinlik-seri'));
+      expect(x('etkinlik-seri'), x('etkinlik-kupa'));
+      expect(x('ana-gorevler'), lessThan(x('kisayol-modlar')));
+      expect(x('sosyal-en-iyiler'), greaterThan(x('kisayol-modlar')));
+      // İçerik boş alanın en az dörtte üçünü kullanır
+      expect(t.getRect(find.byKey(const Key('sosyal-en-iyiler'))).right - t.getRect(find.byKey(const Key('ana-gorevler'))).left,
+          greaterThan((boyut.width - V21Metrics.sideNavWidth) * 0.75));
+      expect(find.descendant(of: find.byType(V21SideNavigation), matching: find.text('2')), findsOneWidget);
+      await dokun(t, find.byKey(const Key('etkinlik-kupa')));
+      expect(gidilen, AppRoutes.weekendCup);
+    });
+  }
+
+  test('büyük ölçek yalnız yeni düzende ve büyük pencerede', () {
+    const buyuk = Size(1920, 1080);
+    expect(V21Scale.forSize(buyuk).s, 1.1);
+    expect(V21Scale.forSize(buyuk, roomy: true).s, 1.4);
+    for (final b in kV21AllSizes) {
+      final (eski, yeni) = (V21Scale.forSize(b), V21Scale.forSize(b, roomy: true));
+      expect(yeni.s, greaterThanOrEqualTo(eski.s));
+      expect(yeni.wideWidth, lessThanOrEqualTo(b.width - (yeni.isExpanded ? V21Metrics.sideNavWidth : 0)));
+      if (!yeni.isExpanded) expect((yeni.s, yeni.contentWidth, yeni.wideWidth), (eski.s, eski.contentWidth, eski.contentWidth));
+    }
   });
 
   test('tanınmayan kural sayfayı bozmaz; sonuç düğmesi', () {

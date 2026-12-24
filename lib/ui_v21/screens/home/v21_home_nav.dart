@@ -62,6 +62,12 @@ class V21HomeNav extends StatelessWidget {
   );
 
   Widget _build(BuildContext context) {
+    final badges = {
+      if (ArenaHub.enabled.value) ...{
+        AppRoutes.season: ArenaHub.seasonBadge.value,
+        AppRoutes.social: ArenaHub.socialBadge.value,
+      },
+    };
     final items = V21HomeNav.items;
     // Yeni düzende kadro, KARTLAR sekmesinin ikinci yüzüdür
     final target = highlightRoute ?? (ArenaHub.enabled.value && currentRoute == AppRoutes.deck ? AppRoutes.collection : currentRoute);
@@ -77,6 +83,7 @@ class V21HomeNav extends StatelessWidget {
       return V21SideNavigation(
         items: items,
         activeIndex: active,
+        badges: badges,
         onSelect: select,
         links: sideLinks,
         activeLink: currentRoute,
@@ -87,12 +94,7 @@ class V21HomeNav extends StatelessWidget {
         },
       );
     }
-    return V21BottomNavigation(items: items, activeIndex: active, scale: scale, onSelect: select, badges: {
-      if (ArenaHub.enabled.value) ...{
-        AppRoutes.season: ArenaHub.seasonBadge.value,
-        AppRoutes.social: ArenaHub.socialBadge.value,
-      },
-    });
+    return V21BottomNavigation(items: items, activeIndex: active, scale: scale, onSelect: select, badges: badges);
   }
 }
 

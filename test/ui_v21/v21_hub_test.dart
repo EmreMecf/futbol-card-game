@@ -154,7 +154,7 @@ void main() {
   /// Görüntü karşılaştırması dört temsilci boyutta; ötekilerde yalnız taşma denetlenir
   Future<void> gorsel(String ad, Size boyut) async {
     if (v21GoldenSkipReason != null) return;
-    if (!const [Size(320, 568), Size(390, 844), Size(820, 1180), Size(1024, 768)].contains(boyut)) return;
+    if (!kV21GoldenSizes.contains(boyut)) return;
     await expectLater(find.byKey(const Key('ekran')), matchesGoldenFile('goldens/${ad}_${v21SizeName(boyut)}.png'));
   }
 

@@ -24,6 +24,7 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 | 3 | Sezon, sosyal ve profil sayfaları | Kod ve yerel testler bitti |
 | 3b | Sıralama ve envanter sayfaları | Kod ve yerel testler bitti |
 | 4 | Haftalık soru turnuvası yerine haftalık maç serisi | Kod ve yerel testler bitti |
+| 5 | Geniş web ekranı | Kod ve yerel testler bitti |
 
 ## Adım 1: yapılan
 
@@ -109,14 +110,25 @@ Az oynayan oyuncuya oransal katkısı büyük, güç dengesine etkisi yok.
   Kurallar Günün Maçı'nın yedi kuralıdır, 8-10. maçlarda baştan alınır. Kartlar Günün Maçı'nınkinden farklıdır.
 - Her maç bir kez oynanır. Yarıda bırakılan maç sayılır; oyuncu süren maça geri dönebilir.
 - Galibiyet 100, beraberlik 50, yenilgi 0 puan. Sıralama hafta boyunca canlıdır, geçen hafta da görülür. Eşit puana eşit sıra.
-- **Ödül yok:** soru turnuvasında da ödül yoktu; proje sahibi ödüllerin aynı kalmasını istedi (24.12.2026).
-  Altın, elmas, kart, kupa, enerji ve sandık değişmez. Maçtan önce ve sonra zorunlu reklam gösterilmez.
+- **Ödül:** on maçı da oynayana haftada bir kez 100 altın (proje sahibi onayladı, 24.12.2026). Maç sonuçları fark etmez;
+  teslim olunan maç da oynanmış sayılır. Günde ortalama en çok 14 altın eder; Günün Maçı günde en çok 50 altın verir.
+  Elmas, kart, kupa, enerji ve sandık değişmez. Maçtan önce ve sonra zorunlu reklam gösterilmez.
 - Pazar gecesi başlayıp pazartesi biten maç, başladığı haftaya yazılır; geçen haftanın sırası bu yüzden kısa süre değişebilir.
 - Yerleri: ana sayfadaki etkinlik şeridi (üç etkinlik varsa yana kayar), MODLAR listesi, Sıralama sayfası.
 
+## Adım 5: geniş web ekranı
+
+`arena_hub_v1` açıkken geçerlidir. Düzeltme: ayrı web tasarımı (`kV21WideWebLayout`) zaten kapalı; web, telefon
+ekranlarının geniş hâlini kullanır. Bu yüzden ikinci bir web sayfası yazılmadı, var olan sayfalar genişletildi.
+
+- **Ana sayfa:** solda etkinlikler alt alta ve günlük görevler, ortada kahraman ve MAÇA BAŞLA, sağda sandıklar ve
+  en iyi üç oyuncu. İçerik 1000 birimden darsa (ör. 1024×768) iki sütun kalır.
+- **Mağaza:** sayfa genişler; günün teklifi ile günlük kutular yan yana durur.
+- **Bütün sayfalar:** büyük pencerede yazı ve içerik birlikte en çok 1,4 katına büyür (eskiden 1,1).
+- Yan menüde SEZON ve SOSYAL rozetleri görünür.
+
 ## Sınırlar
 
-- Geniş web tasarımının kendi ana sayfası ve mağazası vardır; bu düzen orada henüz yok.
 - Gerçek tarayıcıda, telefonda ve gerçek oyuncuyla denenmedi.
 
 ## Geri alma

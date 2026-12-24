@@ -522,7 +522,8 @@ Future<Map<String, dynamic>> _macModuEkle(
     'where d.match_id = m.id) as event_mode, '
     '(select d.coins from daily_match_plays d where d.match_id = m.id) as event_coins, '
     '(select p.slot from match_series_plays p where p.match_id = m.id) as series_slot, '
-    '(select p.points from match_series_plays p where p.match_id = m.id) as series_points '
+    '(select p.points from match_series_plays p where p.match_id = m.id) as series_points, '
+    '(select p.coins from match_series_plays p where p.match_id = m.id) as series_coins '
     'from matches m left join game_rule_versions g on g.version = m.rules_version '
     'where m.id = @matchId::uuid',
     params: {'matchId': matchId},
@@ -535,6 +536,7 @@ Future<Map<String, dynamic>> _macModuEkle(
   sonuc['event_coins'] = satir?['event_coins']; // 106
   sonuc['series_slot'] = satir?['series_slot']; // 107
   sonuc['series_points'] = satir?['series_points']; // 107
+  sonuc['series_coins'] = satir?['series_coins']; // 107
   // Maçın kural sürümünde kart el değiştirir mi? (sonuç ekranı metni için)
   sonuc['card_transfer'] = satir?['card_transfer'];
   if (opponentNameHidden(sonuc['mode'].toString()) && sonuc['opponent'] is Map) {

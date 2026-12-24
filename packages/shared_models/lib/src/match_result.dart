@@ -65,6 +65,9 @@ abstract class MatchResultSummary with _$MatchResultSummary {
     int? seriesSlot,
     int? seriesPoints,
 
+    /// 107: serinin onuncu maçı bitince gelen altın (haftada bir kez)
+    int? seriesCoins,
+
     /// Maçın kural sürümünde kart el değiştirir mi? null: eski sunucu
     /// (bilinmiyor; eski metinler gösterilir).
     bool? cardTransfer,

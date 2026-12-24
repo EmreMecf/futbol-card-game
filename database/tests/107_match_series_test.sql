@@ -1,11 +1,11 @@
--- 107: Haftalık Maç Serisi — kapalı, on maç bir kez, kural/kart/enerji, puan, eşit sıra, hafta sınırı, silme, varlıklar değişmez.
+-- 107: Haftalık Maç Serisi — kapalı, on maç bir kez, kural/kart/enerji, puan, 100 altın bir kez, eşit sıra, hafta sınırı, silme, öteki varlıklar değişmez.
 BEGIN;
 DO $test$
 DECLARE
   a uuid := (select id from users where username = 'dbtest_1');
   b uuid := (select id from users where username = 'dbtest_2');
   c uuid; pzt timestamptz := '2027-01-04 10:00+03'; w date := '2027-01-04';
-  s jsonb; v uuid; v_bot uuid; m daily_match_modes%rowtype; i int; v_once text; v_sonra text; v_hata text; k uuid;
+  s jsonb; v uuid; v_bot uuid; m daily_match_modes%rowtype; i int; v_once text; v_sonra text; v_hata text; k uuid; v_altin int;
 BEGIN
   delete from matchmaking_queue;
   insert into economy_config_versions(kind, version, payload, note)
@@ -27,12 +27,13 @@ BEGIN
   IF (select count(distinct _series_day(w + 7 * h, x)) from generate_series(0, 51) h, generate_series(1, 10) x) <> 520
      OR exists (select 1 from generate_series(1, 10) x where _series_day(w, x) >= date '2026-01-01') THEN RAISE EXCEPTION 'BASARISIZ gün çakışması'; END IF;
 
-  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' from users u where id = a),
+  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' - 'coins' from users u where id = a),
     (select jsonb_agg(to_jsonb(x) order by x.id) from user_cards x where owner_id = a),
     (select jsonb_agg(to_jsonb(x) order by x.card_id) from player_progress x where user_id = a),
-    (select count(*) from user_chests where user_id = a), (select count(*) from economy_ledger where user_id = a),
+    (select count(*) from user_chests where user_id = a), (select count(*) from economy_ledger where user_id = a and entry_type <> 'match_series'),
     (select jsonb_agg(to_jsonb(x)) from match_energy x where user_id = a))::text) into v_once;
 
+  select coins into v_altin from users where id = a;
   FOR i IN 1..10 LOOP
     s := match_series_state(a, pzt);
     select * into m from daily_match_modes where weekday = (i - 1) % 7 + 1;
@@ -58,17 +59,27 @@ BEGIN
       update user_cards set locked_match_id = null where locked_match_id = v;
     ELSE perform surrender_match(v_bot, v); END IF;
     IF (select points from match_series_plays where match_id = v) <> (case i when 2 then 0 when 3 then 50 else 100 end) THEN RAISE EXCEPTION 'BASARISIZ puan %', i; END IF;
+    -- Altın yalnız onuncu maç bitince gelir
+    IF (select coins from users where id = a) - v_altin <> (case i when 10 then 100 else 0 end)
+       OR (select coins from match_series_plays where match_id = v) <> (case i when 10 then 100 else 0 end) THEN RAISE EXCEPTION 'BASARISIZ altın %', i; END IF;
   END LOOP;
   s := match_series_state(a, pzt);
   IF jsonb_array_length(s -> 'cards') <> 0 OR (s ->> 'match_id') is not null THEN RAISE EXCEPTION 'BASARISIZ biten hafta %', s; END IF;
   BEGIN perform match_series_start(a, pzt); RAISE EXCEPTION 'BASARISIZ on birinci maç';
   EXCEPTION WHEN raise_exception THEN GET STACKED DIAGNOSTICS v_hata = MESSAGE_TEXT; IF v_hata NOT LIKE 'series_completed:%' THEN RAISE; END IF; END;
 
-  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' from users u where id = a),
+  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' - 'coins' from users u where id = a),
     (select jsonb_agg(to_jsonb(x) order by x.id) from user_cards x where owner_id = a),
     (select jsonb_agg(to_jsonb(x) order by x.card_id) from player_progress x where user_id = a),
-    (select count(*) from user_chests where user_id = a), (select count(*) from economy_ledger where user_id = a),
+    (select count(*) from user_chests where user_id = a), (select count(*) from economy_ledger where user_id = a and entry_type <> 'match_series'),
     (select jsonb_agg(to_jsonb(x)) from match_energy x where user_id = a))::text) into v_sonra;
+  IF (select count(*) from economy_ledger where user_id = a and entry_type = 'match_series' and coins_delta = 100) <> 1
+     OR (s ->> 'reward_coins')::int <> 100 THEN RAISE EXCEPTION 'BASARISIZ altın kaydı'; END IF;
+  -- Aynı maç yeniden bitirilse de ikinci ödeme yok
+  update matches set status = 'active' where id = v;
+  update match_series_plays set points = null where match_id = v;
+  update matches set status = 'finished' where id = v;
+  IF (select coins from users where id = a) - v_altin <> 100 THEN RAISE EXCEPTION 'BASARISIZ ikinci ödeme'; END IF;
   IF v_once <> v_sonra THEN RAISE EXCEPTION 'BASARISIZ oyuncunun varlığı değişti'; END IF;
 
   -- Sıralama: 850, 850, 100 → 1, 1, 3; botlar yok

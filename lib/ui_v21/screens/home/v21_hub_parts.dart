@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_models/shared_models.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
@@ -17,6 +18,7 @@ import '../../ui_v21.dart';
 import '../events/v21_event_card.dart';
 import '../events/v21_match_series_screen.dart' show V21SeriesCard;
 import '../events/v21_mode_sheet.dart';
+import '../season/v21_season_screen.dart' show V21MissionRow;
 
 /// 106: yeni düzenin ana sayfa parçaları (`arena_hub_v1`).
 
@@ -89,7 +91,10 @@ class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver
 class V21HubEventRow extends StatelessWidget {
   final HubEvents events;
   final double scale;
-  const V21HubEventRow({super.key, required this.events, required this.scale});
+
+  /// Geniş ekranın yan sütununda alt alta (fareyle yana kaydırmak gerekmez)
+  final bool stacked;
+  const V21HubEventRow({super.key, required this.events, required this.scale, this.stacked = false});
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +106,8 @@ class V21HubEventRow extends StatelessWidget {
     }
 
     final cupVisible = cup.open && (cup.live || cup.matchId != null);
-    final three = daily.open && series.open && cupVisible;
+    final three = !stacked && daily.open && series.open && cupVisible;
+    final double height = stacked ? 78 : 66;
     final cards = [
       if (daily.open)
         V21EventCard(
@@ -120,11 +126,11 @@ class V21HubEventRow extends StatelessWidget {
           cards: daily.topCards,
           done: daily.wonToday,
           scale: k,
-          height: 66,
+          height: height,
           onTap: () => open(AppRoutes.dailyMatch),
         ),
       if (series.open)
-        V21SeriesCard(key: const Key('etkinlik-seri'), state: series, scale: k, height: 66, onTap: () => open(AppRoutes.matchSeries)),
+        V21SeriesCard(key: const Key('etkinlik-seri'), state: series, scale: k, height: height, onTap: () => open(AppRoutes.matchSeries)),
       if (cupVisible)
         V21EventCard(
           key: const Key('etkinlik-kupa'),
@@ -137,11 +143,19 @@ class V21HubEventRow extends StatelessWidget {
           cards: cup.cards.take(3).toList(),
           done: cup.completed,
           scale: k,
-          height: 66,
+          height: height,
           onTap: () => open(AppRoutes.weekendCup),
         ),
     ];
     if (cards.isEmpty) return const SizedBox.shrink();
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final c in cards) ...[c, SizedBox(height: 10 * k)],
+        ],
+      );
+    }
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8 * k),
       child: !three
@@ -164,6 +178,33 @@ class V21HubEventRow extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Geniş ekranın yan sütunundaki günlük görevler. Görev yoksa yer kaplamaz.
+class V21HubMissions extends StatelessWidget {
+  final List<Mission> missions;
+  final double scale;
+  const V21HubMissions({super.key, required this.missions, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    if (missions.isEmpty) return const SizedBox.shrink();
+    final k = scale;
+    return Column(
+      key: const Key('ana-gorevler'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V21SectionTitle('GÜNLÜK GÖREVLER'.tr, scale: k),
+        for (final m in missions.take(3)) ...[
+          V21Tap(
+            onTap: () => context.go(AppRoutes.season),
+            child: V21MissionRow(mission: m, scale: k),
+          ),
+          SizedBox(height: 8 * k),
+        ],
+      ],
     );
   }
 }

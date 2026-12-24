@@ -22,6 +22,7 @@ import 'v21_daily_strip.dart';
 import '../match/v21_match_energy.dart';
 import 'v21_home_nav.dart';
 import 'v21_hub_parts.dart';
+import '../social/v21_hub_social.dart' show V21TopPlayers;
 import '../../web/web_kit.dart';
 import '../../web/web_screens.dart';
 import '../../../core/l10n/app_language.dart';
@@ -112,16 +113,17 @@ class _HomeBodyState extends State<_HomeBody> {
   @override
   Widget build(BuildContext context) {
     if (v21IsWeb(context)) return const WebHome();
-    return V21ScreenLayout(
-      body: (context, sc) => ValueListenableBuilder(
-        valueListenable: ArenaHub.enabled,
-        builder: (context, hub, _) => hub
+    return ValueListenableBuilder(
+      valueListenable: ArenaHub.enabled,
+      builder: (context, hub, _) => V21ScreenLayout(
+        wide: hub,
+        body: (context, sc) => hub
             ? V21HubEvents(
                 builder: (context, events) => _HomeContent(scale: sc.s, hub: events),
               )
             : _HomeContent(scale: sc.s),
+        bottomNavigation: (context, sc) => V21HomeNav(currentRoute: AppRoutes.home, scale: sc.s),
       ),
-      bottomNavigation: (context, sc) => V21HomeNav(currentRoute: AppRoutes.home, scale: sc.s),
     );
   }
 }
@@ -148,7 +150,17 @@ class _HomeContent extends StatelessWidget {
     final showChests = chests != null && (env == null ? chests.isLoading : env.enabled);
 
     // Yatay tablet ve masaüstü: solda kahraman ve düğme, sağda günlük + sandıklar
-    if (V21Scale.of(context).isExpanded) {
+    final sc = V21Scale.of(context);
+    if (sc.isExpanded) {
+      // Yeni düzende geniş masaüstü: solda etkinlikler ve görevler, ortada
+      // kahraman ve düğme, sağda sandıklar ve en iyi oyuncular
+      final threeColumns = hub != null && sc.wideWidth >= V21Metrics.wideBreakpoint * k;
+      final activities = [
+        if (hub case final h?) ...[
+          V21HubEventRow(events: h, scale: k, stacked: true),
+          V21HubMissions(missions: _maybeWatch<SeasonViewModel>(context)?.missions?.period('daily') ?? const [], scale: k),
+        ],
+      ];
       return Padding(
         padding: EdgeInsets.fromLTRB(16 * k, 0, 16 * k, 16 * k),
         child: Column(
@@ -160,6 +172,15 @@ class _HomeContent extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (threeColumns) ...[
+                    SizedBox(
+                      width: 310 * k,
+                      child: SingleChildScrollView(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: activities),
+                      ),
+                    ),
+                    SizedBox(width: 16 * k),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,7 +199,7 @@ class _HomeContent extends StatelessWidget {
                   // Sağ sütun lig rozetinin hizasından başlar: başlıklı
                   // sandık paneli (2×2 büyük yuva) ve altında günlük şerit
                   SizedBox(
-                    width: 350 * k,
+                    width: (threeColumns ? 310 : 350) * k,
                     child: SingleChildScrollView(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -189,9 +210,10 @@ class _HomeContent extends StatelessWidget {
                             SizedBox(height: 12 * k),
                           ],
                           V21DailyStrip(scale: k, sidePadding: 0),
-                          if (hub case final h?)
-                            V21HubEventRow(events: h, scale: k)
-                          else ...[
+                          if (hub != null) ...[
+                            SizedBox(height: 10 * k),
+                            if (threeColumns) V21TopPlayers(scale: k, count: 3) else ...activities,
+                          ] else ...[
                             V21CupStrip(scale: k, sidePadding: 0),
                             V21CaptainStrip(scale: k, sidePadding: 0, whenClosed: V21TournamentStrip(scale: k, sidePadding: 0)),
                           ],

@@ -153,7 +153,7 @@ void main() {
         await kur(t, boyut, ekran());
         expect(t.takeException(), isNull);
         final gorsel = v21GoldenSkipReason == null &&
-            const [Size(320, 568), Size(390, 844), Size(820, 1180), Size(1024, 768)].contains(boyut);
+            kV21GoldenSizes.contains(boyut);
         if (gorsel) {
           await expectLater(find.byKey(const Key('ekran')), matchesGoldenFile('goldens/v21_hub_${ad}_${v21SizeName(boyut)}.png'));
         }

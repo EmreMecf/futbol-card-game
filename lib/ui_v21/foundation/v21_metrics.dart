@@ -24,6 +24,15 @@ abstract final class V21Metrics {
   /// Yatay tablet ve masaüstünde içerik genişliği
   static const double expandedContentWidth = 960;
 
+  /// Yeni düzende (106) büyük masaüstü penceresinin en büyük ölçeği
+  static const double roomyMaxScale = 1.4;
+
+  /// Yeni düzende ana sayfa ve mağazanın genişliği (ölçekle çarpılır)
+  static const double wideContentWidth = 1240;
+
+  /// İçerik bu genişliği (ölçeksiz) geçince ana sayfa üç, mağaza iki sütun olur
+  static const double wideBreakpoint = 1000;
+
   /// Yan menü genişliği
   static const double sideNavWidth = 216;
 

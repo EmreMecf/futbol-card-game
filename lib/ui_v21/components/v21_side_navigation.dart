@@ -21,6 +21,9 @@ class V21SideLink {
 class V21SideNavigation extends StatelessWidget {
   final List<V21NavItem> items;
   final int activeIndex;
+
+  /// Rota → kırmızı rozet sayısı (0: çizilmez)
+  final Map<String, int> badges;
   final ValueChanged<int> onSelect;
   final List<V21SideLink> links;
   final String? activeLink;
@@ -34,6 +37,7 @@ class V21SideNavigation extends StatelessWidget {
     required this.links,
     required this.onLink,
     this.activeLink,
+    this.badges = const {},
   });
 
   @override
@@ -64,6 +68,7 @@ class V21SideNavigation extends StatelessWidget {
                 label: items[i].label,
                 icon: SizedBox(width: 34, height: 34, child: Center(child: items[i].icon(30))),
                 active: i == activeIndex,
+                badge: badges[items[i].route] ?? 0,
                 onTap: () => onSelect(i),
               ),
             const Padding(
@@ -88,15 +93,16 @@ class _Satir extends StatelessWidget {
   final String label;
   final Widget icon;
   final bool active;
+  final int badge;
   final VoidCallback onTap;
-  const _Satir({required this.label, required this.icon, required this.active, required this.onTap});
+  const _Satir({required this.label, required this.icon, required this.active, required this.onTap, this.badge = 0});
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       selected: active,
-      label: label,
+      label: badge > 0 ? '$label ($badge)' : label,
       excludeSemantics: true,
       child: V21Tap(
         onTap: onTap,
@@ -127,6 +133,7 @@ class _Satir extends StatelessWidget {
                   style: V21Type.label(13, weight: FontWeight.w900, color: active ? Colors.white : V21Colors.navLabel),
                 ),
               ),
+              if (badge > 0) V21CountBadge(count: badge),
             ],
           ),
         ),

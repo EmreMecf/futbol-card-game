@@ -30,6 +30,9 @@ class MatchSeriesState {
   final DateTime? endsAt;
   final List<SeriesMatch> matches;
 
+  /// On maçı da oynayana haftada bir kez verilen altın
+  final int rewardCoins;
+
   /// Yarım kalan seri maçı
   final String? matchId;
 
@@ -41,6 +44,7 @@ class MatchSeriesState {
     this.serverTime,
     this.endsAt,
     this.matches = const [],
+    this.rewardCoins = 0,
     this.matchId,
     this.cards = const [],
   });
@@ -60,6 +64,7 @@ class MatchSeriesState {
             points: (m['points'] as num?)?.toInt(),
           ),
       ],
+      rewardCoins: (j['reward_coins'] as num?)?.toInt() ?? 0,
       matchId: j['match_id'] as String?,
       cards: [for (final c in (j['cards'] as List? ?? const []).cast<Map<String, dynamic>>()) CupCard.fromJson(c)],
     );

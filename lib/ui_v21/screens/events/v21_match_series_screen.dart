@@ -204,6 +204,25 @@ class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with Widget
           );
         },
       ),
+      if (s.rewardCoins > 0) ...[
+        SizedBox(height: 10 * k),
+        Row(
+          key: const Key('seri-odul'),
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            V21CoinIcon(size: 22 * k),
+            SizedBox(width: 6 * k),
+            Flexible(
+              child: Text(
+                s.completed
+                    ? 'Bu haftanın {n} altınını aldın'.trArgs({'n': s.rewardCoins})
+                    : 'On maçı da oynayana {n} altın'.trArgs({'n': s.rewardCoins}),
+                style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
+              ),
+            ),
+          ],
+        ),
+      ],
       SizedBox(height: 6 * k),
       Text('Galibiyet 100 · Beraberlik 50 · Yenilgi 0 puan'.tr, textAlign: TextAlign.center, style: small),
       if (s.cards.isNotEmpty && running == null) ...[
@@ -223,7 +242,7 @@ class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with Widget
       ..._rankingSection(s, k, small),
       SizedBox(height: 14 * k),
       Text(
-        'Rakibin bot; maçlar ve kartlar bu hafta herkeste aynı. Seri puan ve sıra kazandırır; altının, kartların, kupan ve enerjin değişmez.'.tr,
+        'Rakibin bot; maçlar ve kartlar bu hafta herkeste aynı. Seri; kartlarını, kupanı ve enerjini değiştirmez.'.tr,
         textAlign: TextAlign.center,
         style: small,
       ),

@@ -202,7 +202,7 @@ void main() {
     testWidgets('dolu mağaza ${v21SizeName(boyut)} taşmaz', (t) async {
       await kur(t, boyut);
       expect(t.takeException(), isNull);
-      if (const [Size(320, 568), Size(390, 844), Size(820, 1180), Size(1024, 768)].contains(boyut)) {
+      if (kV21GoldenSizes.contains(boyut)) {
         await gorsel('v21_hub_store_${v21SizeName(boyut)}');
       }
     });
