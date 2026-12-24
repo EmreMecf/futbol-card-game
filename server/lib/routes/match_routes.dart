@@ -1,3 +1,4 @@
+import 'package:postgres/postgres.dart' show ServerException;
 import 'package:shared_models/shared_models.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
@@ -7,6 +8,16 @@ import '../db/database.dart';
 import '../utils/api_response.dart';
 import '../utils/rule_errors.dart';
 import '../utils/row_mappers.dart';
+
+/// 113: istemcinin aramaya verdigi kimlik (32 onaltilik hane). Yoksa null.
+String? _aramaKimligi(Map<String, dynamic> body) {
+  final v = body['search_id'];
+  if (v == null) return null;
+  if (v is! String || !RegExp(r'^[0-9a-f]{32}$').hasMatch(v)) {
+    throw const ApiException('Istek islenemedi.', code: 'bad_request');
+  }
+  return v;
+}
 
 /// Eslestirme ve mac uc noktalari. Hepsi jeton gerektirir.
 ///
@@ -36,24 +47,39 @@ Router matchRoutes(Database db) {
     final ham = body['protected_card_ids'];
     final korunanlar = ham is List ? ham.map((e) => e.toString()).toList() : <String>[];
 
+    // 113: iptal edilmis aramanin gec gelen istegi kuyruga giremez
+    final arama = _aramaKimligi(body);
+
     // DIKKAT: p_user_id istemciden DEGIL, JWT'den geliyor.
     // 092: enerji bittiyse 409 no_match_energy
     return withRuleCodes(() async {
-      final sonuc = await db.scalar(
-        '''
-        select find_match_or_bot(
-          @userId::uuid,
-          @deckId::uuid,
-          case when @prot = '' then '{}'::uuid[]
-               else string_to_array(@prot, ',')::uuid[] end
-        )
-        ''',
-        params: {
-          'userId': userId,
-          'deckId': deckId,
-          'prot': korunanlar.join(','),
-        },
-      );
+      final Object? sonuc;
+      try {
+        sonuc = await db.scalar(
+          '''
+          select ${arama == null ? 'find_match_or_bot' : 'matchmaking_search'}(
+            @userId::uuid,
+            @deckId::uuid,
+            case when @prot = '' then '{}'::uuid[]
+                 else string_to_array(@prot, ',')::uuid[] end
+            ${arama == null ? '' : ', @search::uuid'}
+          )
+          ''',
+          params: {
+            'userId': userId,
+            'deckId': deckId,
+            'prot': korunanlar.join(','),
+            'search': ?arama,
+          },
+        );
+      } on ServerException catch (e) {
+        // 113: enerjisiz oyuncunun eski kuyruk kaydi AYRI islemde silinir
+        // (hata ayni islemdeki silmeyi geri alirdi)
+        if (e.message.startsWith('no_match_energy')) {
+          await db.scalar('select cancel_matchmaking(@userId::uuid)', params: {'userId': userId});
+        }
+        rethrow;
+      }
 
       // Paylasilan model uzerinden gecirmek, sunucunun urettigi bicimin
       // uygulamanin bekledigi bicimle AYNI oldugunu garanti eder.
@@ -141,9 +167,11 @@ Router matchRoutes(Database db) {
   // ------------------------------------------------------------------
   router.post('/cancel', (Request request) async {
     final userId = requireUserId(request);
+    // Eski istemci govde gondermez
+    final arama = _aramaKimligi(await readJsonBody(request));
     final sonuc = await db.scalar(
-      'select cancel_matchmaking(@userId::uuid)',
-      params: {'userId': userId},
+      arama == null ? 'select cancel_matchmaking(@userId::uuid)' : 'select matchmaking_cancel(@userId::uuid, @search::uuid)',
+      params: {'userId': userId, 'search': ?arama},
     );
     return jsonOk(sonuc);
   });

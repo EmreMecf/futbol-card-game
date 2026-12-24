@@ -5,6 +5,8 @@ import 'package:shared_models/shared_models.dart';
 import '../../../../core/auth/session_manager.dart';
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
+import '../../../../core/error/app_exception.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/network/websocket_service.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../deck/domain/deck_rules.dart';
@@ -45,7 +47,19 @@ class MatchmakingViewModel extends BaseViewModel {
   StreamSubscription<RealtimeEvent>? _olayAboneligi;
   Timer? _yoklamaZamanlayici;
   // Yoklama hataları iki cihazı da sessiz bir arama ekranında bırakmasın
-  bool _pollInFlight = false;
+
+  /// Süren aramanın kimliği. Her arama yeni kimlik alır; önceki aramanın geç
+  /// gelen cevabı yeni aramayı ya da zamanlayıcısını etkilemez.
+  String? _aramaId;
+
+  /// Cevabı beklenen yoklamanın arama kimliği
+  String? _yoklanan;
+
+  /// Oyuncunun zaten yönlendirildiği maç: ikinci kez açılmaz
+  String? _girilenMac;
+
+  Timer? _iptalTekrari;
+  bool _kapandi = false;
   int _consecutivePollFailures = 0;
   String? _searchWarning;
   String? get searchWarning => _searchWarning;
@@ -256,7 +270,10 @@ class MatchmakingViewModel extends BaseViewModel {
   // ------------------------------------------------------------------
   Future<void> startSearch() async {
     final deste = _seciliDeste;
-    if (deste == null) return;
+    if (deste == null || _asama != MatchmakingStage.preparing) return;
+
+    _iptalTekrari?.cancel();
+    final arama = _aramaId = ApiClient.newIdempotencyKey();
 
     _asama = MatchmakingStage.searching;
     _consecutivePollFailures = 0;
@@ -266,31 +283,33 @@ class MatchmakingViewModel extends BaseViewModel {
 
     _olaylariDinle();
 
-    final istek = run(
-      () => _repository.findMatch(
-        deckId: deste.id,
-        protectedCardIds: _kartKaybi ? _korunanlar.toList() : const [],
-      ),
-      showLoading: false,
+    final istek = _repository.findMatch(
+      deckId: deste.id,
+      protectedCardIds: _kartKaybi ? _korunanlar.toList() : const [],
+      searchId: arama,
     );
     _aramaIstegi = istek;
-    final sonuc = await istek;
+    final cevap = await istek;
+    final sonuc = cevap.dataOrNull;
+
+    if (sonuc != null && sonuc.shouldEnterMatch) {
+      _macBulundu(sonuc.matchId!);
+      return;
+    }
+    // Bu arada iptal edilmiş ya da yeni arama başlamış olabilir
+    if (_aramaId != arama || _asama != MatchmakingStage.searching) return;
 
     if (sonuc == null) {
       // Hata olustu (ornek: kadro gecersiz) -> hazirliga geri don
-      _asama = MatchmakingStage.preparing;
-      _durdur();
-      safeNotify();
-      return;
-    }
-
-    if (sonuc.shouldEnterMatch) {
-      _macBulundu(sonuc.matchId!);
+      _aramayiBitir();
+      setError(cevap.errorOrNull!);
+      // Ağ hatasında istek sunucuya ulaşmış olabilir: kuyrukta kalınmasın
+      if (cevap.errorOrNull!.type != AppErrorType.gameRule) _iptaliDogrula(arama);
       return;
     }
 
     // Kuyruga alindik: yoklamayi baslat
-    _yoklamayiBaslat();
+    if (!_cikiliyor) _yoklamayiBaslat();
   }
 
   /// 041: bota karşı antrenman (ödülsüz, puansız). Kuyruğa girilmez;
@@ -371,8 +390,9 @@ class MatchmakingViewModel extends BaseViewModel {
   Future<void> cancelSearch() => _tekSefer(_iptal);
 
   Future<void> _iptal() async {
+    final arama = _aramaId;
     final sonuc = await run(
-      () => _repository.cancelMatchmaking(),
+      () => _repository.cancelMatchmaking(searchId: arama),
       showLoading: false,
     );
     if (_bulunanMacId != null) return; // WebSocket daha önce haber verdi
@@ -383,11 +403,36 @@ class MatchmakingViewModel extends BaseViewModel {
       return;
     }
 
+    _aramayiBitir();
+    if (sonuc == null && arama != null) _iptaliDogrula(arama);
+  }
+
+  void _aramayiBitir() {
     _durdur();
+    _aramaId = null;
     _asama = MatchmakingStage.preparing;
     _aramaBaslangici = null;
     safeNotify();
   }
+
+  /// Sunucu iptali doğrulamadı: oyuncu hâlâ kuyrukta olabilir ve maç
+  /// kurulabilir. Kuyruk kaydı 20 sn'de bayatlar; o süre boyunca iptal
+  /// yeniden gönderilir, bu arada maç kurulduysa oyuncu maça götürülür.
+  void _iptaliDogrula(String arama, [int kalan = 4]) {
+    if (_kapandi || kalan == 0) return;
+    _olaylariDinle();
+    _iptalTekrari?.cancel();
+    _iptalTekrari = Timer(const Duration(seconds: 5), () async {
+      final sonuc = (await _repository.cancelMatchmaking(searchId: arama)).dataOrNull;
+      if (_kapandi || _aramaId != null || _bulunanMacId != null) return;
+      if (sonuc == null) return _iptaliDogrula(arama, kalan - 1);
+      _durdur();
+      if (sonuc.shouldEnterMatch) _macBulundu(sonuc.matchId!);
+    });
+  }
+
+  /// Uygulama öne geldi: zamanlayıcılar durmuş, bildirim kaçmış olabilir
+  void onResumed() => _yokla();
 
   // ------------------------------------------------------------------
   // KANAL 1: WEBSOCKET
@@ -415,29 +460,31 @@ class MatchmakingViewModel extends BaseViewModel {
   }
 
   Future<void> _yokla() async {
-    if (_asama != MatchmakingStage.searching || _pollInFlight) return;
+    final arama = _aramaId;
+    if (_asama != MatchmakingStage.searching || arama == null || _yoklanan == arama || _cikiliyor) return;
     final deste = _seciliDeste;
     if (deste == null) return;
 
-    _pollInFlight = true;
+    _yoklanan = arama;
     try {
       final istek = _repository.findMatch(
         deckId: deste.id,
         protectedCardIds: _kartKaybi ? _korunanlar.toList() : const [],
+        searchId: arama,
       );
       _aramaIstegi = istek;
       final sonuc = await istek;
 
-      // HTTP yanıtı, WebSocket maça yönlendirdikten sonra da gelebilir
-      if (_asama != MatchmakingStage.searching) return;
       final veri = sonuc.dataOrNull;
+      if (veri != null && veri.shouldEnterMatch) {
+        _macBulundu(veri.matchId!);
+        return;
+      }
+      // HTTP yanıtı iptalden ya da yeni aramadan sonra da gelebilir
+      if (_aramaId != arama || _asama != MatchmakingStage.searching) return;
       if (veri != null) {
         _consecutivePollFailures = 0;
         _searchWarning = null;
-        if (veri.shouldEnterMatch) {
-          _macBulundu(veri.matchId!);
-          return;
-        }
       } else {
         _consecutivePollFailures++;
         AppLogger.warning(
@@ -451,6 +498,7 @@ class MatchmakingViewModel extends BaseViewModel {
         // İstek başarısızsa kaçırılmış WebSocket bildirimini telafi et.
         // Kuyruk burada asla silinmez ya da yeniden kurulmaz.
         final active = await _repository.activeMatchId();
+        if (_aramaId != arama) return;
         if (_asama == MatchmakingStage.searching &&
             active.dataOrNull != null) {
           _macBulundu(active.dataOrNull!);
@@ -459,15 +507,18 @@ class MatchmakingViewModel extends BaseViewModel {
       }
       safeNotify();
     } finally {
-      _pollInFlight = false;
+      if (_yoklanan == arama) _yoklanan = null;
     }
   }
 
   void _macBulundu(String macId) {
-    if (_bulunanMacId != null) return; // iki kanaldan birden gelebilir
+    // İki kanaldan birden ya da maça girildikten sonra yeniden gelebilir
+    if (_kapandi || _bulunanMacId != null || macId == _girilenMac) return;
 
     _bulunanMacId = macId;
     _asama = MatchmakingStage.found;
+    _aramaId = null;
+    _iptalTekrari?.cancel();
     _durdur();
     safeNotify();
   }
@@ -481,6 +532,7 @@ class MatchmakingViewModel extends BaseViewModel {
 
   /// Oyun ekranina gecildikten sonra cagrilir
   void consumeFoundMatch() {
+    _girilenMac = _bulunanMacId;
     _bulunanMacId = null;
     _asama = MatchmakingStage.preparing;
     _aramaBaslangici = null;
@@ -488,6 +540,12 @@ class MatchmakingViewModel extends BaseViewModel {
 
   @override
   void dispose() {
+    _kapandi = true;
+    _iptalTekrari?.cancel();
+    // Ekran arama sürerken kapandı: oyuncu kuyrukta unutulmasın
+    if (_asama == MatchmakingStage.searching) {
+      unawaited(_repository.cancelMatchmaking(searchId: _aramaId));
+    }
     _durdur();
     super.dispose();
   }

@@ -325,4 +325,21 @@ kontrol "paket: ayni anahtarla 6 istek bir kez oder" "$(ALTIN)" "9500"
 for i in 1 2; do arka "select open_pack_once('$A', 'standard', 'yaris-paket-$i')"; done; wait
 kontrol "paket: iki ayri satin alma iki kez oder" "$(ALTIN)" "8500"
 
+# ---- 14) Eslestirme (113): coklu istek, iptal ve gec gelen arama ----
+sql "update matches set status = 'cancelled' where status = 'active'; update user_cards set locked_match_id = null; delete from matchmaking_queue; update users set mmr = 1000 where id in ('$A','$B')" >/dev/null
+ara() { arka "select matchmaking_search('$1', (select id from decks where owner_id = '$1' and is_active), '{}', '$2')"; }
+aktif() { sql "select count(*) from matches where status = 'active' and '$1' in (player1_id, player2_id)"; }
+SA=$(sql "select gen_random_uuid()"); SB=$(sql "select gen_random_uuid()")
+for i in 1 2 3 4; do ara "$A" "$SA"; ara "$B" "$SB"; done; wait
+kontrol "eslestirme: iki oyuncu 8 es zamanli istek: tek aktif mac" "$(aktif "$A"):$(aktif "$B")" "1:1"
+sql "select surrender_match('$A', get_active_match_id('$A'))" >/dev/null
+kontrol "eslestirme: mac bitince kilit kalmadi" "$(sql "select count(*) from user_cards where locked_match_id is not null and owner_id in ('$A','$B')")" "0"
+BOZUK=0
+for i in 1 2 3 4 5; do
+  sql "delete from matchmaking_queue" >/dev/null; SA=$(sql "select gen_random_uuid()")
+  ara "$A" "$SA"; arka "select matchmaking_cancel('$A', '$SA')"; ara "$A" "$SA"; wait
+  [ "$(sql "select count(*) from matchmaking_queue where user_id = '$A'")" = "0" ] || BOZUK=1
+done
+kontrol "eslestirme: iptal ile yarisan arama kuyrukta kalmaz" "$BOZUK" "0"
+
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

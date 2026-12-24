@@ -311,6 +311,107 @@ void main() {
       yeni.dispose();
     });
 
+    testWidgets('113: beş saniyeyi aşan eski cevap yeni aramayı etkilemez', (t) async {
+      await vm.initialize();
+      final yavas = repo.bulBekle = Completer<void>();
+      unawaited(vm.startSearch());
+      final iptal = vm.cancelSearch();
+      await t.pump(const Duration(seconds: 5));
+      await iptal;
+      expect(vm.stage, MatchmakingStage.preparing);
+
+      repo.bulBekle = null;
+      await vm.startSearch();
+      final ilk = repo.kimlikler.first, ikinci = repo.kimlikler.last;
+      expect(ikinci, isNot(ilk));
+      expect(repo.iptalKimlikleri, [ilk], reason: 'iptal, bırakılan aramanın kimliğini taşır');
+
+      // Eski istek şimdi hatayla döner: yeni arama sürer, tek zamanlayıcı çalışır
+      repo.bulHatasi = 'eski hata';
+      yavas.complete();
+      await t.pump();
+      repo.bulHatasi = null;
+      expect(vm.stage, MatchmakingStage.searching);
+      expect(vm.errorMessage, isNull);
+      final sayi = repo.bulIstegi;
+      await t.pump(GameRules.matchmakingPollInterval);
+      expect(repo.bulIstegi, sayi + 1);
+      expect(repo.kimlikler.last, ikinci);
+      await vm.cancelSearch();
+    });
+
+    testWidgets('113: iptal doğrulanamazsa yeniden gönderilir; kurulan maça dönülür', (t) async {
+      await vm.initialize();
+      await vm.startSearch();
+      repo.iptalKopuk = 2;
+      await vm.cancelSearch();
+      expect(vm.stage, MatchmakingStage.preparing);
+      expect(vm.errorMessage, isNotNull);
+      repo.iptalSonucu = const MatchFindResult(status: MatchmakingStatus.matched, matchId: 'hayalet');
+      await t.pump(const Duration(seconds: 5)); // ikinci deneme de kopar
+      expect(vm.foundMatchId, isNull);
+      await t.pump(const Duration(seconds: 5));
+      expect(vm.foundMatchId, 'hayalet');
+      expect(repo.iptalKimlikleri.toSet(), hasLength(1));
+    });
+
+    test('113: ekran arama sürerken kapanırsa kuyruktan çıkılır; geç cevap yönlendirmez', () async {
+      final yeni = MatchmakingViewModel(repo, soket, oturum);
+      await yeni.initialize();
+      await yeni.startSearch();
+      yeni.dispose();
+      expect(repo.iptalKimlikleri, [repo.kimlikler.last]);
+      soket.yayinla(const RealtimeEvent(type: RealtimeEventType.queueUpdated, matchId: 'gec'));
+      await Future<void>.delayed(Duration.zero);
+      expect(yeni.foundMatchId, isNull);
+    });
+
+    testWidgets('113: girilen maç geç cevapla ikinci kez açılmaz', (t) async {
+      await vm.initialize();
+      await vm.startSearch();
+      final gec = repo.bulBekle = Completer<void>();
+      await t.pump(GameRules.matchmakingPollInterval); // yoklama yolda
+      soket.yayinla(const RealtimeEvent(type: RealtimeEventType.queueUpdated, matchId: 'm1'));
+      await t.pump();
+      vm.consumeFoundMatch();
+      repo.bulSonucu = const MatchFindResult(status: MatchmakingStatus.matched, matchId: 'm1');
+      gec.complete();
+      await t.pump();
+      expect(vm.foundMatchId, isNull);
+    });
+
+    testWidgets('113: uygulama öne gelince beklemeden sorulur, tek yoklama uçar', (t) async {
+      await vm.initialize();
+      await vm.startSearch();
+      final sayi = repo.bulIstegi;
+      repo.bulBekle = Completer<void>();
+      vm.onResumed();
+      vm.onResumed();
+      expect(repo.bulIstegi, sayi + 1);
+      repo.bulBekle!.complete();
+      await t.pump();
+      await vm.cancelSearch();
+    });
+
+    // Sunucu eşiği (11-18 sn, 32 sn) ekranda 4 sn'lik yoklamaya yuvarlanır
+    for (final (esik, ekran) in [
+      (11, 12), (12, 12), (13, 16), (14, 16), (15, 16), (16, 16), (17, 20), (18, 20), (32, 32),
+    ]) {
+      testWidgets('108: sunucu eşiği $esik sn ise oyuncu $ekran. saniyede maça girer', (t) async {
+        await vm.initialize();
+        await vm.startSearch();
+        var gecen = 0;
+        while (vm.foundMatchId == null && gecen < 60) {
+          gecen++;
+          if (gecen >= esik) {
+            repo.bulSonucu = const MatchFindResult(status: MatchmakingStatus.matched, matchId: 'bot');
+          }
+          await t.pump(const Duration(seconds: 1));
+        }
+        expect(gecen, ekran);
+      });
+    }
+
     test('maça geçildikten sonra ekran sıfırlanır', () async {
       repo.bulSonucu = const MatchFindResult(
           status: MatchmakingStatus.matched, matchId: 'm1');
@@ -339,6 +440,9 @@ class _Repo implements MatchmakingRepository {
   /// Dolu ise arama cevabı bu tamamlanana kadar bekler
   Completer<void>? bulBekle;
   final sira = <String>[];
+  final kimlikler = <String?>[];
+  final iptalKimlikleri = <String?>[];
+  int iptalKopuk = 0;
 
   int desteIstegi = 0;
   int bulIstegi = 0;
@@ -367,9 +471,10 @@ class _Repo implements MatchmakingRepository {
   @override
   Future<Result<MatchFindResult>> findMatch({
     required String deckId,
-    List<String> protectedCardIds = const [],
+    List<String> protectedCardIds = const [], String? searchId,
   }) async {
     bulIstegi++;
+    kimlikler.add(searchId);
     gonderilenKoruma = protectedCardIds;
     await bulBekle?.future;
     sira.add('bul');
@@ -381,8 +486,13 @@ class _Repo implements MatchmakingRepository {
   }
 
   @override
-  Future<Result<MatchFindResult>> cancelMatchmaking() async {
+  Future<Result<MatchFindResult>> cancelMatchmaking({String? searchId}) async {
     sira.add('iptal');
+    iptalKimlikleri.add(searchId);
+    if (iptalKopuk > 0) {
+      iptalKopuk--;
+      return Failure(AppException.network());
+    }
     return Success(iptalSonucu);
   }
 

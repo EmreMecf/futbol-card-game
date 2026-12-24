@@ -15,9 +15,12 @@ abstract interface class MatchmakingRepository {
 
   /// Mac ara / kuyruga gir.
   /// [protectedCardIds] maca girerken korumaya alinan kartlar.
+  /// [searchId] bu aramanin kimligi: iptal edilen aramanin gec gelen istegi
+  /// oyuncuyu yeniden kuyruga sokmaz (113).
   Future<Result<MatchFindResult>> findMatch({
     required String deckId,
     List<String> protectedCardIds,
+    String? searchId,
   });
 
   /// Antrenman maçı başlat (041): bota karşı, ödülsüz ve puansız
@@ -27,7 +30,7 @@ abstract interface class MatchmakingRepository {
   Future<Result<MatchFindResult>> startTutorial({required String deckId});
 
   /// Kuyruktan cik
-  Future<Result<MatchFindResult>> cancelMatchmaking();
+  Future<Result<MatchFindResult>> cancelMatchmaking({String? searchId});
 
   /// Devam eden mac var mi?
   Future<Result<String?>> activeMatchId();

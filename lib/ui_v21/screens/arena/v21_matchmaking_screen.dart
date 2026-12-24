@@ -65,7 +65,7 @@ class _Body extends StatefulWidget {
   State<_Body> createState() => _BodyState();
 }
 
-class _BodyState extends State<_Body> {
+class _BodyState extends State<_Body> with WidgetsBindingObserver {
   /// Sayaç her saniye ilerlesin (VM yalnız yoklamada bildirir)
   Timer? _tick;
   StreamSubscription<bool>? _conn;
@@ -75,6 +75,7 @@ class _BodyState extends State<_Body> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (getIt.isRegistered<WebSocketService>()) {
       final ws = getIt<WebSocketService>();
       _setOnline(ws.isConnected);
@@ -101,7 +102,13 @@ class _BodyState extends State<_Body> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) context.read<MatchmakingViewModel>().onResumed();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _offlineDelay?.cancel();
     _tick?.cancel();
     _conn?.cancel();

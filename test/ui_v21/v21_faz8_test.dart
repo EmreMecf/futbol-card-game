@@ -63,13 +63,13 @@ class _QueueRepo extends GoldenMatchmakingRepo {
   );
 
   @override
-  Future<Result<MatchFindResult>> findMatch({required String deckId, List<String>? protectedCardIds}) async {
+  Future<Result<MatchFindResult>> findMatch({required String deckId, List<String>? protectedCardIds, String? searchId}) async {
     finds++;
     return const Success(MatchFindResult(status: MatchmakingStatus.queued));
   }
 
   @override
-  Future<Result<MatchFindResult>> cancelMatchmaking() async {
+  Future<Result<MatchFindResult>> cancelMatchmaking({String? searchId}) async {
     cancels++;
     return const Success(MatchFindResult(status: MatchmakingStatus.queued));
   }

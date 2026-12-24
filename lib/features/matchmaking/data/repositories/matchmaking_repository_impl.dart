@@ -42,11 +42,13 @@ class MatchmakingRepositoryImpl implements MatchmakingRepository {
   Future<Result<MatchFindResult>> findMatch({
     required String deckId,
     List<String> protectedCardIds = const [],
+    String? searchId,
   }) {
     return Result.guard(() async {
       final cevap = await _remote.findMatch(
         deckId: deckId,
         protectedCardIds: protectedCardIds,
+        searchId: searchId,
       );
       return MatchFindResult.fromJson(cevap);
     });
@@ -67,9 +69,9 @@ class MatchmakingRepositoryImpl implements MatchmakingRepository {
   }
 
   @override
-  Future<Result<MatchFindResult>> cancelMatchmaking() {
+  Future<Result<MatchFindResult>> cancelMatchmaking({String? searchId}) {
     return Result.guard(() async {
-      return MatchFindResult.fromJson(await _remote.cancel());
+      return MatchFindResult.fromJson(await _remote.cancel(searchId: searchId));
     });
   }
 
