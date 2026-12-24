@@ -38,7 +38,8 @@ const _kartlar = [
 const _modlar = ['lightning', 'full_energy', 'raw_power', 'mixed', 'frenzy', 'legends', 'bronze_cup'];
 
 /// 107_match_series.sql cevabının biçimi. [puanlar]: oynanan maçlar (null: sürüyor)
-Map<String, dynamic> _seri(List<int?> puanlar, {String? matchId}) => {
+Map<String, dynamic> _seri(List<int?> puanlar, {String? matchId, String? odul}) => {
+  'reward_status': ?odul,
   'open': true, 'reward_coins': 100, 'week': '2027-01-04', 'server_time': '2027-01-05T10:00:00Z', 'ends_at': '2027-01-10T21:00:00Z',
   'matches': [
     for (var i = 0; i < 10; i++)
@@ -278,9 +279,17 @@ void main() {
     await kur(t, telefon, const V21MatchSeriesScreen());
     expect(find.text('On maçı da oynayana 100 altın'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
-    api.seri = _seri(List.filled(10, 0));
+    api.seri = _seri(List.filled(10, 0), odul: 'paid');
     await kur(t, telefon, const V21MatchSeriesScreen());
-    expect(find.text('Bu haftanın 100 altınını aldın'), findsOneWidget);
+    expect(find.text('100 altın hesabına eklendi'), findsOneWidget);
+    // Hak edildi ama ödeme doğrulanmadı; durum göndermeyen eski sunucu da böyle
+    for (final odul in ['pending', null]) {
+      await t.pumpWidget(const SizedBox());
+      api.seri = _seri(List.filled(10, 0), odul: odul);
+      await kur(t, telefon, const V21MatchSeriesScreen());
+      expect(find.text('Ödülün işleniyor: 100 altın'), findsOneWidget);
+      expect(find.textContaining('eklendi'), findsNothing);
+    }
     await t.pumpWidget(const SizedBox());
     api.seri = _seri([])..remove('reward_coins');
     await kur(t, telefon, const V21MatchSeriesScreen());

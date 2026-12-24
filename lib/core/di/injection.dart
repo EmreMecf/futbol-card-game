@@ -372,6 +372,8 @@ Future<void> configureDependencies() async {
         cardLossEnabled: () => fetchRankedCardLossEnabled(getIt<ApiClient>()),
         // 041: antrenman düğmesi yalnız anahtar açıkken
         trainingOffer: () => fetchTrainingOffer(getIt<ApiClient>()),
+        // 108: 'rakip bulunamazsa bot' bilgisi yalnız mümkünse gösterilir
+        rankedBots: () => fetchRankedBotsPossible(getIt<ApiClient>()),
         // 042: öğretici durumu (kapalıysa kart görünmez)
         tutorialStatus: () => fetchTutorialStatus(getIt<ApiClient>()),
       ),

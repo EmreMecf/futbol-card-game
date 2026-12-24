@@ -18,6 +18,10 @@ void main() {
       expect(surrenderWarning(_durum('ranked', false)), isNot(contains('rakibe geçer')));
       expect(surrenderWarning(_durum('friendly', null)), contains('Bu modda'));
     });
+    test('seri maçı hakkı harcadığını söyler', () {
+      final d = MatchState.fromJson({'match_id': 'm', 'status': 'active', 'round_number': 1, 'mode': 'training', 'series_slot': 4});
+      expect(surrenderWarning(d), allOf(contains('0 puanla sayılır'), contains('tekrar oynanamaz')));
+    });
     test('kart transferli kuralda eski uyarı kalır', () {
       expect(surrenderWarning(_durum('ranked', true)), contains('rakibe geçer'));
       expect(surrenderWarning(_durum('ranked', null)), contains('rakibe geçer'));

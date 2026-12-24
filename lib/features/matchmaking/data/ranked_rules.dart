@@ -32,6 +32,18 @@ Future<(bool, Duration)> fetchTrainingOffer(ApiClient api) async {
   }
 }
 
+/// 108: dereceli maç uygun rakip çıkmazsa botla başlayabilir mi? Yalnız
+/// bilgi satırı için; asıl karar sunucuda. Okunamazsa bilgi gösterilir.
+Future<bool> fetchRankedBotsPossible(ApiClient api) async {
+  try {
+    final c = await api.get('/economy/config');
+    final f = c['flags'] is Map ? c['flags'] as Map : const {};
+    return f['ranked_bots'] != false;
+  } catch (_) {
+    return true;
+  }
+}
+
 /// 042: öğretici durumu. Okunamazsa null: öğretici kartı görünmez.
 Future<TutorialStatus?> fetchTutorialStatus(ApiClient api) async {
   try {

@@ -51,6 +51,8 @@ class _V4Repo extends GoldenArenaV4Repo {
   _V4Repo({required super.phase, super.amILead, super.iHavePlayed});
 }
 
+bool dereceliBot = false;
+
 class _QueueRepo extends GoldenMatchmakingRepo {
   final bool valid;
   int finds = 0;
@@ -105,7 +107,7 @@ void main() {
         (id, _) => MatchViewModel(matchRepo, socket, session, matchId: id),
       )
       ..registerFactory<MatchmakingViewModel>(
-        () => MatchmakingViewModel(queue, socket, session, trainingOffer: () async => (true, const Duration(seconds: 20))),
+        () => MatchmakingViewModel(queue, socket, session, trainingOffer: () async => (true, const Duration(seconds: 20)), rankedBots: () async => dereceliBot),
       );
   });
 
@@ -180,6 +182,24 @@ void main() {
       expect(queue.cancels, 1);
       expect(find.text('MAÇA HAZIRLAN'), findsOneWidget);
       await unmount(t);
+    });
+
+    testWidgets('dereceli bot bilgisi aramadan önce ve yalnız mümkünse görünür', (t) async {
+      const bilgi = Key('dereceli-bot-bilgisi');
+      await pump(t, const V21MatchmakingScreen(), const Size(390, 844));
+      expect(find.byKey(bilgi), findsNothing);
+      await unmount(t);
+      dereceliBot = true;
+      addTearDown(() => dereceliBot = false);
+      for (final boyut in const [Size(390, 844), Size(1672, 941)]) {
+        await pump(t, const V21MatchmakingScreen(), boyut);
+        expect(find.byKey(bilgi), findsOneWidget, reason: '$boyut');
+        expect(t.takeException(), isNull);
+        if (const bool.fromEnvironment('GORSEL')) {
+          await expectLater(find.byType(V21MatchmakingScreen), matchesGoldenFile('failures/bot_${boyut.width.toInt()}.png'));
+        }
+        await unmount(t);
+      }
     });
 
     testWidgets('kadro geçersiz: RAKİP BUL arama yapmaz, KADRO GEÇERSİZ uyarısı', (t) async {

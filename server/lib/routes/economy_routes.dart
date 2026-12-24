@@ -25,7 +25,9 @@ Router economyRoutes(Database db) {
     // 099: deneyde oyuncu yalnız kendi grubunun değerini görür
     final anahtarlar = await db.queryOne(
       '''select coalesce(economy_config('feature_flags'), '{}'::jsonb) || jsonb_build_object('early_training_v1',
-           economy_flag('early_training_v1') and early_training_arm(@u::uuid) = 'early') as f''',
+           economy_flag('early_training_v1') and early_training_arm(@u::uuid) = 'early',
+           -- 115: dereceli maçta bot gelebilir mi (108: yalnız kart transferi olmayan kurallarda)
+           'ranked_bots', economy_flag('bots_v1') and not rules_card_transfer(current_rules_version())) as f''',
       params: {'u': userId},
     );
     final surumler = await db.query('''

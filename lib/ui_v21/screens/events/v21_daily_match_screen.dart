@@ -136,16 +136,18 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with WidgetsB
             key: const Key('gunun-maci-odul'),
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (s.wonToday)
+              if (s.rewardStatus == RewardStatus.paid)
                 Icon(Icons.check_circle_rounded, size: 20 * k, color: V21Colors.successText)
               else
                 V21CoinIcon(size: 20 * k),
               SizedBox(width: 6 * k),
               Flexible(
                 child: Text(
-                  s.wonToday
-                      ? 'Bugünün {n} altınını aldın'.trArgs({'n': s.rewardCoins})
-                      : 'Bugünün ilk galibiyeti: {n} altın'.trArgs({'n': s.rewardCoins}),
+                  switch (s.rewardStatus) {
+                    RewardStatus.paid => '{n} altın hesabına eklendi'.trArgs({'n': s.rewardCoins}),
+                    RewardStatus.pending => 'Ödülün işleniyor: {n} altın'.trArgs({'n': s.rewardCoins}),
+                    RewardStatus.open => 'Bugünün ilk galibiyeti: {n} altın'.trArgs({'n': s.rewardCoins}),
+                  },
                   style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
                 ),
               ),

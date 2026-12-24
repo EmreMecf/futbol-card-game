@@ -92,7 +92,7 @@ class _Sheet extends StatelessWidget {
               key: const Key('mod-dereceli'),
               title: 'DERECELİ MAÇ'.tr,
               tag: 'KENDİ KADRONLA'.tr,
-              line: 'Sana denk rakip. Kupa, sandık ve altın kazan.'.tr,
+              line: 'Kendi kadronla oyna. Kupa, sandık ve altın kazan.'.tr,
               icon: Icons.emoji_events_rounded,
               top: V21Colors.goldTop,
               bottom: const Color(0xFFD06A00),

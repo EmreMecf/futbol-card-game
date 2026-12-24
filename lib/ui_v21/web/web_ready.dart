@@ -78,6 +78,7 @@ class WebReady extends StatelessWidget {
               onTap: vm.trainingEnabled && vm.canSearch ? vm.startTraining : null,
             ),
           ),
+          if (vm.rankedBotsPossible) wBox(318, 808, 1146, 825, const FittedBox(child: RankedBotNotice(fontSize: 17))),
         ],
         wBox(
           1180,

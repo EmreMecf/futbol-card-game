@@ -71,11 +71,14 @@ class MatchmakingViewModel extends BaseViewModel {
     this._session, {
     Future<bool> Function()? cardLossEnabled,
     Future<(bool, Duration)> Function()? trainingOffer,
+    Future<bool> Function()? rankedBots,
     Future<TutorialStatus?> Function()? tutorialStatus,
   })  // ignore: prefer_initializing_formals
       : _kartKaybiSor = cardLossEnabled,
         // ignore: prefer_initializing_formals
         _antrenmanSor = trainingOffer,
+        // ignore: prefer_initializing_formals
+        _dereceliBotSor = rankedBots,
         // ignore: prefer_initializing_formals
         _ogreticiSor = tutorialStatus;
 
@@ -89,6 +92,11 @@ class MatchmakingViewModel extends BaseViewModel {
   bool _antrenman = false;
   Duration _antrenmanOneri = const Duration(seconds: 20);
   bool get trainingEnabled => _antrenman;
+
+  /// 108: dereceli maç uygun rakip çıkmazsa botla başlayabilir mi? Bilgi satırı.
+  final Future<bool> Function()? _dereceliBotSor;
+  bool _dereceliBot = false;
+  bool get rankedBotsPossible => _dereceliBot;
 
   /// Aramada "Botla antrenman" düğmesi çıksın mı? (099: süre gruba göre)
   bool get offersTraining => _antrenman && searchDuration >= _antrenmanOneri;
@@ -178,6 +186,8 @@ class MatchmakingViewModel extends BaseViewModel {
       _antrenman = acik;
       _antrenmanOneri = sure;
     }
+    final dereceliBot = _dereceliBotSor;
+    if (dereceliBot != null) _dereceliBot = await dereceliBot();
     final ogretici = _ogreticiSor;
     if (ogretici != null) _ogretici = await ogretici();
     await loadDecks();

@@ -44,7 +44,8 @@ const _kartlar = [
 ];
 
 /// 106_daily_match.sql cevabının biçimi
-Map<String, dynamic> _gun({bool won = false, String mode = 'lightning', String? matchId}) => {
+Map<String, dynamic> _gun({bool won = false, String mode = 'lightning', String? matchId, String? odul}) => {
+  'reward_status': ?odul,
   'open': true, 'day': '2027-01-04', 'mode': mode, 'server_time': '2027-01-04T10:00:00Z', 'ends_at': '2027-01-04T21:00:00Z',
   'won_today': won, 'week_days': won ? [1] : <int>[],
   'week': ['lightning', 'full_energy', 'raw_power', 'mixed', 'frenzy', 'legends', 'bronze_cup'],
@@ -311,9 +312,13 @@ void main() {
     await kur(t, telefon, const V21DailyMatchScreen());
     expect(find.text('Bugünün ilk galibiyeti: 50 altın'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
-    api.gun = _gun(won: true);
+    api.gun = _gun(won: true, odul: 'paid');
     await kur(t, telefon, const V21DailyMatchScreen());
-    expect(find.text('Bugünün 50 altınını aldın'), findsOneWidget);
+    expect(find.text('50 altın hesabına eklendi'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    api.gun = _gun(won: true, odul: 'pending');
+    await kur(t, telefon, const V21DailyMatchScreen());
+    expect(find.text('Ödülün işleniyor: 50 altın'), findsOneWidget);
     // Eski sunucu ödül bildirmezse satır çizilmez
     await t.pumpWidget(const SizedBox());
     api.gun = _gun()..remove('reward_coins');

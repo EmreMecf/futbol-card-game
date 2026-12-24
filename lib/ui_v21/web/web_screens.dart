@@ -24,6 +24,7 @@ import '../screens/match/v21_match_energy.dart';
 import '../ui_v21.dart';
 import 'web_kit.dart';
 import '../../core/l10n/app_language.dart';
+import '../screens/arena/v21_matchmaking_screen.dart' show RankedBotNotice;
 
 // GENİŞ EKRAN (WEB) TASARIM EKRANLARI
 //

@@ -298,6 +298,7 @@ class _Prep extends StatelessWidget {
           status: checking || v == null ? V21ButtonStatus.disabled : V21ButtonStatus.normal,
           onPressed: onFind,
         ),
+        if (vm.rankedBotsPossible) ...[SizedBox(height: 8 * k), RankedBotNotice(fontSize: 12 * k)],
         SizedBox(height: 10 * k),
         V21GameButton(
           label: 'ARKADAŞINLA OYNA'.tr,
@@ -339,6 +340,20 @@ class _Prep extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Dereceli aramadan ÖNCE görünen bilgi (108): bot gelebilen kurallarda
+class RankedBotNotice extends StatelessWidget {
+  final double fontSize;
+  const RankedBotNotice({super.key, required this.fontSize});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Önce çevrimiçi oyuncu aranır. Uygun rakip bulunamazsa dereceli maç bir botla başlayabilir.'.tr,
+    key: const Key('dereceli-bot-bilgisi'),
+    textAlign: TextAlign.center,
+    style: V21Type.label(fontSize, weight: FontWeight.w700, color: V21Colors.textMuted, height: 1.35),
+  );
 }
 
 class _Hero extends StatelessWidget {

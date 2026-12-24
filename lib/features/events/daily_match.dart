@@ -57,6 +57,23 @@ enum DailyMode {
   };
 }
 
+/// 115: ödülün sunucuda doğrulanmış durumu. Hak etmek ile ödenmek ayrıdır.
+enum RewardStatus {
+  /// Henüz hak edilmedi
+  open,
+
+  /// Hak edildi, altın hesaba geçmedi
+  pending,
+
+  /// Altın hesapta
+  paid;
+
+  /// [earned]: durum göndermeyen eski sunucuda hak edilmişse "işleniyor" denir;
+  /// doğrulanmadan "aldın" gösterilmez.
+  static RewardStatus of(Object? value, {required bool earned}) =>
+      values.asNameMap()[value] ?? (earned ? pending : open);
+}
+
 class DailyMatchState {
   final bool open;
   final DailyMode? mode;
@@ -75,6 +92,7 @@ class DailyMatchState {
 
   /// Günün ilk galibiyetinin altını (sunucu belirler)
   final int rewardCoins;
+  final RewardStatus rewardStatus;
 
   /// Yarım kalan günün maçı
   final String? matchId;
@@ -92,6 +110,7 @@ class DailyMatchState {
     this.week = const [],
     this.weekday = 1,
     this.rewardCoins = 0,
+    this.rewardStatus = RewardStatus.open,
     this.matchId,
     this.cards = const [],
   });
@@ -109,6 +128,7 @@ class DailyMatchState {
       week: [for (final c in j['week'] as List? ?? const []) DailyMode.of(c as String?)],
       weekday: DateTime.parse(j['day'] as String).weekday,
       rewardCoins: (j['reward_coins'] as num?)?.toInt() ?? 0,
+      rewardStatus: RewardStatus.of(j['reward_status'], earned: j['won_today'] == true),
       matchId: j['match_id'] as String?,
       cards: [for (final c in (j['cards'] as List? ?? const []).cast<Map<String, dynamic>>()) CupCard.fromJson(c)],
     );

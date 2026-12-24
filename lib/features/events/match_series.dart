@@ -4,7 +4,7 @@ import '../../core/l10n/app_language.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/time_left.dart';
 import '../cup/weekend_cup.dart' show CupCard;
-import 'daily_match.dart' show DailyMode;
+import 'daily_match.dart' show DailyMode, RewardStatus;
 
 /// 107 — HAFTALIK MAÇ SERİSİ. Haftayı, sıradaki maçı, kartları, puanı ve
 /// sırayı sunucu belirler.
@@ -32,6 +32,7 @@ class MatchSeriesState {
 
   /// On maçı da oynayana haftada bir kez verilen altın
   final int rewardCoins;
+  final RewardStatus rewardStatus;
 
   /// Yarım kalan seri maçı
   final String? matchId;
@@ -45,6 +46,7 @@ class MatchSeriesState {
     this.endsAt,
     this.matches = const [],
     this.rewardCoins = 0,
+    this.rewardStatus = RewardStatus.open,
     this.matchId,
     this.cards = const [],
   });
@@ -65,6 +67,10 @@ class MatchSeriesState {
           ),
       ],
       rewardCoins: (j['reward_coins'] as num?)?.toInt() ?? 0,
+      rewardStatus: RewardStatus.of(
+        j['reward_status'],
+        earned: j['match_id'] == null && (j['matches'] as List).every((m) => (m as Map)['played'] == true),
+      ),
       matchId: j['match_id'] as String?,
       cards: [for (final c in (j['cards'] as List? ?? const []).cast<Map<String, dynamic>>()) CupCard.fromJson(c)],
     );

@@ -9,6 +9,7 @@ import '../../../core/l10n/app_language.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/result.dart';
+import '../../../features/events/daily_match.dart' show RewardStatus;
 import '../../../features/events/match_series.dart';
 import '../../ui_v21.dart';
 import '../inner/v21_leaderboard_screen.dart' show V21RankRow;
@@ -214,9 +215,11 @@ class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with Widget
             SizedBox(width: 6 * k),
             Flexible(
               child: Text(
-                s.completed
-                    ? 'Bu haftanın {n} altınını aldın'.trArgs({'n': s.rewardCoins})
-                    : 'On maçı da oynayana {n} altın'.trArgs({'n': s.rewardCoins}),
+                switch (s.rewardStatus) {
+                  RewardStatus.paid => '{n} altın hesabına eklendi'.trArgs({'n': s.rewardCoins}),
+                  RewardStatus.pending => 'Ödülün işleniyor: {n} altın'.trArgs({'n': s.rewardCoins}),
+                  RewardStatus.open => 'On maçı da oynayana {n} altın'.trArgs({'n': s.rewardCoins}),
+                },
                 style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
               ),
             ),
