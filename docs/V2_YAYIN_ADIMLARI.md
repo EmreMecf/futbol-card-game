@@ -6,7 +6,7 @@ Sıra önemlidir. Bir adım bitmeden sonrakine geçme.
 |---|---|---|---|
 | 1 | `main` GitHub'a gönderilir | Proje sahibi | Actions → **CI** yeşil |
 | 2 | Render → veritabanı → Export ile yedek alınır | Proje sahibi | Yedek dosyası bilgisayarda |
-| 3 | Render → `futbol-card-api` → Manual Deploy → Deploy latest commit | Proje sahibi | Günlükte `[PROD MIGRATE] Hazir: 106 migration dogrulandi`; oyunda giriş ve bir maç çalışıyor |
+| 3 | Render → `futbol-card-api` → Manual Deploy → Deploy latest commit | Proje sahibi | Günlükte `[PROD MIGRATE] Hazir: 107 migration dogrulandi`; oyunda giriş ve bir maç çalışıyor |
 | 4 | Actions → **iOS TestFlight**: yükleme onayı açık, sunucu `production`, **test_monetization KAPALI**, yapı numarası boş | Proje sahibi | TestFlight'ta 1.1.0 görünüyor |
 | 5 | Actions → **Android Play**: sunucu `production`, test_monetization kapalı, `build_number` Play'deki en büyükten büyük | Proje sahibi | AAB üretildi |
 | 6 | Üretim veritabanında `scripts/production-v2-ac.sql` | Proje sahibi | `V2 anahtarlari acildi` |
@@ -22,7 +22,7 @@ Sorun çıkarsa: `scripts/production-v2-kapat.sql`. Render'daki "Rollback" düğ
 ## Açılan ve kapalı kalan özellikler
 
 Açılır: kısa akademi, maçın kırılma anı, Bronz Kupası, albümler, dostluk rövanşı, kulüpler, yeni düzen, Günün Maçı,
-Maç Serisi.
+Maç Serisi, rakip bulunamayınca gelen botlar ([ayrıntı](BOT_RAKIP.md)).
 
 Kapalı kalır: Kaptanın Hamlesi ve taktik turnuvası (yerlerine Günün Maçı ve Maç Serisi geldi), hareketli kart görünümleri
 (telefon ölçümü ve fiyat onayı bekliyor), antrenmana erken geçiş deneyi.

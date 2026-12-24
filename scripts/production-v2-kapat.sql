@@ -22,7 +22,7 @@ BEGIN
   SELECT son.payload || jsonb_object_agg(k, false) INTO kapali
   FROM unnest(ARRAY['academy_v2', 'turning_point_v1', 'captain_daily_v1', 'early_training_v1',
     'weekend_cup_v1', 'albums_v1', 'friend_rematch_v1', 'animated_cards_v1', 'clubs_v1',
-    'tactic_tournament_v1', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1']) k
+    'tactic_tournament_v1', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1', 'bots_v1']) k
   WHERE coalesce(son.payload ->> k, 'false') <> 'false';
 
   IF kapali IS NULL THEN

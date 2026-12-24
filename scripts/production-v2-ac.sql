@@ -6,6 +6,8 @@
 --   kendiliğinden çalışmaz.
 -- Kapatmak için: production-v2-kapat.sql
 --
+-- bots_v1: rakip bulunamayınca bot gelir (docs/BOT_RAKIP.md).
+--
 -- Bilerek KAPALI bırakılanlar (bu betik onlara dokunmaz):
 --   captain_daily_v1, tactic_tournament_v1: yerlerine Günün Maçı ve Maç Serisi geldi
 --   animated_cards_v1: gerçek telefonda hız ölçümü ve fiyat onayı bekliyor
@@ -18,8 +20,8 @@ DECLARE
   son record;
   acik jsonb;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE filename = '107_match_series.sql') THEN
-    RAISE EXCEPTION 'V2 sunucusu henuz canlida degil (107 gocu yok); once sunucu yayimlanmali';
+  IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE filename = '108_match_rivals.sql') THEN
+    RAISE EXCEPTION 'V2 sunucusu henuz canlida degil (108 gocu yok); once sunucu yayimlanmali';
   END IF;
   SELECT version, payload INTO son FROM economy_config_versions
   WHERE kind = 'feature_flags' ORDER BY version DESC LIMIT 1 FOR UPDATE;
@@ -27,7 +29,7 @@ BEGIN
 
   SELECT son.payload || jsonb_object_agg(k, true) INTO acik
   FROM unnest(ARRAY['academy_v2', 'turning_point_v1', 'weekend_cup_v1', 'albums_v1',
-    'friend_rematch_v1', 'clubs_v1', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1']) k
+    'friend_rematch_v1', 'clubs_v1', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1', 'bots_v1']) k
   WHERE coalesce(son.payload ->> k, 'false') <> 'true';
 
   IF acik IS NULL THEN

@@ -1875,7 +1875,7 @@ const Map<String, String> kEnStrings = {
   "OYUN MODLARI": "GAME MODES",
   "DERECELİ MAÇ": "RANKED MATCH",
   "KENDİ KADRONLA": "WITH YOUR SQUAD",
-  "Gerçek rakip. Kupa, sandık ve altın kazan.": "Real opponents. Earn points, chests and coins.",
+  "Sana denk rakip. Kupa, sandık ve altın kazan.": "Evenly matched rivals. Earn points, chests and coins.",
   "GÜNÜN MAÇI": "MATCH OF THE DAY",
   "HAFTA SONU": "WEEKEND",
   "Kod paylaş, birlikte oynayın. Puan ve ödül yok.": "Share a code and play together. No points or rewards.",

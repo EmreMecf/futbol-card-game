@@ -198,7 +198,8 @@ begin
   perform pg_temp.beklenen('bot kartlarinin kilidi acildi',
     (select count(*)::int from user_cards where owner_id = v_bot and locked_match_id is not null), 0);
   perform pg_temp.beklenen('bot hatasi yok', (select count(*)::int from economy_errors where context = 'bot_tick'), 0);
-  perform pg_temp.beklenen('bir bot uretildi', (select count(*)::int from users where is_bot) - v_bot_sayisi, 1);
+  -- 108: rakip hazir havuzdan gelir, yeni hesap acilmaz
+  perform pg_temp.beklenen('yeni bot hesabi acilmadi', (select count(*)::int from users where is_bot) - v_bot_sayisi, 0);
 
   -- ================== 2) GERCEK RAKIP ONCE ==================
   h3 := pg_temp.oyuncu('bt_h3');
