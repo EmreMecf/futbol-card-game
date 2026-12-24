@@ -15,21 +15,21 @@ Son güncelleme: 24.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | No | Özellik | Durum | Anahtar |
 |---|---|---|---|
 | A0 | Akademiden çıkış nedeni | Bitti | yok (yalnız kayıt) |
-| 01 | Kısa Kaptan Akademisi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `academy_v2`, kapalı |
+| 01 | Kısa Kaptan Akademisi | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `academy_v2`, kapalı |
 | A1 | İlk hamle süresi, 24 saatte ilk maç, 10 dakikada ikinci maç, D1/D7 ayrımı | Kod ve yerel testler bitti | yok (yalnız kayıt ve rapor) |
-| 02 | Maçın kırılma anı | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `turning_point_v1`, kapalı |
-| 03 | Kaptanın Hamlesi (7 günlük soru) | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `captain_daily_v1`, kapalı |
+| 02 | Maçın kırılma anı | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `turning_point_v1`, kapalı |
+| 03 | Kaptanın Hamlesi (7 günlük soru) | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `captain_daily_v1`, kapalı |
 | A2 | Kuyruk çakışması düzeltmesi | Kod ve yerel testler bitti | yok (hata düzeltmesi) |
-| A2 | Aramada antrenmana erken geçiş deneyi | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `early_training_v1`, kapalı |
-| 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `weekend_cup_v1`, kapalı |
-| 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `albums_v1`, kapalı |
-| 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `friend_rematch_v1`, kapalı |
+| A2 | Aramada antrenmana erken geçiş deneyi | Kod ve yerel testler bitti; tarayıcı ve telefon testi yok | `early_training_v1`, kapalı |
+| 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `weekend_cup_v1`, kapalı |
+| 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `albums_v1`, kapalı |
+| 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; tarayıcı ve telefon testi yok | `friend_rematch_v1`, kapalı |
 | 07 | Hareketli kart görünümleri | Kod ve yerel testler bitti; gerçek telefon ölçümü yok | `animated_cards_v1`, kapalı |
-| 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `clubs_v1`, kapalı |
-| 09 | Haftalık taktik turnuvası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `tactic_tournament_v1`, kapalı |
-| 11 | Yeni düzen, adım 1-3: ana sayfa, alt menü, mod listesi, dolu mağaza, sezon, sosyal, profil, sıralama, envanter ([ayrıntı](V2_ARENA_DUZENI.md)) | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `arena_hub_v1`, kapalı |
-| 12 | Günün Maçı: her gün başka kuralla oynanan maç; 03 ve 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `daily_match_v1`, kapalı |
-| 13 | Haftalık maç serisi: on maç, puan, sıralama ve haftada 100 altın; 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `match_series_v1`, kapalı |
+| 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `clubs_v1`, kapalı |
+| 09 | Haftalık taktik turnuvası | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `tactic_tournament_v1`, kapalı |
+| 11 | Yeni düzen, adım 1-3: ana sayfa, alt menü, mod listesi, dolu mağaza, sezon, sosyal, profil, sıralama, envanter ([ayrıntı](V2_ARENA_DUZENI.md)) | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `arena_hub_v1`, kapalı |
+| 12 | Günün Maçı: her gün başka kuralla oynanan maç; 03 ve 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `daily_match_v1`, kapalı |
+| 13 | Haftalık maç serisi: on maç, puan, sıralama ve haftada 100 altın; 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `match_series_v1`, kapalı |
 | 10 | Teknik direktör kariyeri | Yapılmıyor; proje sahibi erteledi (24.12.2026) | |
 
 ## A0 ve 01: denetim
@@ -280,12 +280,13 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 13: derlenmiş yerel sunucuda tam maç, on maçlık seri, her başlangıç aynı anda altı kez, 11. maçın reddi, kapatma | Hep tek maç, tek 100 altın kaydı; geçti |
 | Geniş web: 1366×768 ve 1920×1080 görüntüleri; bütün sayfalar yedi büyük ekran boyutunda büyük ölçekle | Taşma yok; geçti |
 | 13: seri sayfası ve üç etkinlikli ana sayfa, 19 ekran boyutu | Geçti |
-| Flutter testleri | 1844 geçti, 45 atlandı, 29 kaldı |
+| Son kabul: 1.0.1'den güncelleme, eski ve yeni uygulama ile sunucu, tarayıcı, iki cihaz, kopma, geri alma ([rapor](V2_KABUL_RAPORU.md)) | Geçti |
+| Flutter testleri | 1845 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
 
-**Çalıştırılmadı:** gerçek tarayıcıda uçtan uca test (V2 için senaryo da yazılmadı), yönetim panelinin tarayıcıda açılması (yalnız betik söz dizimi denetlendi), Android/iOS derlemesi, gerçek telefon, gerçek oyuncu testi, CI.
+**Çalıştırılmadı:** gerçek telefon, iOS derlemesi, yönetim panelinin tarayıcıda açılması (yalnız betik söz dizimi denetlendi), gerçek oyuncu testi, yük testi, CI.
 
 ## Açık konular
 
@@ -294,6 +295,9 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
+Hazır betik: `scripts/production-v2-kapat.sql` bütün V2 anahtarlarını kapatır. Render'daki "Rollback" düğmesi 1.0.1'e
+dönmek için çalışmaz; sıra ve nedeni [kabul raporunda](V2_KABUL_RAPORU.md).
+
 `feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1`, `friend_rematch_v1`, `animated_cards_v1`, `clubs_v1` ya da `tactic_tournament_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
 1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. Kart temaları görünmez olur, sahiplik ve seçim durur;
 anahtar açılınca geri gelir. Kulüpler görünmez olur, katkı yazılmaz; üyelik, katkı ve ödül kayıtları durur. Turnuva görünmez olur, sorular ve yanıtlar durur. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
@@ -301,4 +305,4 @@ alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-Son kabul denetimi: gerçek tarayıcı, güncelleme, eski istemci, iki cihaz, bağlantı kaybı ve geri alma. 10 Teknik direktör kariyeri ertelendi.
+Gerçek Android telefonda ve iPhone'da deneme, beş gönüllüyle ilk oturum testi. 10 Teknik direktör kariyeri ertelendi.

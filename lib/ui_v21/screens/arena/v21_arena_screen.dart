@@ -105,11 +105,11 @@ String arenaStatus(MatchViewModel vm, HandCard? selected) {
         '${vm.tacticsEnabled ? 'İstersen taktik seç, sonra OYNA!'.tr : 'Hazırsan OYNA!'.tr}';
   } else if (need != null && vm.isSimultaneous) {
     text = 'Mevki: {p}. {p2} gizlice seç; rakip seçimini göremez.'.trArgs({
-      'p': need.label.toLowerCase(),
+      'p': need.label.lowerLabel,
       'p2': vm.tacticsEnabled ? 'Kartını ve taktiğini'.tr : 'Kartını'.tr,
     });
   } else if (need != null) {
-    text = 'Rakip {p} açtı: {p} kartı oynamalısın.'.trArgs({'p': need.label.toLowerCase()});
+    text = 'Rakip {p} açtı: {p} kartı oynamalısın.'.trArgs({'p': need.label.lowerLabel});
   } else {
     text = vm.tacticsEnabled ? 'Kart ve istersen taktik seç, sonra OYNA!'.tr : 'Bir kart seçip oyna.'.tr;
   }

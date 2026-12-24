@@ -60,7 +60,7 @@ class V21TutorialHint extends StatelessWidget {
       child: Semantics(
       container: true,
       liveRegion: true,
-      label: 'Öğretici, adım {step} / 3, {p}. {title}. {text}'.trArgs({'step': step, 'p': _steps[step - 1].toLowerCase(), 'title': title, 'text': text}),
+      label: 'Öğretici, adım {step} / 3, {p}. {title}. {text}'.trArgs({'step': step, 'p': _steps[step - 1].lowerLabel, 'title': title, 'text': text}),
       excludeSemantics: true,
       child: V21GamePanel(
         scale: k,

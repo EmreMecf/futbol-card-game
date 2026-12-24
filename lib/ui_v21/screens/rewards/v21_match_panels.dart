@@ -84,7 +84,7 @@ class V21LeagueChangePanel extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          'Lig: {label}{p}, {p2}{delta} kupa, {mmrAfter} kupa{p3}'.trArgs({'label': c.rankBefore.label, 'p': sameTier ? '' : ' → ${after.label}', 'p2': delta >= 0 ? '+' : '', 'delta': delta, 'mmrAfter': c.mmrAfter, 'p3': ribbon == null ? '' : ', ${ribbon.toLowerCase()}'}),
+          'Lig: {label}{p}, {p2}{delta} kupa, {mmrAfter} kupa{p3}'.trArgs({'label': c.rankBefore.label, 'p': sameTier ? '' : ' → ${after.label}', 'p2': delta >= 0 ? '+' : '', 'delta': delta, 'mmrAfter': c.mmrAfter, 'p3': ribbon == null ? '' : ', ${ribbon.lowerLabel}'}),
       excludeSemantics: true,
       child: V21GamePanel(
         scale: k,

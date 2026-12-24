@@ -78,7 +78,7 @@ class MissingPositions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
-      label: 'Eksik mevkiler: {p}'.trArgs({'p': entries.map((e) => '${e.$2} ${e.$1.label.toLowerCase()}').join(', ')}),
+      label: 'Eksik mevkiler: {p}'.trArgs({'p': entries.map((e) => '${e.$2} ${e.$1.label.lowerLabel}').join(', ')}),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),

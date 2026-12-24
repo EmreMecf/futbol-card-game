@@ -113,7 +113,7 @@ class DeckViewModel extends BaseViewModel {
     final eksikler = <String>[];
     for (final p in CardPosition.values) {
       final eksik = p.requiredCount - countFor(p);
-      if (eksik > 0) eksikler.add('$eksik ${p.label.toLowerCase()}');
+      if (eksik > 0) eksikler.add('$eksik ${p.label.lowerLabel}');
     }
     return eksikler.isEmpty ? duplicateMessage : 'Eksik: {p}'.trArgs({'p': eksikler.join(', ')});
   }

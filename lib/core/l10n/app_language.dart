@@ -112,6 +112,11 @@ extension Tr on String {
     args.forEach((k, v) => s = s.replaceAll('{$k}', '${v ?? ''}'));
     return s;
   }
+
+  /// Etiketin küçük harfli hâli, şu anki dilin kuralıyla. Dart'ın
+  /// `toLowerCase()` işlevi 'MEVKİ' için çift noktalı 'mevki̇' üretir.
+  String get lowerLabel =>
+      isEnglish ? toLowerCase() : replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
 }
 
 /// Testler için: anahtarın İngilizcesi var mı?

@@ -66,6 +66,16 @@ void main() {
     expect('Bilinmeyen bir metin'.tr, 'Bilinmeyen bir metin');
   });
 
+  test('küçük harfli etiket: Türkçede İ/I kuralı, İngilizcede düz', () async {
+    await AppLanguageController.instance.select(AppLanguage.tr);
+    expect('MEVKİ'.lowerLabel, 'mevki');
+    expect('SEVİYE DÜŞTÜN'.lowerLabel, 'seviye düştün');
+    expect('SIRA'.lowerLabel, 'sıra');
+    await AppLanguageController.instance.select(AppLanguage.en);
+    expect('MIDFIELD'.lowerLabel, 'midfield');
+    await AppLanguageController.instance.select(AppLanguage.tr);
+  });
+
   test('model etiketleri (mevki, nadirlik, taktik, oyun tarzı) çevrilir', () {
     final eski = displayText;
     addTearDown(() => displayText = eski);
@@ -112,10 +122,12 @@ void main() {
           {'title': '3 sandık aç', 'description': 'Bu hafta 3 sandık aç.', 'slug': 'weekly_chests_3'},
         ],
         'name': 'Kadrom',
+        'next_league_name': 'Amatör',
       }) as Map<String, dynamic>;
       expect(sonuc['username'], 'Kadrom');
       expect(sonuc['slug'], 'Kadrom');
       expect(sonuc['name'], 'My Squad');
+      expect(sonuc['next_league_name'], 'Amateur');
       final gorev = (sonuc['missions'] as List).single as Map<String, dynamic>;
       expect(gorev['title'], 'Open 3 chests');
       expect(gorev['description'], 'Open 3 chests this week.');

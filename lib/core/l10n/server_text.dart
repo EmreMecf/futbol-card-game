@@ -31,6 +31,7 @@ class ServerText {
     'hint',
     'reason',
     'league_name',
+    'next_league_name',
     'type_name',
     'text',
     'error_message',
