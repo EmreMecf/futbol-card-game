@@ -182,7 +182,10 @@ class _V21AcademyScreenState extends State<V21AcademyScreen> with WidgetsBinding
       _hint = null;
     });
     if (!_short) return;
-    if (_free && _saving) AcademyProgress.record(_userId, AcademyEvent.coreCompleted, _step!);
+    if (_free && _saving) {
+      AcademyProgress.record(_userId, AcademyEvent.freeMove, _step!);
+      AcademyProgress.record(_userId, AcademyEvent.coreCompleted, _step!);
+    }
     // Düğme altta sabit; sonuç satırları görünür alana getirilir.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = _duel.currentContext;

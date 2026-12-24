@@ -16,7 +16,10 @@ enum AcademyEvent {
   botMatch('bot_match'),
   coreCompleted('core_completed'),
   completed('completed'),
-  replayed('replayed');
+  replayed('replayed'),
+
+  /// 117: serbest hamle gerçekten oynandı (çıkmak bunu kanıtlamaz)
+  freeMove('free_move');
 
   final String code;
   const AcademyEvent(this.code);

@@ -12,6 +12,8 @@ void main() {
       expect(validAcademyEvent(olay(ad, cikis: true)), isTrue, reason: ad);
     }
     expect(validAcademyEvent(olay('paused')), isTrue);
+    expect(validAcademyEvent(olay('free_move')), isTrue);
+    expect(validAcademyEvent(olay('free_move', cikis: true)), isFalse, reason: 'serbest hamle çıkış değildir');
     expect(validAcademyEvent(olay('replayed', cikis: null)), isTrue);
   });
 

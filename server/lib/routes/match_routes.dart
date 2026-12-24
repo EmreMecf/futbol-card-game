@@ -531,7 +531,7 @@ bool validAcademyEvent(Object? e) {
   final name = e['name'], step = e['step'], exit = e['exit'] ?? false, id = e['id'];
   const exits = {'skipped', 'bot_match', 'core_completed', 'completed'};
   if (exit is! bool || step is! int || step < 0 || step > 17) return false;
-  if (!exits.contains(name) && (exit || !const {'paused', 'replayed'}.contains(name))) return false;
+  if (!exits.contains(name) && (exit || !const {'paused', 'replayed', 'free_move'}.contains(name))) return false;
   return id is String && RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$').hasMatch(id);
 }
 

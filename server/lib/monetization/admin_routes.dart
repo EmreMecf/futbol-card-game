@@ -114,6 +114,13 @@ Router monetizationAdminRoutes(SqlCall sql) {
     return cagir('select admin_first_session(@u::uuid, @d)', {'u': u, 'd': gun});
   });
 
+  // 117: aynı kişilerin zaman sırasıyla izlendiği yeni oyuncu yolu
+  router.get('/onboarding-path', (Request r) {
+    final u = requireUserId(r);
+    final gun = int.tryParse(r.url.queryParameters['days'] ?? '') ?? 30;
+    return cagir('select admin_onboarding_path(@u::uuid, @d)', {'u': u, 'd': gun});
+  });
+
   // 098: V2 özelliklerinin oyuncusuz günlük sayaçları
   router.get('/feature-counters', (Request r) {
     final u = requireUserId(r);

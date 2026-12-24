@@ -913,7 +913,7 @@ const VIEWS = {
     ];
   },
   async funnel() {
-    const [f, o, c] = await Promise.all([api(M + "/funnel?days=30"), api(M + "/first-session?days=30"), api(M + "/feature-counters?days=30")]);
+    const [f, o, c, y] = await Promise.all([api(M + "/funnel?days=30"), api(M + "/first-session?days=30"), api(M + "/feature-counters?days=30"), api(M + "/onboarding-path?days=30")]);
     const sure = (sn) => sn == null ? "veri yok" : sn < 90 ? sn + " sn" : Math.round(sn / 60) + " dk";
     const pay = (x) => x.num + " / " + x.den;
     const donus = o.returns.flatMap((d) => [
@@ -921,20 +921,31 @@ const VIEWS = {
       {olcu: "D" + d.day + ": maç bitirdi", pay: d.match_num + " / " + d.match_den, oran: d.match_den ? yuzde(d.match_num / d.match_den) : "veri yok"}]);
     const t = f.total || {registered: 0};
     const oran = (n, d) => d > 0 ? yuzde(n / d) : "veri yok";
-    const adimlar = f.steps.map((s, i) => {
-      const n = t[s.key] || 0, onceki = i ? (t[f.steps[i - 1].key] || 0) : n;
-      return {adim: s.label, oyuncu: n, toplam: oran(n, t.registered), kayip: i ? oran(onceki - n, onceki) : "—"};
-    });
+    // Bağımsız hedefler: birbirinden çıkarılmaz (117)
+    const hedefler = f.steps.filter((s) => s.key !== "registered").map((s) => ({hedef: s.label, oyuncu: (t[s.key] || 0) + " / " + t.registered, oran: oran(t[s.key] || 0, t.registered)}));
+    const yolTablo = (ad) => basitTablo((y.paths[ad] || []).filter((s) => s.den != null).map((s) => ({adim: s.label, pay: s.num + " / " + s.den, oran: oran(s.num, s.den)})),
+      [["adim", "Adım"], ["pay", "Geçen / önceki adımı geçen"], ["oran", "Geçiş"]]);
+    const KAYNAK = {starter: "Başlangıç paketi (otomatik)", store: "Mağaza", daily_shop: "Günün teklifi", sbc: "Görev ödülü", unknown: "Bilinmiyor"};
+    const RAKIP = {ranked_human: "Dereceli: gerçek oyuncu", ranked_bot: "Dereceli: bot", training: "Antrenman", friendly: "Dostluk", event: "Etkinlik (hazır kadro)"};
     const satir = (r) => ({...r,
       akademi: oran(r.academy_done, r.registered), mac: oran(r.first_match, r.registered),
       paket: oran(r.first_pack, r.registered), bes: oran(r.five_matches, r.registered),
       d1: oran(r.d1_returned, r.d1_cohort), d7: oran(r.d7_returned, r.d7_cohort)});
-    const kolon = [["grup", "Grup"], ["registered", "Kayıt"], ["akademi", "Akademi"], ["mac", "İlk maç"], ["paket", "İlk paket"], ["bes", "5 maç"], ["d1", "D1"], ["d7", "D7"]];
+    const kolon = [["grup", "Grup"], ["registered", "Kayıt"], ["akademi", "Akademi"], ["mac", "İlk maç"], ["paket", "İstekle paket"], ["bes", "5 maç"], ["d1", "D1"], ["d7", "D7"]];
     return [el("p", {class: "muted", text: "Son " + f.days + " günde kayıt olan gerçek oyuncular (" + f.from + " sonrası). " + f.note}),
       el("div", {class: "cards"}, kart("Yeni oyuncu", t.registered), kart("D1 (öğretici dahil maç)", oran(t.d1_returned, t.d1_cohort), t.d1_returned + " / " + t.d1_cohort),
         kart("D7 (öğretici dahil maç)", oran(t.d7_returned, t.d7_cohort), t.d7_returned + " / " + t.d7_cohort)),
-      el("h2", {text: "Adım adım"}),
-      basitTablo(adimlar, [["adim", "Adım"], ["oyuncu", "Oyuncu"], ["toplam", "Kayıtlara oranı"], ["kayip", "Önceki adımdan kayıp"]]),
+      el("h2", {text: "Bağımsız hedefler"}),
+      el("p", {class: "muted", text: "Her satır kayıtlara göre ayrı ölçülür; satırlar birbirinin devamı değildir."}),
+      basitTablo(hedefler, [["hedef", "Hedef"], ["oyuncu", "Ulaşan / kayıt"], ["oran", "Oran"]]),
+      el("h2", {text: "Sıralı yol: akademiye başlayanlar"}), el("p", {class: "muted", text: y.from + " – " + y.to + ". " + y.note}), yolTablo("guided"),
+      el("h2", {text: "Sıralı yol: akademiyi atlayanlar"}), yolTablo("skipped"),
+      el("h2", {text: "İlk maçın rakibine göre"}),
+      basitTablo(y.first_opponent.map((r) => ({tur: RAKIP[r.kind] || r.kind, oyuncu: r.players, bitirdi: r.finished, yenildi: r.lost, koptu: r.auto_left,
+        ikinci: r.second_num + " / " + r.second_den + " (" + oran(r.second_num, r.second_den) + ")", d1: r.d1_num + " / " + r.d1_den + " (" + oran(r.d1_num, r.d1_den) + ")"})),
+        [["tur", "İlk maç"], ["oyuncu", "Oyuncu"], ["bitirdi", "Terk etmeden bitirdi"], ["yenildi", "Yenildi"], ["koptu", "Hamle yapmadı"], ["ikinci", "10 dk'da ikinci maç"], ["d1", "Ertesi gün maç bitirdi"]]),
+      el("h2", {text: "Paketlerin kaynağı"}),
+      basitTablo((f.pack_sources || []).map((r) => ({kaynak: KAYNAK[r.source] || r.source, oyuncu: r.players, paket: r.packs})), [["kaynak", "Kaynak"], ["oyuncu", "Oyuncu"], ["paket", "Paket"]]),
       el("h2", {text: "İlk oturum ve geri dönüş"}),
       el("p", {class: "muted", text: o.from + " – " + o.to + " arasında kayıt olanlar, Türkiye saati. Süreler kayıttan başlar. Öğretici maçı sayılmaz; terk edilen maç bitirilmiş sayılmaz. Günü dolmamış oyuncu paydaya girmez."}),
       basitTablo([

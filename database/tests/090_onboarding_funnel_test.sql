@@ -37,7 +37,7 @@ BEGIN
   insert into users (email, password_hash, username, signup_platform, signup_locale)
   values ('br@test.local', 'x', 'dbtest_br', 'android', 'pt-BR') returning id into c;
   update user_academy set step = -1 where user_id = c;
-  insert into pack_openings (user_id, pack_slug, card_ids, tiers) values (c, 'test', '{}', '{}');
+  insert into pack_openings (user_id, pack_slug, card_ids, tiers, coins_spent) values (c, 'standard', '{}', '{}', 500);
   -- Turk iOS oyuncusu (yalniz dil, bolge yok) ve silinmis hesap (sayilmaz)
   insert into users (email, password_hash, username, signup_platform, signup_locale)
   values ('tr@test.local', 'x', 'dbtest_tr', 'ios', 'tr');

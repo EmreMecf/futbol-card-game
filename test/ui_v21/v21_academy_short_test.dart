@@ -169,7 +169,7 @@ void main() {
     await bas(t, find.text('BOTLA DENE'), kaydir: false);
     await t.pumpAndSettle();
     expect(r.state.uri.toString(), '${AppRoutes.matchmaking}?academy=1');
-    expect(await olaylar(), ['core_completed|4|0', 'bot_match|4|1']);
+    expect(await olaylar(), ['free_move|4|0', 'core_completed|4|0', 'bot_match|4|1']);
     expect((await kayit('u'), await kayit('exit_u')), (4, 'bot_match'));
     expect(await AcademyProgress.pending('u'), isFalse);
   });
