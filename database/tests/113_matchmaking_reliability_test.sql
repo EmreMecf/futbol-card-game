@@ -38,6 +38,7 @@ begin
     and not exists (select 1 from matchmaking_queue where user_id = a));
   r := matchmaking_search(b, pg_temp.deste(b), '{}', gen_random_uuid());
   perform pg_temp.ok('hayalet maç yok', r ->> 'status' = 'queued');
+  update matchmaking_queue set deck_power = null; -- kadro gücü farkı bu testin konusu değil
   r := matchmaking_search(a, pg_temp.deste(a), '{}', s2);
   perform pg_temp.ok('yeni arama çalışır, gerçek rakiple eşleşir', r ->> 'status' = 'matched');
   m := (r ->> 'match_id')::uuid;
