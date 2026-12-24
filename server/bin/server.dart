@@ -53,6 +53,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:futbol_card_server/routes/leaderboard_routes.dart';
+import 'package:futbol_card_server/routes/tournament_routes.dart';
 
 /// Futbol Kart sunucusu.
 ///
@@ -245,6 +246,7 @@ Future<void> main(List<String> args) async {
   api.mount('/cup', korumali.addHandler(cupRoutes(db).call));
   api.mount('/albums', korumali.addHandler(albumRoutes(db).call));
   api.mount('/clubs', korumali.addHandler(clubRoutes(db).call));
+  api.mount('/tournament', korumali.addHandler(tournamentRoutes(db).call));
 
   // Ekonomi V2 (028+). Degistirici uclar Idempotency-Key ister; FAZ 0'da
   // yalniz okuma uclari var, ara katman simdiden bagli.

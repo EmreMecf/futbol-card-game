@@ -8,6 +8,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../features/leaderboard/presentation/viewmodel/leaderboard_view_model.dart';
 import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
+import '../home/v21_tournament_strip.dart';
 import 'v21_league_screen.dart' show leagueShield;
 import '../../../core/l10n/app_language.dart';
 
@@ -53,6 +54,8 @@ class _Body extends StatelessWidget {
         width: 117,
       ),
       children: (context, k) => [
+        // 105: kapalıyken yer kaplamaz
+        V21TournamentStrip(scale: k, sidePadding: 0, gapBelow: true),
         _MyRank(rank: vm.myRank, position: vm.myPosition, scale: k),
         SizedBox(height: 16 * k),
         if (vm.isLoading && entries.isEmpty)

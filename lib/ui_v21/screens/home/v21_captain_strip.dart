@@ -20,7 +20,11 @@ class V21CaptainStrip extends StatefulWidget {
   /// Yalnız testler
   @visibleForTesting
   final CaptainApi? debugApi;
-  const V21CaptainStrip({super.key, required this.scale, this.sidePadding, this.debugApi});
+
+  /// 105: günlük soru yokken (dizi bitti, kapalı) aynı yerde gösterilir;
+  /// ana sayfada iki şerit birden durmaz.
+  final Widget? whenClosed;
+  const V21CaptainStrip({super.key, required this.scale, this.sidePadding, this.debugApi, this.whenClosed});
 
   @override
   State<V21CaptainStrip> createState() => _V21CaptainStripState();
@@ -28,6 +32,7 @@ class V21CaptainStrip extends StatefulWidget {
 
 class _V21CaptainStripState extends State<V21CaptainStrip> with WidgetsBindingObserver {
   CaptainState _s = const CaptainState();
+  bool _loaded = false;
 
   CaptainApi? get _api =>
       widget.debugApi ?? (getIt.isRegistered<ApiClient>() ? CaptainApi(getIt<ApiClient>()) : null);
@@ -55,7 +60,12 @@ class _V21CaptainStripState extends State<V21CaptainStrip> with WidgetsBindingOb
     final api = _api;
     if (api == null) return;
     final s = (await Result.guard(api.state)).dataOrNull;
-    if (mounted && s != null) setState(() => _s = s);
+    if (mounted && s != null) {
+      setState(() {
+        _s = s;
+        _loaded = true;
+      });
+    }
   }
 
   Future<void> _openQuestion() async {
@@ -66,7 +76,7 @@ class _V21CaptainStripState extends State<V21CaptainStrip> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     final s = _s;
-    if (!s.open) return const SizedBox.shrink();
+    if (!s.open) return _loaded ? widget.whenClosed ?? const SizedBox.shrink() : const SizedBox.shrink();
     final k = widget.scale;
     final title = 'KAPTANIN HAMLESİ · {n}/{t}'.trArgs({'n': s.played, 't': s.length});
     final line = !s.answered

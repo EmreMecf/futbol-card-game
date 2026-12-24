@@ -28,6 +28,8 @@ import '../../ui_v21/screens/albums/v21_album_screen.dart';
 import '../../ui_v21/screens/inner/v21_card_skin_screen.dart';
 import '../../ui_v21/screens/clubs/v21_club_screen.dart';
 import '../../ui_v21/screens/cup/v21_cup_screen.dart';
+import '../../ui_v21/screens/tournament/v21_tournament_screen.dart';
+import '../../ui_v21/screens/tournament/v21_tournament_result_screen.dart';
 import '../../ui_v21/screens/tutorial/v21_academy_screen.dart';
 import '../../core/l10n/app_language.dart';
 
@@ -75,6 +77,14 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.albums,
         builder: (context, state) => const V21AlbumScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.tournament,
+        builder: (context, state) => const V21TournamentScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentResult,
+        builder: (context, state) => const V21TournamentResultScreen(),
       ),
       GoRoute(
         path: AppRoutes.club,

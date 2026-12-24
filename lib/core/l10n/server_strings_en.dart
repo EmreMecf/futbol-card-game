@@ -390,4 +390,8 @@ const Map<String, String> kEnServerPatterns = {
   "Bu oyuncu kulüpte değil.": "This player is not in the club.",
   "Tebrik listeden seçilmeli.": "The cheer must be chosen from the list.",
   "Alınacak kulüp ödülü yok.": "There is no club reward to claim.",
+  "Turnuva şu an kapalı.": "The cup is closed right now.",
+  "Bu haftanın turnuvası bitti.": "This week's cup has ended.",
+  "Sıradaki soruyu yanıtla.": "Answer the next question first.",
+  "Bu hamle yapılamaz.": "This move is not possible.",
 };

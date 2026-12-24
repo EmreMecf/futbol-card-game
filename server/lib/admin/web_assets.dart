@@ -422,7 +422,8 @@ const SAYAC = {
   "animated_cards.equipped_ember": "Kor Alevi kuşanıldı", "animated_cards.equipped_comet": "Kuyruklu Yıldız kuşanıldı",
   clubs: "Kulüpler", "clubs.created": "Kulüp kuruldu", "clubs.invited": "Arkadaş davet edildi", "clubs.joined": "Davet kabul edildi",
   "clubs.declined": "Davet reddedildi", "clubs.left": "Üye ayrıldı", "clubs.removed": "Kaptan üye çıkardı", "clubs.transferred": "Kaptanlık devredildi",
-  "clubs.contribution": "Kulüp üyesinin maçı sayıldı", "clubs.reward_claimed": "Haftalık ödül alındı", "clubs.cheer": "Tebrik gönderildi"};
+  "clubs.contribution": "Kulüp üyesinin maçı sayıldı", "clubs.reward_claimed": "Haftalık ödül alındı", "clubs.cheer": "Tebrik gönderildi",
+  tactic_tournament: "Haftalık taktik turnuvası", "tactic_tournament.started": "İlk soru yanıtlandı", "tactic_tournament.finished": "On soru yanıtlandı"};
 
 function basitTablo(rows, cols) {
   if (!rows || !rows.length) return el("p", {class: "state", text: "Kayıt yok."});

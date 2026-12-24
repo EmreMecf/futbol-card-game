@@ -102,7 +102,8 @@ class CaptainQuestion {
     final o = j['opponent'] as Map<String, dynamic>;
     final c = j['costs'] as Map<String, dynamic>;
     return CaptainQuestion(
-      theme: j['theme'] as String,
+      // Turnuva sorusunda konu, hafta bitene kadar gönderilmez (105)
+      theme: j['theme'] as String? ?? '',
       position: CardPosition.fromCode(j['position'] as String),
       energy: _int(j['energy']),
       amLead: j['am_lead'] == true,

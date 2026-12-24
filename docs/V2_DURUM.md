@@ -26,7 +26,8 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `friend_rematch_v1`, kapalı |
 | 07 | Hareketli kart görünümleri | Kod ve yerel testler bitti; gerçek telefon ölçümü yok | `animated_cards_v1`, kapalı |
 | 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `clubs_v1`, kapalı |
-| 09–10 | Turnuva, kariyer | Başlamadı | |
+| 09 | Haftalık taktik turnuvası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `tactic_tournament_v1`, kapalı |
+| 10 | Teknik direktör kariyeri | Başlamadı | |
 
 ## A0 ve 01: denetim
 
@@ -196,8 +197,7 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 - Uygun maç: dereceli ya da antrenman (kupa maçı dahil), en az 3 tur. Teslim olunan, otomatik oynanan ve dostluk maçı sayılmaz.
   Katkı maç ve oyuncu başına tek satırdır, kazanıldığı kulüpte kalır.
 - Ödül: hedefe ulaşan kulüpte o hafta en az 3 maçı sayılan oyuncuya 200 altın. Oyuncu başına haftada bir kez; kulüp değiştirmek
-  ikinci ödülü açmaz, çıkarılan üye hakkını kaybetmez. Bu ve önceki haftanın ödülü alınabilir. **200 altın öneridir**, açmadan önce
-  proje sahibi onaylamalı.
+  ikinci ödülü açmaz, çıkarılan üye hakkını kaybetmez. Bu ve önceki haftanın ödülü alınabilir. Miktarı proje sahibi onayladı (24.12.2026).
 - Tebrik: altı hazır metin, günde 5. Engellenen oyuncunun tebriği görünmez.
 - Ekran: Arkadaşlar → kulüp düğmesi (davet ya da ödül varsa altın renkli). İşlem sonucu ekranın altında çıkar; ilk yazımda sayfanın
   en üstündeydi ve aşağıdaki düğmeye basan oyuncu hatayı göremiyordu, test bunu yakaladı.
@@ -205,13 +205,34 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 - Hesap silinince davet ve tebrikler silinir; katkı ve üyelik geçmişi adsız hesapta kalır (silinse arkadaşların hedefi bozulurdu).
 - Sınır: davet geldiğinde anlık bildirim yok; oyuncu Arkadaşlar ekranında görür. 1.0.1 kulübü göstermez ama maçı yine sayılır.
 
+## 09: denetim ve yapılan
+
+- Turnuva yoktu. Kaptanın Hamlesi'nin (03) soru tablosu, hamle hesabı, soru ekranı, hafta işlevleri (104) ve sayaçlar yeniden
+  kullanıldı. İkinci bir kart motoru yok.
+- Göç `105_tactic_tournament.sql`. Hafta pazartesi 00:00'da başlar ve biter (Türkiye saati). Haftanın on pozisyonu ilk açılışta
+  sunucuda bir kez üretilir ve saklanır; herkese aynı sorular aynı sırayla gelir. Günlük sorunun 14 sorusu ve sırası değişmedi.
+- Üretilen her pozisyon 098'in öğretim koşullarından geçer: en iyi sonuç konunun dediğidir, hamlelerin en çok yarısı doğrudur, en güçlü
+  kartı taktiksiz oynamak yanlıştır. On soruda sekiz konunun hepsi vardır.
+- Oyuncu başına soru başına tek yanıt. İlk yanıt değişmez; iki cihaz farklı yanıt gönderirse ikinciye "İlk yanıtın geçerli" denir.
+  Kopan oyuncu kaldığı sorudan sürer. Hafta bittikten sonra gelen yanıt reddedilir.
+- Doğru başına 100 puan. Doğru, elden çıkabilecek en iyi sonucu veren hamledir. Eşit puan aynı sırayı alır (1, 1, 3); süre eşitliği bozmaz.
+- Hafta bitene kadar hiçbir uç doğru/yanlış, puan, sıra, çözüm ya da soru konusu döndürmez (konu adı çözümü ele verir). Bitince bir hafta
+  boyunca ilk 50 sıra, oyuncunun sırası ve on çözüm görünür. Yarım bırakan oyuncu yanıtladığı kadarıyla sıralanır.
+- Ödül, kupa puanı ve maç kaydı yok; talimatta ödül istenmedi. Askıdaki ve silinen hesap listede yer almaz; hesap silinince yanıtlar silinir.
+- Giriş: Sıralama ekranının üstü. Ana sayfada yalnız günlük soru kapalı ya da dizisi bitmişse, onun yerinde görünür. Sonuç ekranı
+  turnuva ekranından açılır.
+- Soru ekranı ortak parçaya ayrıldı (`v21_tactic_board.dart`); Kaptanın Hamlesi aynı parçayı kullanır.
+- Bulunan eski hata: sunucu kural reddini 409 ile kendi koduyla gönderiyor, uygulama yalnız `game_rule` kodunu tanıyordu. Bu yüzden Kaptanın
+  Hamlesi ve kupa ekranı reddedilince durumu yenilemiyordu. 409 artık kural reddi sayılır.
+- Sınır: sonuç açıklandığında bildirim yok. Oyuncular soruları kendi aralarında paylaşabilir; ödül olmaması bunun etkisini azaltır.
+
 ## Kanıt (24.12.2026)
 
 | Test | Sonuç |
 |---|---|
 | `scripts/db-testleri.sh`: temiz kurulum, kural testleri, maç sürerken yükseltme | Geçti; eskiden beri bilinen "ikinci kez uygulanamaz" uyarısı sürüyor |
 | 094'ten 095'e, eski `-1` ve süren akademi kaydıyla | Geçti |
-| Sunucu analiz + 133 test, ortak modeller 53 test | Geçti |
+| Sunucu analiz + 134 test, ortak modeller 53 test | Geçti |
 | A1: gece yarısı, Türkiye günü, terk, izin, saklama süresi, yetki (096 testi) | Geçti |
 | 02: gerçek kurallarla oynanan 40 rastgele maçta 80 kırılma anı kayıtla karşılaştırıldı; rakip eli sızmıyor, kayıt değişmiyor | Geçti |
 | 02: yerel gerçek sunucuda iki hesapla tam maç; cevap 16 ms | Geçti |
@@ -241,7 +262,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 08: ayrı bağlantılarla aynı anda kurma, iki daveti kabul, son yer, tebrik sınırı, ödül, devir ile ayrılma, herkesin ayrılması | Geçti |
 | 08: derlenmiş yerel sunucuda iki hesapla kurma, davet, 16 katkı, aynı anda 8 ödül isteği, kapatıp açma | Tek 200 altın; veri kaldı; geçti |
 | 08: 19 ekran boyutu, yazı 1,2 kat, TR ve EN, düğme yüksekliği en az 40 (yatay telefonda 37) | Geçti |
-| Flutter testleri | 1530 geçti, 45 atlandı, 29 kaldı |
+| 09: 30 haftalık 300 pozisyonun her biri geçerli ve farklı; tek yanıt, sızmama, 8 doğru = 800, eşit sıra, hafta sınırı, silme, geri alma (105 testi) | Geçti |
+| 09: ayrı bağlantılarla aynı anda 6 başlangıç ve aynı soruya 8 farklı yanıt | Tek soru takımı, tek ve değişmeyen yanıt; geçti |
+| 09: derlenmiş yerel sunucuda iki hesapla on soru, her yanıt dörder kez aynı anda, ortada yeniden giriş, sonuç, kapatıp açma | İkisi de 800 puan ve 1. sıra; veri kaldı; geçti |
+| 09: 19 ekran boyutu, yazı 1,2 kat, TR ve EN | Geçti |
+| Flutter testleri | 1558 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -255,11 +280,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1`, `friend_rematch_v1`, `animated_cards_v1` ya da `clubs_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
+`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1`, `friend_rematch_v1`, `animated_cards_v1`, `clubs_v1` ya da `tactic_tournament_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
 1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. Kart temaları görünmez olur, sahiplik ve seçim durur;
-anahtar açılınca geri gelir. Kulüpler görünmez olur, katkı yazılmaz; üyelik, katkı ve ödül kayıtları durur. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
+anahtar açılınca geri gelir. Kulüpler görünmez olur, katkı yazılmaz; üyelik, katkı ve ödül kayıtları durur. Turnuva görünmez olur, sorular ve yanıtlar durur. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
 alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-09 Haftalık taktik turnuvası.
+10 Teknik direktör kariyeri.

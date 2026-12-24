@@ -103,7 +103,8 @@ class ErrorMapper {
       return AppException(
         message: mesaj ?? 'Istek islenemedi.'.tr,
         // "game_rule" -> oyun kurali ihlali (ornek: sira sizde degil)
-        type: kod == 'game_rule' ? AppErrorType.gameRule : AppErrorType.unknown,
+        // 409 -> kendi kodu olan kural reddi (ornek: captain_day_closed)
+        type: kod == 'game_rule' || durum == 409 ? AppErrorType.gameRule : AppErrorType.unknown,
         technicalDetail: kod,
       );
     }

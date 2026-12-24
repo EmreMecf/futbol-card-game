@@ -248,4 +248,21 @@ kontrol "kulup: devir ile ayrilma ayni anda: kaptan uyedir" "$(sql "select exist
 arka "select club_leave('$A')"; arka "select club_leave('$DIGER')"; wait
 kontrol "kulup: herkes ayni anda ayrildi: kulup kapandi" "$(sql "select closed_at is not null and not exists (select 1 from club_members where club_id = '$KULUP' and left_at is null) from clubs where id = '$KULUP'")" "t"
 
+# ---- 12) Haftalik taktik turnuvasi (105): sorular tek kez uretilir, ilk yanit gecerlidir ----
+sql "insert into economy_config_versions (kind, version, payload, note)
+     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"tactic_tournament_v1\": true}'::jsonb, 'yaris testi'
+     from economy_config_versions where kind = 'feature_flags'" >/dev/null
+for i in 1 2 3; do arka "select tactic_tournament_start('$A')"; arka "select tactic_tournament_start('$B')"; done; wait
+kontrol "turnuva: 6 paralel baslangic: tek on soru" "$(sql "select count(*) || ':' || count(distinct slot) from captain_questions where week is not null")" "10:10"
+HAFTA=$(sql "select club_week(now())")
+hamle() { sql "select card || ', ' || quote_literal(tactic) from captain_questions q cross join lateral _position_moves(q) where q.week = '$HAFTA' and q.slot = $1 order by result $2 limit 1"; }
+IYI=$(hamle 1 desc); KOTU=$(hamle 1 asc)
+kayit() { sql "select count(*) || ':' || min(card || tactic || correct || answered_at) from tactic_tournament_answers where user_id = '$A'"; }
+for i in 1 2 3 4; do arka "select tactic_tournament_answer('$A', '$HAFTA', 1, $IYI)"; arka "select tactic_tournament_answer('$A', '$HAFTA', 1, $KOTU)"; done; wait
+ILK=$(kayit)
+kontrol "turnuva: iki cihaz ayni soruya farkli yanit: tek kayit" "${ILK%%:*}" "1"
+for i in 1 2 3; do arka "select tactic_tournament_answer('$A', '$HAFTA', 1, $IYI)"; arka "select tactic_tournament_answer('$A', '$HAFTA', 1, $KOTU)"; done; wait
+kontrol "turnuva: sonraki yanitlar ilk kaydi degistirmez" "$(kayit)" "$ILK"
+kontrol "turnuva: baslama sayaci bir kez" "$(sql "select sum(n) from feature_counters where feature = 'tactic_tournament' and event = 'started'")" "1"
+
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

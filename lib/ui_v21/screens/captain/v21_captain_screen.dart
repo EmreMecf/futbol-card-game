@@ -12,6 +12,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/captain/captain_question.dart';
 import '../../ui_v21.dart';
+import 'v21_tactic_board.dart';
 
 /// 098 — KAPTANIN HAMLESİ: günün taktik sorusu. Reklam ve ödül yoktur.
 class V21CaptainScreen extends StatefulWidget {
@@ -25,8 +26,6 @@ class V21CaptainScreen extends StatefulWidget {
 }
 
 class _V21CaptainScreenState extends State<V21CaptainScreen> {
-  static const _names = ['Kaptan A', 'Kaptan B', 'Kaptan C'];
-
   late final CaptainApi _api = widget.debugApi ?? CaptainApi(getIt<ApiClient>());
   final _resultKey = GlobalKey();
   final _cardsKey = GlobalKey();
@@ -143,11 +142,6 @@ class _V21CaptainScreenState extends State<V21CaptainScreen> {
   TextStyle _text(double k, {Color color = Colors.white, double size = 14}) =>
       V21Type.label(size * k, weight: FontWeight.w700, color: color, height: 1.4);
 
-  Widget _title(String t, double k) => Padding(
-    padding: EdgeInsets.only(top: 14 * k, bottom: 8 * k),
-    child: Semantics(header: true, child: Text(t, style: V21Type.title(18 * k, color: V21Colors.goldTop))),
-  );
-
   Widget _panel(double k, List<Widget> children) => V21GamePanel(
     scale: k,
     radius: 16,
@@ -173,82 +167,22 @@ class _V21CaptainScreenState extends State<V21CaptainScreen> {
       SizedBox(height: 6 * k),
       Text('Her gün herkese aynı soru. Kaçırdığın gün ilerlemeni silmez.'.tr, textAlign: TextAlign.center, style: muted),
       SizedBox(height: 12 * k),
-      _panel(k, [
-        Text('En iyi sonucu veren hamleyi bul.'.tr, style: V21Type.label(16 * k, weight: FontWeight.w900, color: Colors.white)),
-        SizedBox(height: 8 * k),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            V21PlayerCard(name: 'Rakip A'.tr, position: q.position, tier: q.opponent.tier, power: q.opponent.power, width: 84 * k),
-            SizedBox(width: 12 * k),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Rakibin taktiği: {t}'.trArgs({'t': q.opponentTactic.label}), style: _text(k, color: V21Colors.goldTop)),
-                  SizedBox(height: 4 * k),
-                  Text(q.amLead ? 'Turu sen açıyorsun.'.tr : 'Turu rakip açtı, sen savunuyorsun.'.tr, style: _text(k)),
-                  SizedBox(height: 4 * k),
-                  Text('Enerjin: {n}'.trArgs({'n': q.energy}), style: _text(k)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        if (a == null && s.answered && today) ...[
-          SizedBox(height: 8 * k),
-          Text(
-            s.firstWasCorrect == true
-                ? 'İlk yanıtın doğruydu. Yeniden denemek bunu değiştirmez.'.tr
-                : 'İlk yanıtın yanlıştı. Dilediğin kadar yeniden deneyebilirsin.'.tr,
-            style: muted,
-          ),
-        ],
-      ]),
-      KeyedSubtree(key: _cardsKey, child: _title('KARTINI SEÇ'.tr, k)),
-      Wrap(
-        spacing: 10 * k,
-        runSpacing: 10 * k,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final (i, c) in q.hand.indexed)
-            Stack(
-              alignment: Alignment.bottomRight,
-              children: [
-                V21PlayerCard(
-                  key: Key('kaptan-kart-$i'),
-                  name: _names[i % _names.length].tr,
-                  position: q.position,
-                  tier: c.tier,
-                  power: c.power,
-                  width: 90 * k,
-                  selected: _card == i,
-                  onTap: a != null || _busy ? null : () => setState(() => _card = i),
-                ),
-                // Seçim yalnız renkle anlatılmaz
-                if (_card == i)
-                  IgnorePointer(child: Icon(Icons.check_circle_rounded, size: 28 * k, color: V21Colors.successText)),
-              ],
-            ),
-        ],
+      V21TacticBoard(
+        question: q,
+        scale: k,
+        card: _card,
+        tactic: _tactic,
+        locked: a != null || _busy,
+        answered: a != null,
+        onCard: (i) => setState(() => _card = i),
+        onTactic: (t) => setState(() => _tactic = t),
+        cardsKey: _cardsKey,
+        note: a == null && s.answered && today
+            ? (s.firstWasCorrect == true
+                  ? 'İlk yanıtın doğruydu. Yeniden denemek bunu değiştirmez.'.tr
+                  : 'İlk yanıtın yanlıştı. Dilediğin kadar yeniden deneyebilirsin.'.tr)
+            : null,
       ),
-      _title('TAKTİĞİNİ SEÇ'.tr, k),
-      Wrap(
-        spacing: 8 * k,
-        runSpacing: 8 * k,
-        children: [
-          for (final t in MatchTactic.values)
-            V21Choice(
-              key: Key('kaptan-taktik-${t.code}'),
-              label: t.label,
-              hint: q.affordable(t) ? '{n} enerji'.trArgs({'n': q.costs[t]!}) : 'Enerjin yetmiyor'.tr,
-              selected: _tactic == t,
-              scale: k,
-              onTap: !q.affordable(t) || a != null || _busy ? null : () => setState(() => _tactic = t),
-            ),
-        ],
-      ),
-      if (!_tactic.isNone && a == null) ...[SizedBox(height: 6 * k), Text(_tactic.hint, style: muted)],
       SizedBox(height: 14 * k),
       if (a != null)
         _result(s, q, a, k, today)

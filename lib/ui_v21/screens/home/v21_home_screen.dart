@@ -14,6 +14,7 @@ import '../../../features/home/presentation/viewmodel/home_view_model.dart';
 import '../../../features/season/presentation/viewmodel/season_view_model.dart';
 import '../../ui_v21.dart';
 import 'v21_captain_strip.dart';
+import 'v21_tournament_strip.dart';
 import 'v21_cup_strip.dart';
 import 'v21_daily_strip.dart';
 import '../match/v21_match_energy.dart';
@@ -169,7 +170,7 @@ class _HomeContent extends StatelessWidget {
                           ],
                           V21DailyStrip(scale: k, sidePadding: 0),
                           V21CupStrip(scale: k, sidePadding: 0),
-                          V21CaptainStrip(scale: k, sidePadding: 0),
+                          V21CaptainStrip(scale: k, sidePadding: 0, whenClosed: V21TournamentStrip(scale: k, sidePadding: 0)),
                         ],
                       ),
                     ),
@@ -215,7 +216,7 @@ class _HomeContent extends StatelessWidget {
         ),
         V21DailyStrip(scale: k),
         V21CupStrip(scale: k),
-        V21CaptainStrip(scale: k),
+        V21CaptainStrip(scale: k, whenClosed: V21TournamentStrip(scale: k)),
         if (showChests) ...[
           SizedBox(height: 8 * k),
           _ChestRow(vm: chests, scale: k),

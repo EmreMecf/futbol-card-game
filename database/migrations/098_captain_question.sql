@@ -67,8 +67,9 @@ comment on table captain_attempts is '098: oyuncunun günlük sorusu; ilk yanıt
 
 create or replace function captain_series_length() returns int language sql immutable as $$ select 7 $$;
 
--- Bir kart + taktik denemesinin sonucu; geçersiz hamlede satır dönmez
-create or replace function captain_moves(p_no int)
+-- Bir kart + taktik denemesinin sonucu; geçersiz hamlede satır dönmez.
+-- Kayıtlı olmayan bir pozisyonu da değerlendirir (105 üretirken kullanır).
+create or replace function _position_moves(q captain_questions)
 returns table (card int, tactic text, my_power int, my_bonus int, opp_bonus int, result int)
 language sql stable as $$
   select (h.i - 1)::int, x.kod, (h.k ->> 'power')::int,
@@ -76,10 +77,23 @@ language sql stable as $$
          tactic_bonus(q.opp_tactic, x.kod, not q.am_lead),
          compare_cards((h.k ->> 'tier')::card_tier, (h.k ->> 'power')::int + tactic_bonus(x.kod, q.opp_tactic, q.am_lead),
                        q.opp_tier, q.opp_power + tactic_bonus(q.opp_tactic, x.kod, not q.am_lead))
-  from captain_questions q
-  cross join lateral jsonb_array_elements(q.hand) with ordinality h(k, i)
+  from jsonb_array_elements(q.hand) with ordinality h(k, i)
   cross join unnest(array['none', 'high_press', 'counter_attack', 'defensive_wall']) x(kod)
-  where q.no = p_no and tactic_cost_for(q.rules_version, x.kod) <= q.energy;
+  where tactic_cost_for(q.rules_version, x.kod) <= q.energy;
+$$;
+create or replace function captain_moves(p_no int)
+returns table (card int, tactic text, my_power int, my_bonus int, opp_bonus int, result int)
+language sql stable as $$
+  select m.* from captain_questions q cross join lateral _position_moves(q) m where q.no = p_no;
+$$;
+
+create or replace function captain_question_json(q captain_questions) returns jsonb
+language sql stable as $$
+  select jsonb_build_object(
+    'theme', q.theme, 'position', q.position, 'energy', q.energy, 'am_lead', q.am_lead, 'hand', q.hand,
+    'opponent', jsonb_build_object('tier', q.opp_tier, 'power', q.opp_power, 'tactic', q.opp_tactic),
+    'costs', (select jsonb_object_agg(x, tactic_cost_for(q.rules_version, x))
+              from unnest(array['none', 'high_press', 'counter_attack', 'defensive_wall']) x));
 $$;
 
 create or replace function captain_question_for(p_day date) returns int
@@ -127,11 +141,7 @@ begin
   if found then perform feature_count('captain_daily', 'started'); end if;
   select question_no into v_no from captain_attempts where user_id = p_user and day = v_day;
   select * into q from captain_questions where no = v_no;
-  return v_state || jsonb_build_object('question', jsonb_build_object(
-    'theme', q.theme, 'position', q.position, 'energy', q.energy, 'am_lead', q.am_lead, 'hand', q.hand,
-    'opponent', jsonb_build_object('tier', q.opp_tier, 'power', q.opp_power, 'tactic', q.opp_tactic),
-    'costs', (select jsonb_object_agg(x, tactic_cost_for(q.rules_version, x))
-              from unnest(array['none', 'high_press', 'counter_attack', 'defensive_wall']) x)));
+  return v_state || jsonb_build_object('question', captain_question_json(q));
 end;
 $$;
 

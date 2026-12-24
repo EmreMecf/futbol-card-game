@@ -24,6 +24,10 @@ class AppRoutes {
 
   /// 104: kulüpler
   static const String club = '/kulup';
+
+  /// 105: haftalık taktik turnuvası ve biten haftanın sonucu
+  static const String tournament = '/taktik-turnuvasi';
+  static const String tournamentResult = '/taktik-turnuvasi-sonucu';
   static const String deck = '/kadro';
   static const String matchmaking = '/eslesme';
   static const String friends = '/arkadaslar';
