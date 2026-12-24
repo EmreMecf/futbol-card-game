@@ -9,8 +9,9 @@
 --     hafta (pazartesi–pazar) tamamlanan gün sayısıyla izlenir.
 --   * Süre bitmeden BAŞLAYAN maç, gece yarısından sonra bitse de başladığı
 --     güne sayılır.
---   * Altın, elmas, kart, puan, enerji ve sandık YOK. Oyuncunun kendi
---     kartlarına dokunulmaz (_ready_match, 100).
+--   * Ödül: günün İLK galibiyetine 50 altın (proje sahibi onayladı,
+--     24.12.2026). Elmas, kart, puan, enerji ve sandık değişmez; oyuncunun
+--     kendi kartlarına dokunulmaz (_ready_match, 100).
 --
 -- Anahtar: daily_match_v1 (tanımsız = KAPALI; bu göç açmaz).
 -- Ölçüm: feature_counters (097), oyuncu bilgisi içermez.
@@ -48,10 +49,14 @@ create table if not exists daily_match_plays (
   match_id  uuid primary key references matches(id) on delete cascade,
   user_id   uuid not null references users(id) on delete cascade,
   day       date not null,
-  won       boolean
+  won       boolean,
+  -- Bu maçın verdiği altın (yalnız günün ilk galibiyeti)
+  coins     int not null default 0 check (coins >= 0)
 );
 create index if not exists daily_match_plays_user_idx on daily_match_plays (user_id, day);
 comment on table daily_match_plays is '106: günün maçı kaydı; günü maçın BAŞLADIĞI an belirler.';
+
+create or replace function _daily_match_coins() returns int language sql immutable as $$ select 50 $$;
 
 -- O günün 11 kartı: herkeste ve iki tarafta aynı
 create or replace function daily_match_cards(p_day date)
@@ -91,7 +96,7 @@ begin
   end if;
   select * into d from daily_match_modes where weekday = extract(isodow from v_day)::int;
   return jsonb_build_object(
-    'open', true, 'day', v_day, 'mode', d.code, 'server_time', p_now,
+    'open', true, 'reward_coins', _daily_match_coins(), 'day', v_day, 'mode', d.code, 'server_time', p_now,
     'ends_at', (v_day + 1)::timestamp at time zone 'Europe/Istanbul',
     'won_today', exists (select 1 from daily_match_plays where user_id = p_user and day = v_day and won),
     -- Bu hafta tamamlanan günler (1 = pazartesi)
@@ -147,6 +152,10 @@ begin
     v_ilk := not exists (select 1 from daily_match_plays where user_id = p.user_id and day = p.day and won);
     update daily_match_plays set won = (new.winner_id is not distinct from p.user_id) where match_id = new.id;
     if new.winner_id is not distinct from p.user_id and v_ilk then
+      -- Anahtar oyuncu + gün: aynı gün ikinci kez ödenmez
+      perform _ledger_add(p.user_id, 'daily_match', _daily_match_coins(), '{}'::jsonb, 'daily_match', new.id::text,
+                          'daily_match:' || p.day || ':' || p.user_id);
+      update daily_match_plays set coins = _daily_match_coins() where match_id = new.id;
       perform feature_count('daily_match', 'day_won');
     end if;
   exception when others then

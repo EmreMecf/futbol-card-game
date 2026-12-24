@@ -85,7 +85,11 @@ class V21HubEventRow extends StatelessWidget {
         V21EventCard(
           key: const Key('etkinlik-gunun-maci'),
           title: daily.mode!.title,
-          tag: daily.wonToday ? 'KAZANILDI'.tr : 'GÜNÜN MAÇI'.tr,
+          tag: daily.wonToday
+              ? 'KAZANILDI'.tr
+              : daily.rewardCoins > 0
+              ? '{t} · {n} ALTIN'.trArgs({'t': 'GÜNÜN MAÇI'.tr, 'n': daily.rewardCoins})
+              : 'GÜNÜN MAÇI'.tr,
           line: dailyLine(daily),
           icon: daily.mode!.icon,
           top: daily.mode!.top,

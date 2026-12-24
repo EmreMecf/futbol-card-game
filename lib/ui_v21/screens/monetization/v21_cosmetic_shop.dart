@@ -22,7 +22,10 @@ import '../../ui_v21.dart';
 class V21CosmeticShopSection extends StatelessWidget {
   final CosmeticShopController controller;
   final double scale;
-  const V21CosmeticShopSection({super.key, required this.controller, this.scale = 1});
+
+  /// 106: her tür kendi yatay rafında (yeni düzen); değilse ikişerli ızgara
+  final bool shelves;
+  const V21CosmeticShopSection({super.key, required this.controller, this.scale = 1, this.shelves = false});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -37,7 +40,10 @@ class V21CosmeticShopSection extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('KOZMETİK'.tr, style: V21Type.title(26 * k, shadows: V21Type.inkShadow(k))),
+                // Rafların başlığını bölüm şeridi yazar
+                child: shelves
+                    ? const SizedBox.shrink()
+                    : Text('KOZMETİK'.tr, style: V21Type.title(26 * k, shadows: V21Type.inkShadow(k))),
               ),
               _StyleBalance(points: c.stylePoints, scale: k),
               SizedBox(width: 6 * k),
@@ -73,6 +79,8 @@ class V21CosmeticShopSection extends StatelessWidget {
                 style: V21Type.label(13 * k, weight: FontWeight.w700, color: V21Colors.textDim),
               ),
             )
+          else if (shelves)
+            _Shelves(c: c, scale: k)
           else
             LayoutBuilder(
               builder: (context, box) {
@@ -105,6 +113,59 @@ class V21CosmeticShopSection extends StatelessWidget {
       );
     },
   );
+}
+
+/// Türlere ayrılmış yatay raflar: öne çıkanlar ve en kalabalık türler üstte
+class _Shelves extends StatelessWidget {
+  final CosmeticShopController c;
+  final double scale;
+  const _Shelves({required this.c, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final shown = c.offers.where((o) => cosmeticDrawable(o.slot, o.itemSlug)).toList();
+    final bySlot = <String, List<CosmeticOffer>>{};
+    for (final o in shown) {
+      (bySlot[o.slot] ??= []).add(o);
+    }
+    final featured = shown.where((o) => o.featured && !o.owned).toList();
+    final slots = bySlot.entries.toList()..sort((a, b) => b.value.length.compareTo(a.value.length));
+    // Tek ürünlü türler ayrı raf açmaz, sonda birleşir
+    final single = [for (final e in slots) if (e.value.length == 1) ...e.value];
+    final shelves = [
+      if (featured.length > 1) ('ÖNE ÇIKANLAR'.tr, featured),
+      for (final e in slots)
+        if (e.value.length > 1) (V21Format.upper(cosmeticSlotLabel(e.key)), e.value),
+      if (single.isNotEmpty) ('DİĞER'.tr, single),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (title, offers) in shelves) ...[
+          Text(title, style: V21Type.title(18 * k, color: V21Colors.goldTop, shadows: V21Type.inkShadow(k * 0.7))),
+          SizedBox(height: 6 * k),
+          SingleChildScrollView(
+            key: Key('raf-$title'),
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, o) in offers.indexed) ...[
+                    if (i > 0) SizedBox(width: 8 * k),
+                    SizedBox(width: 138 * k, child: _OfferCard(o: o, c: c, scale: k * 0.9)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 14 * k),
+        ],
+      ],
+    );
+  }
 }
 
 class _GemBalance extends StatelessWidget {

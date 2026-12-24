@@ -20,7 +20,7 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 | Adım | İçerik | Durum |
 |---|---|---|
 | 1 | Yeni ana sayfa, alt menü, mod listesi, Günün Maçı | Kod ve yerel testler bitti |
-| 2 | Dolu mağaza: günlük teklif, sandıklar, paketler, kozmetik, elmas tek sayfada bölüm bölüm | Başlanmadı |
+| 2 | Dolu mağaza: günlük teklif, sandıklar, paketler, kozmetik, elmas tek sayfada bölüm bölüm | Kod ve yerel testler bitti |
 | 3 | Sezon, sosyal, sıralama, envanter ve profil sayfaları | Başlanmadı |
 | 4 | Haftalık soru turnuvası yerine haftalık maç serisi | Başlanmadı |
 
@@ -49,12 +49,37 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 
 - Rakip bottur; iki tarafta aynı hazır kartlar vardır. Kartlar her gün değişir, o gün herkeste aynıdır.
 - İstendiği kadar oynanır. İlk galibiyet günü tamamlar; sayfada haftanın yedi günü görünür.
-- **Ödül yoktur.** Altın, kart, puan, enerji ve sandık değişmez. Ödül proje sahibinin kararıdır.
+- **Ödül:** günün ilk galibiyetine 50 altın (proje sahibi onayladı, 24.12.2026). Aynı gün sonraki galibiyetler altın vermez.
+  Kart, puan, enerji ve sandık değişmez.
 - Maç kurma kodu Bronz Kupası ile ortaktır (`_ready_match`, göç 100). Göç 100 canlıda uygulanmadığı için düzenlendi.
+
+### 50 altının ekonomiye etkisi
+
+`tool/ekonomi/gunun_maci.py`, mevcut ekonomi modeli, 10 tekrar, 90 gün. Üst sınırdır: oyuncu maç oynadığı her gün Günün Maçı'nı da kazanır.
+
+| Günlük maç | Altın/gün, ödülsüz → ödüllü | Artış | Kadro gücü |
+|---|---|---|---|
+| 2 | 201 → 243 | %21 | 87,1 → 87,1 |
+| 5 | 456 → 498 | %9 | 91,3 → 91,3 |
+| 10 | 818 → 861 | %5 | 92,0 → 92,0 |
+| 20 | 1.423 → 1.464 | %3 | 92,8 → 92,8 |
+
+Az oynayan oyuncuya oransal katkısı büyük, güç dengesine etkisi yok.
+
+## Adım 2: dolu mağaza
+
+`arena_hub_v1` açıkken geçerlidir; kapalıyken eski mağaza aynen durur. Kod: `v21_hub_store.dart`.
+
+- Tek sayfada beş bölüm: GÜNLÜK, KART PAKETLERİ, GÖRÜNÜMLER, ALTIN, ELMAS. Üstteki düğmeler ilgili bölüme kaydırır.
+- GÜNLÜK: günün teklifi, ücretsiz günlük sandık, sandıklar, kart takası, reklam ödülü, enerji içeceği.
+- GÖRÜNÜMLER: öne çıkanlar ve türlerine ayrılmış yatay raflar. Tek ürünlü türler DİĞER rafında toplanır.
+- ELMAS'ın altında Davet Et ve Envanter kutuları vardır. Üstte hem elmas hem altın bakiyesi görünür.
+- Yeni ürün, fiyat ya da satın alma yolu eklenmedi; her bölüm eski mağazanın servisini kullanır.
+- Kozmetik satışı ya da günlük döngü kapalıysa bölümü/kutusu çizilmez.
 
 ## Sınırlar
 
-- Geniş web tasarımının kendi ana sayfası vardır; Günün Maçı ve mod listesi orada henüz yok.
+- Geniş web tasarımının kendi ana sayfası ve mağazası vardır; bu düzen orada henüz yok.
 - Gerçek tarayıcıda, telefonda ve gerçek oyuncuyla denenmedi.
 - SOSYAL sekmesinde bekleyen arkadaşlık isteği rozeti henüz yok.
 

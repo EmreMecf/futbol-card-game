@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../features/hub/arena_hub.dart';
 import '../../../features/store/presentation/viewmodel/store_view_model.dart';
 import '../rewards/v21_pack_opening.dart';
 import '../../../shared/widgets/error_snackbar.dart';
@@ -17,6 +18,7 @@ import '../match/v21_match_energy.dart';
 import '../social/v21_social_screens.dart';
 import '../../ui_v21.dart';
 import '../home/v21_home_nav.dart';
+import 'v21_hub_store.dart';
 import '../../web/web_kit.dart';
 import '../../web/web_screens.dart';
 import '../../../core/l10n/app_language.dart';
@@ -160,10 +162,123 @@ class _BodyState extends State<_Body> {
     }
   }
 
+  /// 106: yeni düzende mağaza bölüm bölüm tek sayfadır
+  Widget _hub(StoreViewModel vm, double k) {
+    final selected = _selected(vm);
+    final kozmetik = _kozmetik;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16 * k, 12 * k, 8 * k, 8 * k),
+          child: V21PageTitle(
+            title: 'MAĞAZA'.tr,
+            scale: k,
+            trailing: ListenableBuilder(
+              listenable: getIt.isRegistered<SessionManager>() ? getIt<SessionManager>() : vm,
+              builder: (context, _) {
+                final u = getIt.isRegistered<SessionManager>() ? getIt<SessionManager>().user : null;
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (u != null) ...[V21ResourcePill.gems(gems: u.gems + u.paidGems, scale: k), SizedBox(width: 6 * k)],
+                    V21ResourcePill.coins(coins: vm.coins, scale: k),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        Expanded(
+          child: V21StoreSections(
+            scale: k,
+            onRefresh: () async {
+              await vm.load();
+              await kozmetik?.load();
+            },
+            sections: [
+              V21StoreSection(
+                id: 'gunluk',
+                label: 'GÜNLÜK'.tr,
+                icon: Icons.today_rounded,
+                children: [
+                  if (vm.dailyOffer != null) ...[
+                    _DailyOffer(vm: vm, scale: k, onBuy: () => _buyOffer(vm)),
+                    SizedBox(height: 10 * k),
+                  ],
+                  V21StoreDailyRow(scale: k),
+                  SizedBox(height: 10 * k),
+                  V21AdRewardPill(
+                    key: const Key('magaza-gunluk-reklam'),
+                    scale: k,
+                    storeCard: true,
+                    onRewardGranted: () => kozmetik?.load(),
+                  ),
+                  V21EnergyStoreCard(scale: k),
+                ],
+              ),
+              V21StoreSection(
+                id: 'paketler',
+                label: 'KART PAKETLERİ'.tr,
+                icon: Icons.style_rounded,
+                children: [
+                  if (vm.packs.isEmpty)
+                    V21EmptyState(
+                      icon: Icons.storefront_rounded,
+                      title: vm.hasError ? 'BAĞLANTI SORUNU'.tr : 'SATIŞTA PAKET YOK'.tr,
+                      message: vm.errorMessage ?? 'Şu an satışta paket yok. Biraz sonra tekrar bak.'.tr,
+                      actionLabel: 'TEKRAR DENE'.tr,
+                      onAction: vm.load,
+                      scale: k,
+                    )
+                  else
+                    _PackGrid(
+                      vm: vm,
+                      selectedSlug: selected?.slug,
+                      scale: k,
+                      onSelect: (p) => setState(() => _selectedSlug = p.slug),
+                      onBuy: (p) => _buy(vm, p),
+                    ),
+                  if (selected != null) ...[SizedBox(height: 12 * k), _Odds(pack: selected, scale: k)],
+                  SizedBox(height: 8 * k),
+                  Text(
+                    'Paketten çıkan kartları sunucu belirler; oranlar gerçekten uygulanan değerlerdir.'.tr,
+                    textAlign: TextAlign.center,
+                    style: V21Type.label(11 * k, weight: FontWeight.w600, color: V21Colors.textDim, height: 1.4),
+                  ),
+                ],
+              ),
+              if (kozmetik != null && kozmetik.enabled)
+                V21StoreSection(
+                  id: 'gorunumler',
+                  label: 'GÖRÜNÜMLER'.tr,
+                  icon: Icons.auto_awesome_rounded,
+                  children: [V21CosmeticShopSection(controller: kozmetik, scale: k, shelves: true)],
+                ),
+              V21StoreSection(
+                id: 'altin',
+                label: 'ALTIN'.tr,
+                icon: Icons.paid_rounded,
+                children: [V21GemStoreSection(scale: k, heading: false)],
+              ),
+              V21StoreSection(
+                id: 'elmas',
+                label: 'ELMAS'.tr,
+                icon: Icons.diamond_rounded,
+                children: [V21GemPacksSection(scale: k, heading: false), V21StoreMore(scale: k)],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final k = widget.scale;
     final vm = context.watch<StoreViewModel>();
+    if (ArenaHub.enabled.value && !(vm.isLoading && vm.packs.isEmpty)) return _hub(vm, k);
     final selected = _selected(vm);
 
     final List<Widget> content;

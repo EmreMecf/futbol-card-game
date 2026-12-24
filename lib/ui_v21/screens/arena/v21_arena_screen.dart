@@ -505,7 +505,7 @@ class _Scoreboard extends StatelessWidget {
     final mode = d.cupStage != null
         ? 'BRONZ KUPASI {p}/3 · ÖDÜLSÜZ'.trArgs({'p': d.cupStage!})
         : DailyMode.of(d.eventMode) != null
-        ? '{m} · ÖDÜLSÜZ'.trArgs({'m': DailyMode.of(d.eventMode)!.title})
+        ? '{m} · GÜNÜN MAÇI'.trArgs({'m': DailyMode.of(d.eventMode)!.title})
         : d.mode == 'friendly'
         ? 'ARKADAŞ MAÇI · ÖDÜL YOK'.tr
         : (d.isTutorial ? 'ÖĞRETİCİ · ÖDÜLSÜZ'.tr : (d.isTraining ? 'ANTRENMAN · ÖDÜLSÜZ'.tr : 'DERECELİ'.tr));

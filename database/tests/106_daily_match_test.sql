@@ -1,4 +1,4 @@
--- 106: Günün Maçı — kapalı, yedi kural, eşit kart, enerji, ilerleme, gece yarısı, varlık değişmez.
+-- 106: Günün Maçı — kapalı, yedi kural, eşit kart, enerji, ilerleme, günde bir kez 50 altın, gece yarısı, öteki varlıklar değişmez.
 BEGIN;
 DO $test$
 DECLARE
@@ -6,7 +6,7 @@ DECLARE
   b uuid := (select id from users where username = 'dbtest_2');
   pzt timestamptz := '2027-01-04 10:00+03';   -- pazartesi
   an timestamptz; s jsonb; v uuid; v_bot uuid; m daily_match_modes%rowtype; i int; v_once text; v_sonra text; v_hata text;
-  v_kart uuid;
+  v_kart uuid; v_altin int;
 BEGIN
   delete from matchmaking_queue;
   insert into economy_config_versions(kind, version, payload, note)
@@ -24,11 +24,13 @@ BEGIN
   insert into matches(player1_id, player2_id, current_turn_id, lead_player_id, turn_deadline, status, winner_id, loser_id, finished_at)
     values (a, b, a, a, now(), 'finished', a, b, now());
 
-  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' from users u where id = a),
+  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' - 'coins' from users u where id = a),
     (select jsonb_agg(to_jsonb(x) order by x.id) from user_cards x where owner_id = a),
     (select jsonb_agg(to_jsonb(x) order by x.card_id) from player_progress x where user_id = a),
     (select count(*) from user_chests where user_id = a),
     (select jsonb_agg(to_jsonb(x)) from match_energy x where user_id = a))::text) into v_once;
+
+  select coins into v_altin from users where id = a;
 
   -- Yedi gün: doğru kural, enerji, 4-4-2, iki tarafta aynı kart
   FOR i IN 1..7 LOOP
@@ -86,11 +88,15 @@ BEGIN
   s := daily_match_state(a, '2027-01-12 00:05+03');
   IF (s ->> 'won_today')::boolean OR s -> 'week_days' <> '[1]'::jsonb THEN RAISE EXCEPTION 'BASARISIZ gece yarısı %', s; END IF;
 
-  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' from users u where id = a),
+  select md5(jsonb_build_array((select to_jsonb(u) - 'updated_at' - 'coins' from users u where id = a),
     (select jsonb_agg(to_jsonb(x) order by x.id) from user_cards x where owner_id = a),
     (select jsonb_agg(to_jsonb(x) order by x.card_id) from player_progress x where user_id = a),
     (select count(*) from user_chests where user_id = a),
     (select jsonb_agg(to_jsonb(x)) from match_energy x where user_id = a))::text) into v_sonra;
+  v_altin := (select coins from users where id = a) - v_altin;
+  IF v_altin <> 7 * 50 + 50 OR (select sum(coins) from daily_match_plays where user_id = a) <> 400
+     OR (select count(*) from economy_ledger where user_id = a and entry_type = 'daily_match' and coins_delta = 50) <> 8 THEN
+    RAISE EXCEPTION 'BASARISIZ altın %', v_altin; END IF;
   IF v_once <> v_sonra THEN RAISE EXCEPTION 'BASARISIZ oyuncunun varlığı değişti'; END IF;
   IF exists (select 1 from economy_errors where context = 'daily_match') THEN RAISE EXCEPTION 'BASARISIZ hata kaydı'; END IF;
 END

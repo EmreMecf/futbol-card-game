@@ -1,0 +1,279 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:futbol_card/core/auth/session_manager.dart';
+import 'package:futbol_card/core/di/injection.dart';
+import 'package:futbol_card/core/network/api_client.dart';
+import 'package:futbol_card/core/router/app_routes.dart';
+import 'package:futbol_card/core/theme/app_theme.dart';
+import 'package:futbol_card/features/daily/data/daily_service.dart';
+import 'package:futbol_card/features/energy/match_energy.dart';
+import 'package:futbol_card/features/hub/arena_hub.dart';
+import 'package:futbol_card/features/monetization/cosmetics/cosmetic_shop.dart';
+import 'package:futbol_card/features/monetization/purchase/purchase_controller.dart';
+import 'package:futbol_card/features/monetization/purchase/store_client.dart';
+import 'package:futbol_card/features/social/social_api.dart';
+import 'package:futbol_card/features/store/presentation/viewmodel/store_view_model.dart';
+import 'package:futbol_card/ui_v21/screens/store/v21_store_screen.dart';
+import 'package:futbol_card/ui_v21/ui_v21.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_models/shared_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../goldens/sahte_veri.dart';
+import 'v21_social_test.dart' show FakeSocialApi;
+import 'v21_test_support.dart';
+
+/// 106: yeni düzenin dolu mağazası (`arena_hub_v1`)
+
+class _NoApi implements ApiClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _Gunluk implements DailyLoopService {
+  int alma = 0;
+  @override
+  Future<DailyStatus?> status() async =>
+      DailyStatus(enabled: true, streak: 2, chestType: 'silver', claimedToday: alma > 0);
+  @override
+  Future<Map<String, dynamic>> claim() async {
+    alma++;
+    return {'chest_type': 'silver'};
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Enerji extends MatchEnergyController {
+  _Enerji() : super(MatchEnergyApi(_NoApi()));
+  @override
+  MatchEnergy? get value => MatchEnergy(enabled: true, energy: 6, max: 10, serverTime: DateTime.utc(2027, 1, 4));
+}
+
+/// Üretimdeki vitrinin ürünleri (cosmetic_offers)
+class _Kozmetik extends CosmeticShopApi {
+  _Kozmetik() : super(_NoApi());
+  bool acik = true;
+
+  @override
+  Future<Map<String, dynamic>> shop() async => {
+    'enabled': acik,
+    'gems': 40,
+    'paid_gems': 100,
+    'style_points': 60,
+    'offers': [
+      for (final (slug, ad, yuva, fiyat, one) in const [
+        ('frame_neon', 'Profil çerçevesi: Neon', 'frame', 120, true),
+        ('victory_star_rain', 'Zafer animasyonu: Yıldız Yağmuru', 'victory', 150, true),
+        ('frame_crimson', 'Profil çerçevesi: Kızıl', 'frame', 80, false),
+        ('frame_emerald', 'Profil çerçevesi: Zümrüt', 'frame', 80, false),
+        ('card_back_gold', 'Kart arkası: Altın', 'card_back', 100, false),
+        ('card_back_ice', 'Kart arkası: Buz', 'card_back', 80, false),
+        ('card_back_nebula', 'Kart arkası: Nebula', 'card_back', 80, false),
+        ('kit_flame', 'Forma: Alev', 'kit', 90, false),
+        ('kit_royal', 'Forma: Kraliyet', 'kit', 90, false),
+        ('goal_flames', 'Gol kutlaması: Alevler', 'goal', 90, false),
+      ])
+        {
+          'id': 'offer_$slug', 'item_slug': slug, 'name': ad, 'description': 'açıklama', 'slot': yuva, 'price_gems': fiyat,
+          'price_style': null, 'featured': one, 'owned': slug == 'kit_flame', 'equipped': false,
+        },
+    ],
+  };
+}
+
+const _elmaslar = [('gems_starter_100', 100, 39.99), ('gems_popular_300', 300, 99.99), ('gems_large_700', 700, 199.99)];
+
+class _Katalog extends PurchaseApi {
+  _Katalog() : super(_NoApi());
+  @override
+  Future<Map<String, dynamic>> catalog() async => {
+    'enabled': true,
+    'products': [
+      for (final (id, elmas, _) in _elmaslar)
+        {
+          'id': id, 'category': 'GEM_PACK', 'store_product_id': id, 'product_type': 'consumable', 'name': '$elmas Elmas',
+          'contents': {'paid_gems': elmas},
+        },
+    ],
+  };
+}
+
+class _Magaza implements StoreClient {
+  @override
+  Future<bool> isAvailable() async => true;
+  @override
+  Future<Map<String, StorePrice>> prices(Set<String> ids) async => {
+    for (final (id, _, fiyat) in _elmaslar) id: StorePrice('₺${fiyat.toStringAsFixed(2)}', fiyat, 'TRY'),
+  };
+  @override
+  Stream<List<StorePurchase>> get updates => const Stream.empty();
+  @override
+  Future<List<StorePurchase>> unfinished(Set<String> consumableStoreIds) async => const [];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late SessionManager session;
+  late _Gunluk gunluk;
+  late _Kozmetik kozmetik;
+  String? gidilen;
+
+  setUpAll(() async {
+    dotenv.loadFromString(envString: 'ENABLE_LOGGING=false');
+    await loadV21Fonts();
+  });
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await getIt.reset();
+    session = await goldenSession();
+    gunluk = _Gunluk();
+    kozmetik = _Kozmetik();
+    gidilen = null;
+    getIt
+      ..registerSingleton<SessionManager>(session)
+      ..registerSingleton<DailyLoopService>(gunluk)
+      ..registerSingleton<MatchEnergyController>(_Enerji())
+      ..registerSingleton<SocialApi>(FakeSocialApi())
+      ..registerSingleton<CosmeticShopController>(CosmeticShopController(kozmetik))
+      ..registerSingleton<PurchaseController>(PurchaseController(_Katalog(), _Magaza()))
+      ..registerFactory<StoreViewModel>(
+        () => StoreViewModel(
+          GoldenStoreRepo(),
+          session,
+          dailyOffer: () async => const DailyShopStatus(
+            enabled: true, packSlug: 'premium', name: 'Altın Paket', cardCount: 5, price: 2000, discountPct: 25, discountedPrice: 1500,
+          ),
+          buyDailyOffer: () async => kGoldenOpening,
+        ),
+      );
+    ArenaHub.enabled.value = true;
+  });
+  tearDown(() => ArenaHub.enabled.value = false);
+
+  Future<void> kur(WidgetTester t, Size boyut) async {
+    t.view.physicalSize = boyut;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final router = GoRouter(
+      routes: [GoRoute(path: '/', builder: (_, _) => const RepaintBoundary(key: Key('ekran'), child: V21StoreScreen()))],
+      errorBuilder: (_, s) {
+        gidilen = s.uri.path;
+        return const SizedBox();
+      },
+    );
+    await t.pumpWidget(
+      ChangeNotifierProvider<SessionManager>.value(
+        value: session,
+        child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: AppTheme.dark, routerConfig: router),
+      ),
+    );
+    await t.runAsync(() async {
+      for (final a in V21Assets.all) {
+        await precacheImage(AssetImage(a), t.element(find.byKey(const Key('ekran'))));
+      }
+    });
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> bolum(WidgetTester t, String id) async {
+    final dugme = find.byKey(Key('bolum-$id'));
+    await t.ensureVisible(dugme);
+    await t.pump();
+    await t.tap(dugme);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> gorsel(String ad) async {
+    if (v21GoldenSkipReason != null) return;
+    await expectLater(find.byKey(const Key('ekran')), matchesGoldenFile('goldens/$ad.png'));
+  }
+
+  for (final boyut in kV21AllSizes) {
+    testWidgets('dolu mağaza ${v21SizeName(boyut)} taşmaz', (t) async {
+      await kur(t, boyut);
+      expect(t.takeException(), isNull);
+      if (const [Size(320, 568), Size(390, 844), Size(820, 1180), Size(1024, 768)].contains(boyut)) {
+        await gorsel('v21_hub_store_${v21SizeName(boyut)}');
+      }
+    });
+  }
+
+  testWidgets('kısayollar bölüme kaydırır', (t) async {
+    await kur(t, const Size(390, 844));
+    final ust = t.getBottomLeft(find.byKey(const Key('bolum-gunluk'))).dy;
+    for (final (id, hedef) in [
+      ('paketler', find.text('KART PAKETLERİ').last),
+      ('gorunumler', find.byKey(const Key('raf-ÖNE ÇIKANLAR'))),
+      ('altin', find.byKey(const Key('elmas-bolumu'))),
+      ('elmas', find.byKey(const Key('elmas-paketleri'))),
+    ]) {
+      await bolum(t, id);
+      expect(t.takeException(), isNull);
+      final y = t.getTopLeft(hedef).dy;
+      expect(y, inInclusiveRange(ust, 844), reason: id);
+      await gorsel('v21_hub_store_$id');
+    }
+    await bolum(t, 'gunluk');
+    expect(find.byKey(const Key('magaza-gunluk-sandik')).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('ücretsiz sandık bir kez alınır', (t) async {
+    await kur(t, const Size(390, 844));
+    await t.ensureVisible(find.text('ÜCRETSİZ'));
+    await t.tap(find.text('ÜCRETSİZ'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(gunluk.alma, 1);
+    expect(find.text('ALINDI'), findsOneWidget);
+    await t.tap(find.text('ALINDI'));
+    await t.pump();
+    expect(gunluk.alma, 1);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('sahip olunan öne çıkan ürün üst rafta durmaz; tek ürünlü türler DİĞER rafında', (t) async {
+    await kur(t, const Size(390, 844));
+    expect(find.byKey(const Key('raf-DİĞER')), findsOneWidget);
+    expect(find.byKey(const Key('raf-FORMA')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('raf-DİĞER')), matching: find.byKey(const Key('kozmetik-offer_goal_flames'))), findsOneWidget);
+  });
+
+  for (final (anahtar, rota) in [
+    ('magaza-sandiklar', AppRoutes.chests),
+    ('magaza-takas', AppRoutes.sbc),
+  ]) {
+    testWidgets('$anahtar $rota açar', (t) async {
+      await kur(t, const Size(390, 844));
+      final d = find.descendant(of: find.byKey(Key(anahtar)), matching: find.byType(V21GameButton));
+      await t.ensureVisible(d);
+      await t.pump();
+      await t.tap(d);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(gidilen, rota);
+    });
+  }
+
+  testWidgets('kozmetik satışı kapalıysa bölümü ve kısayolu yok', (t) async {
+    kozmetik.acik = false;
+    await kur(t, const Size(390, 844));
+    expect(find.byKey(const Key('bolum-gorunumler')), findsNothing);
+    expect(find.byKey(const Key('bolum-elmas')), findsOneWidget);
+  });
+
+  testWidgets('anahtar kapalı: eski mağaza', (t) async {
+    ArenaHub.enabled.value = false;
+    await kur(t, const Size(390, 844));
+    expect(find.byKey(const Key('bolum-gunluk')), findsNothing);
+  });
+}

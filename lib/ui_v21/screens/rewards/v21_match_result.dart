@@ -222,7 +222,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
           s.cupStage != null
               ? 'BRONZ KUPASI · BÖLÜM {p}/3'.trArgs({'p': s.cupStage!})
               : DailyMode.of(s.eventMode) != null
-              ? '{m} · ÖDÜLSÜZ'.trArgs({'m': DailyMode.of(s.eventMode)!.title})
+              ? '{m} · GÜNÜN MAÇI'.trArgs({'m': DailyMode.of(s.eventMode)!.title})
               : s.mode == 'tutorial'
               ? 'ÖĞRETİCİ {p}/3 · ÖDÜL VE PUAN YOK'.trArgs({'p': s.tutorialStep ?? 1})
               : (s.mode == 'training' ? 'ANTRENMAN · ÖDÜL VE PUAN YOK'.tr : 'ÖDÜL VE PUAN YOK'.tr),
@@ -280,7 +280,11 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
       if (s.eventMode != null) ...[
         SizedBox(height: 10 * k),
         Text(
-          s.didIWin ? 'Günün maçını kazandın! Yarın yeni kural var.'.tr : 'Günü tamamlamak için kazanman gerekir. Ücretsiz yeniden deneyebilirsin.'.tr,
+          (s.eventCoins ?? 0) > 0
+              ? 'Günün maçını kazandın: +{n} altın!'.trArgs({'n': s.eventCoins!})
+              : s.didIWin
+              ? 'Günün maçını kazandın! Yarın yeni kural var.'.tr
+              : 'Günü tamamlamak için kazanman gerekir. Ücretsiz yeniden deneyebilirsin.'.tr,
           key: const Key('gunun-maci-sonuc'),
           textAlign: TextAlign.center,
           style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop),

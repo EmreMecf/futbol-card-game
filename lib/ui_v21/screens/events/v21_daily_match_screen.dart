@@ -129,6 +129,29 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with WidgetsB
         status: _busy ? V21ButtonStatus.loading : V21ButtonStatus.normal,
         onPressed: _play,
       ),
+      if (s.rewardCoins > 0)
+        Padding(
+          padding: EdgeInsets.only(top: 8 * k),
+          child: Row(
+            key: const Key('gunun-maci-odul'),
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (s.wonToday)
+                Icon(Icons.check_circle_rounded, size: 20 * k, color: V21Colors.successText)
+              else
+                V21CoinIcon(size: 20 * k),
+              SizedBox(width: 6 * k),
+              Flexible(
+                child: Text(
+                  s.wonToday
+                      ? 'Bugünün {n} altınını aldın'.trArgs({'n': s.rewardCoins})
+                      : 'Bugünün ilk galibiyeti: {n} altın'.trArgs({'n': s.rewardCoins}),
+                  style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
+                ),
+              ),
+            ],
+          ),
+        ),
       if (_startError != null)
         Padding(
           padding: EdgeInsets.only(top: 8 * k),
@@ -164,7 +187,7 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with WidgetsB
       ),
       SizedBox(height: 14 * k),
       Text(
-        'Rakibin bot. Hazır kartlar yalnız bu maç içindir; koleksiyonuna, puanına ve enerjine dokunulmaz. İstediğin kadar oynayabilirsin.'.tr,
+        'Rakibin bot. Hazır kartlar yalnız bu maç içindir; koleksiyonun, puanın ve enerjin değişmez. İstediğin kadar oynayabilirsin.'.tr,
         textAlign: TextAlign.center,
         style: small,
       ),

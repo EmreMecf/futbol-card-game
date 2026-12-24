@@ -27,7 +27,7 @@ Son güncelleme: 24.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | 07 | Hareketli kart görünümleri | Kod ve yerel testler bitti; gerçek telefon ölçümü yok | `animated_cards_v1`, kapalı |
 | 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `clubs_v1`, kapalı |
 | 09 | Haftalık taktik turnuvası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `tactic_tournament_v1`, kapalı |
-| 11 | Yeni düzen, adım 1: ana sayfa, alt menü, mod listesi ([ayrıntı](V2_ARENA_DUZENI.md)) | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `arena_hub_v1`, kapalı |
+| 11 | Yeni düzen, adım 1 ve 2: ana sayfa, alt menü, mod listesi, dolu mağaza ([ayrıntı](V2_ARENA_DUZENI.md)) | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `arena_hub_v1`, kapalı |
 | 12 | Günün Maçı: her gün başka kuralla oynanan maç; 03 ve 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `daily_match_v1`, kapalı |
 | 10 | Teknik direktör kariyeri | Yapılmıyor; proje sahibi erteledi (24.12.2026) | |
 
@@ -271,7 +271,9 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 11: 19 ekran boyutunda taşma, kısayolların hedefi, mod listesi, rozet, kapatınca eski düzen | Geçti |
 | 12: yedi günün kuralı, enerjisi ve kartları, gece yarısı, yeni hafta, varlıkların değişmemesi (106 testi); göç 100 yeniden sınandı | Geçti |
 | 12: ayrı bağlantılarla aynı anda 6 başlangıç; derlenmiş yerel sunucuda 11 turluk tam maç, kapatıp açma | Hep tek maç; geçti |
-| Flutter testleri | 1630 geçti, 45 atlandı, 30 kaldı (biri yeni ekrandaki çeviri işaretiydi; düzeltildi ve o dosya yeniden geçti) |
+| 12: 50 altın ödülü; her kazanılan günde bir kez (106 testi), derlenmiş sunucuda tam maç ve aynı gün ikinci galibiyet | Hep tek ödeme; öteki varlıklar aynı; geçti |
+| 11: dolu mağaza; 19 ekran boyutunda taşma, kısayollar, ücretsiz sandık, kapalı kozmetik, anahtar kapalıyken eski mağaza | Geçti |
+| Flutter testleri | 1671 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -292,4 +294,4 @@ alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-Yeni düzen, adım 2: dolu mağaza (bkz. `V2_ARENA_DUZENI.md`). 10 Teknik direktör kariyeri ertelendi.
+Yeni düzen, adım 3: sezon, sosyal, sıralama, envanter ve profil sayfaları (bkz. `V2_ARENA_DUZENI.md`). 10 Teknik direktör kariyeri ertelendi.

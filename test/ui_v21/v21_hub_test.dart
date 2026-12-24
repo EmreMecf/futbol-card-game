@@ -48,7 +48,7 @@ Map<String, dynamic> _gun({bool won = false, String mode = 'lightning', String? 
   'open': true, 'day': '2027-01-04', 'mode': mode, 'server_time': '2027-01-04T10:00:00Z', 'ends_at': '2027-01-04T21:00:00Z',
   'won_today': won, 'week_days': won ? [1] : <int>[],
   'week': ['lightning', 'full_energy', 'raw_power', 'mixed', 'frenzy', 'legends', 'bronze_cup'],
-  'match_id': matchId, 'cards': _kartlar,
+  'match_id': matchId, 'cards': _kartlar, 'reward_coins': 50,
 };
 
 /// Günlük sandık bekliyor: ana sayfanın en dolu hali
@@ -298,5 +298,19 @@ void main() {
     MatchResultSummary s(bool k) => MatchResultSummary(matchId: 'm', mode: 'training', eventMode: 'lightning', didIWin: k);
     expect(newMatchLabel(s(true)), 'ETKİNLİĞE DÖN');
     expect(newMatchLabel(s(false)), 'YENİDEN DENE');
+  });
+
+  testWidgets('ödül satırı: kazanmadan önce ve sonra', (t) async {
+    await kur(t, telefon, const V21DailyMatchScreen());
+    expect(find.text('Bugünün ilk galibiyeti: 50 altın'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    api.gun = _gun(won: true);
+    await kur(t, telefon, const V21DailyMatchScreen());
+    expect(find.text('Bugünün 50 altınını aldın'), findsOneWidget);
+    // Eski sunucu ödül bildirmezse satır çizilmez
+    await t.pumpWidget(const SizedBox());
+    api.gun = _gun()..remove('reward_coins');
+    await kur(t, telefon, const V21DailyMatchScreen());
+    expect(find.byKey(const Key('gunun-maci-odul')), findsNothing);
   });
 }

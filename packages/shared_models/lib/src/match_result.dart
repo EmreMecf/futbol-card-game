@@ -58,6 +58,9 @@ abstract class MatchResultSummary with _$MatchResultSummary {
     /// 106: günün maçının kuralı (ör. 'lightning'); günün maçı değilse null.
     String? eventMode,
 
+    /// 106: bu maçın verdiği etkinlik altını (yalnız günün ilk galibiyeti)
+    int? eventCoins,
+
     /// Maçın kural sürümünde kart el değiştirir mi? null: eski sunucu
     /// (bilinmiyor; eski metinler gösterilir).
     bool? cardTransfer,

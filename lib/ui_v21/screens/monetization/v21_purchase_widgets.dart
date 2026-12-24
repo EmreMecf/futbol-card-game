@@ -19,7 +19,10 @@ import 'v21_cosmetic_shop.dart';
 /// m.15/1-ğ — hukuki metin insan onayı gerektirir).
 class V21GemPacksSection extends StatefulWidget {
   final double scale;
-  const V21GemPacksSection({super.key, this.scale = 1});
+
+  /// false: başlığı bölüm şeridi yazar, paketler satırı doldurur (106)
+  final bool heading;
+  const V21GemPacksSection({super.key, this.scale = 1, this.heading = true});
 
   @override
   State<V21GemPacksSection> createState() => _V21GemPacksSectionState();
@@ -73,7 +76,7 @@ class _V21GemPacksSectionState extends State<V21GemPacksSection> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final p in baslangic) ...[_StarterPackBanner(p: p, c: c, scale: k), SizedBox(height: 16 * k)],
-            Text('ELMAS PAKETLERİ'.tr, style: V21Type.title(24 * k, shadows: V21Type.inkShadow(k))),
+            if (widget.heading) Text('ELMAS PAKETLERİ'.tr, style: V21Type.title(24 * k, shadows: V21Type.inkShadow(k))),
             if (kStagingMonetizationTest) Text('TEST MODU — Gerçek ödeme alınmaz.'.tr, style: V21Type.label(13 * k, color: V21Colors.textMuted)),
             SizedBox(height: 4 * k),
             Text(
@@ -90,16 +93,18 @@ class _V21GemPacksSectionState extends State<V21GemPacksSection> {
               ),
             ),
             SizedBox(height: 10 * k),
-            Wrap(
-              spacing: 8 * k,
-              runSpacing: 8 * k,
-              children: [
-                for (final p in paketler)
-                  SizedBox(
-                    width: 112 * k,
-                    child: _PackCard(p: p, c: c, scale: k),
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, box) => Wrap(
+                spacing: 8 * k,
+                runSpacing: 8 * k,
+                children: [
+                  for (final p in paketler)
+                    SizedBox(
+                      width: widget.heading ? 112 * k : (box.maxWidth - 16 * k) / 3 - 0.01,
+                      child: _PackCard(p: p, c: c, scale: k),
+                    ),
+                ],
+              ),
             ),
             if (mesaj != null && mesaj.isNotEmpty) ...[
               SizedBox(height: 8 * k),

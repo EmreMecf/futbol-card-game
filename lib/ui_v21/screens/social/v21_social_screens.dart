@@ -1136,7 +1136,10 @@ class _SquadBody extends StatelessWidget {
 /// kazanılır; gerçek para ile satış yok.
 class V21GemStoreSection extends StatelessWidget {
   final double scale;
-  const V21GemStoreSection({super.key, this.scale = 1});
+
+  /// false: başlığı bölüm şeridi, bakiyeyi sayfanın üstü gösterir (106)
+  final bool heading;
+  const V21GemStoreSection({super.key, this.scale = 1, this.heading = true});
 
   @override
   Widget build(BuildContext context) {
@@ -1146,14 +1149,15 @@ class V21GemStoreSection extends StatelessWidget {
         getIt<SocialApi>(),
         session: getIt.isRegistered<SessionManager>() ? getIt<SessionManager>() : null,
       )..load(),
-      child: _GemStoreBody(scale: scale),
+      child: _GemStoreBody(scale: scale, heading: heading),
     );
   }
 }
 
 class _GemStoreBody extends StatelessWidget {
   final double scale;
-  const _GemStoreBody({required this.scale});
+  final bool heading;
+  const _GemStoreBody({required this.scale, required this.heading});
 
   @override
   Widget build(BuildContext context) {
@@ -1172,7 +1176,7 @@ class _GemStoreBody extends StatelessWidget {
       key: const Key('elmas-bolumu'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        if (heading) Row(
           children: [
             Expanded(child: Text('ELMASLA ALTIN'.tr, style: V21Type.title(24 * k, shadows: V21Type.inkShadow(k)))),
             V21ResourcePill.gems(key: const Key('elmas-toplam-bakiye'), gems: total, scale: k),
