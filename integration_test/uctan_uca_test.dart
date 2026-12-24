@@ -138,7 +138,16 @@ void main() {
     // 2) FTUE: all drills and sandbox guide actions, then home.
     await bekle(t, find.text('BAŞLAYALIM'), 'kayıt sonrası Kaptan Akademisi', saniye: 45);
     await bas(t, find.text('BAŞLAYALIM'), 'BAŞLAYALIM');
+    const short = bool.fromEnvironment('E2E_SHORT');
     for (var i = 0; i < AcademyLesson.lessons.length; i++) {
+      if (short && i == AcademyLesson.coreCount) {
+        await bekle(t, find.text('SERBEST HAMLE'), 'kısa akademi');
+        final card = AcademyLesson.freeMove.hand.last;
+        await bas(t, find.byWidgetPredicate((w) => w is V21PlayerCard && w.name == card.name.tr && w.onTap != null), 'serbest seçim');
+        await bas(t, find.text('KARTI OYNA'), 'serbest hamle');
+        await bekle(t, find.text('BOTLA DENE'), 'bot seçeneği');
+        await bas(t, find.text('DERSLERE DEVAM ET'), 'kalan dersler');
+      }
       final lesson = AcademyLesson.lessons[i];
       await bekle(t, find.text(lesson.title.tr), 'akademi alıştırma ${i + 1}');
       if (lesson.choosePosition) {
@@ -157,7 +166,7 @@ void main() {
         await bas(t, find.byKey(ValueKey('academy-${lesson.expectedTactic.code}')), 'taktik seç');
       }
       await bas(t, find.text('KARTI OYNA'), 'kartı oyna');
-      await bekle(t, find.text('HARİKA!'), 'doğru hamle');
+      await bekle(t, find.text(short ? 'TAMAMLANDI' : 'HARİKA!'), 'doğru hamle');
       await bas(t, find.text('SONRAKİ'), 'sonraki alıştırma');
     }
     for (final module in AcademyGuide.modules) {
@@ -214,6 +223,14 @@ void main() {
     await bas(t, find.text('ANA MENÜ'), 'ANA MENÜ');
     await bekle(t, find.text('MAÇA BAŞLA'), 'maçtan sonra ana sayfa');
 
+    if (short) {
+      await bas(t, find.text('MAÇA BAŞLA'), 'ikinci maç');
+      await bekle(t, find.text('RAKİP BUL'), 'dereceli arama');
+      await bas(t, find.text('RAKİP BUL'), 'dereceli bot ara');
+      await bekleKosul(t, () => rota(t).startsWith('${AppRoutes.match}/'), 'dereceli rakip bulundu', saniye: 55);
+      expect(await macOyna(t), greaterThan(0));
+      await bekle(t, find.text('ANA MENÜ'), 'dereceli maç bitti');
+    }
     binding.reportData = {'adimlar': adimlar, 'kullanici': kullanici, 'hamle': hamle};
   });
 }

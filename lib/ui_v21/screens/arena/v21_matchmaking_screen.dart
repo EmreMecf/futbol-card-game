@@ -282,6 +282,9 @@ class _Prep extends StatelessWidget {
         ),
         if (vm.tutorial?.shouldOffer ?? false) ...[SizedBox(height: 12 * k), _TutorialOffer(vm: vm, scale: k)],
         SizedBox(height: 14 * k),
+        Text('Oyuncu bulunamazsa botla eşleşebilirsin.'.tr, textAlign: TextAlign.center,
+            style: V21Type.label(12 * k, color: V21Colors.textMuted, weight: FontWeight.w700)),
+        SizedBox(height: 6 * k),
         V21GameButton(
           label: 'RAKİP BUL'.tr,
           size: V21ButtonSize.large,

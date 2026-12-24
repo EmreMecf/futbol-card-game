@@ -21,7 +21,6 @@ class SbcRemoteDataSource {
     String challengeId,
     List<String> userCardIds,
   ) {
-    return _api.post('/sbc/$challengeId/submit',
-        govde: {'user_card_ids': userCardIds});
+    return _api.purchase('/sbc/$challengeId/submit', cards: userCardIds);
   }
 }

@@ -120,18 +120,22 @@ Router sbcRoutes(Database db) {
 
     final sonuc = await db.scalar(
       '''
-      select submit_sbc(
-        @userId::uuid, @challengeId::uuid,
+      select purchase_once(
+        @userId::uuid, @key::text, @challengeId::text,
         string_to_array(@ids, ',')::uuid[]
       )
       ''',
       params: {
+        'key': request.headers['idempotency-key'],
         'userId': userId,
         'challengeId': challengeId,
         'ids': kartlar.join(','),
       },
     );
 
+    if (RowMappers.asMap(sonuc).containsKey('receipt_error')) {
+      return jsonError('İşlem kimliği uyuşmuyor.', status: 409, code: 'idempotency_mismatch');
+    }
     return jsonOk(RowMappers.sbcResult(sonuc).toJson());
   });
 

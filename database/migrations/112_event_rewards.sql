@@ -12,6 +12,7 @@ create table if not exists event_reward_pending (
   primary key(user_id,kind,period_start)
 );
 create index if not exists idx_event_reward_due on event_reward_pending(due_at);
+create index if not exists idx_event_reward_match on event_reward_pending(match_id);
 
 create or replace function _settle_event_reward(p event_reward_pending) returns void
 language plpgsql as $$

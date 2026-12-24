@@ -4,6 +4,9 @@ import '../../../../core/l10n/app_language.dart';
 /// Teslim olma onayındaki uyarı. Yalnız kartlar gerçekten el değiştiriyorsa
 /// kart kaybından söz eder.
 String surrenderWarning(MatchState? d) {
+  if (d?.seriesSlot != null) {
+    return 'Teslim olursan bu seri maçını tekrar oynayamazsın. Bu maçtan 0 puan alırsın.'.tr;
+  }
   if (d != null && d.mode != 'ranked') {
     return 'Teslim olursan maç biter. Bu modda puan, ödül ve kart kaybı yok.'.tr;
   }

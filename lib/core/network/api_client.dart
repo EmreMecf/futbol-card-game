@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../auth/session_manager.dart';
@@ -228,6 +229,41 @@ class ApiClient {
   }) async {
     final cevap = await _dio.post<dynamic>(yol, data: govde, cancelToken: iptal);
     return _mapCevap(cevap);
+  }
+
+  final _orders = <String, Future<Map<String, dynamic>>>{};
+
+  /// One in-flight operation per account and selection. Keep the key across
+  /// process restarts and network errors, within the server's 48h receipt TTL.
+  Future<Map<String, dynamic>> purchase(String path, {List<String>? cards}) {
+    final user = _session.userId;
+    if (user == null) return Future.error(StateError('Oturum bulunamadı'));
+    final ids = cards == null ? null : List<String>.unmodifiable(cards);
+    final id = 'pending-v2:$user:$path:${ids?.join(",") ?? ""}';
+    return _orders.putIfAbsent(id, () => _purchase(user, id, path, ids).whenComplete(() { _orders.remove(id); }));
+  }
+
+  Future<Map<String, dynamic>> _purchase(String user, String id, String path, List<String>? cards) async {
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final pending = prefs.getString(id)?.split('/');
+    final started = pending == null ? null : int.tryParse(pending.first);
+    final reuse = started != null && now >= started && now - started < const Duration(hours: 24).inMilliseconds;
+    final key = reuse ? pending!.last : newIdempotencyKey();
+    if (!reuse && !await prefs.setString(id, '$now/$key')) throw StateError('İşlem kimliği saklanamadı');
+    if (_session.userId != user) throw StateError('Oturum değişti');
+    try {
+      final result = await postIdempotent(path, anahtar: key, govde: cards == null ? null : {'user_card_ids': cards});
+      await prefs.remove(id);
+      if (_session.userId != user) throw StateError('Oturum değişti');
+      return result;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 400 || status == 403 || status == 404 || status == 409 || status == 422) {
+        await prefs.remove(id);
+      }
+      rethrow;
+    }
   }
 
   /// Ekonomi V2: ödül veren istekler için `Idempotency-Key` başlıklı POST.

@@ -121,10 +121,13 @@ Router gameRoutes(Database db) {
     final userId = requireUserId(request);
 
     final sonuc = await db.scalar(
-      'select open_pack(@userId::uuid, @slug)',
-      params: {'userId': userId, 'slug': slug},
+      'select purchase_once(@userId::uuid, @key::text, @slug::text)',
+      params: {'userId': userId, 'slug': slug, 'key': request.headers['idempotency-key']},
     );
 
+    if (RowMappers.asMap(sonuc).containsKey('receipt_error')) {
+      return jsonError('İşlem kimliği uyuşmuyor.', status: 409, code: 'idempotency_mismatch');
+    }
     return jsonOk(RowMappers.packResult(sonuc).toJson());
   });
 

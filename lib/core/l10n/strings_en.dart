@@ -1958,6 +1958,7 @@ const Map<String, String> kEnStrings = {
   "Galibiyet 100 · Beraberlik 50 · Yenilgi 0 puan": "Win 100 · Draw 50 · Loss 0 points",
   "Rakibin bot; maçlar ve kartlar bu hafta herkeste aynı. Seri; kartlarını, kupanı ve enerjini değiştirmez.": "Your opponent is a bot; matches and cards are the same for everyone this week. The series does not change your cards, trophies or energy.",
   "On maçı da oynayana {n} altın": "Play all ten matches to earn {n} coins",
+  "Teslim olursan bu seri maçını tekrar oynayamazsın. Bu maçtan 0 puan alırsın.": "Surrendering uses this series attempt. You get 0 points and cannot replay this match.",
   "Ödülün kontrol ediliyor": "Checking your reward",
   "Bu haftanın {n} altınını aldın": "You got this week's {n} coins",
   "On maçı da oynadın: +{n} altın!": "You played all ten matches: +{n} coins!",
