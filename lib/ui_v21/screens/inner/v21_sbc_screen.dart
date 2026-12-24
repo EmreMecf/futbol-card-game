@@ -103,7 +103,12 @@ class _ChallengeCard extends StatelessWidget {
     final k = scale;
     final c = challenge;
     final done = c.isCompleted || (c.remainingAttempts != null && c.remainingAttempts! <= 0);
-    void open() => context.push(AppRoutes.sbcBuilderWithId(c.id), extra: c);
+    Future<void> open() async {
+      await context.push(AppRoutes.sbcBuilderWithId(c.id), extra: c);
+      // Görev yapılmış olabilir: "yapıldı" sayısı yenilenir
+      if (context.mounted) await context.read<SbcListViewModel>().load();
+    }
+
     final summary = c.requirements.map((r) => r.label).join(' · ');
     return Semantics(
       container: true,

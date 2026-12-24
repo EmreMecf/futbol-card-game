@@ -40,7 +40,7 @@ Middleware errorHandler() {
         // ignore: avoid_print
         print(redactText('[HATA] Veritabani hatasi ${e.code}: ${e.message}'));
         return jsonError(
-          'Sunucuda bir sorun olustu. Lutfen tekrar deneyin.',
+          'Sunucuda bir sorun oluştu. Lütfen tekrar dene.',
           status: 500,
           code: 'db_error',
         );

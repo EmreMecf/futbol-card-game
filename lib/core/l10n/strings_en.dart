@@ -833,7 +833,7 @@ const Map<String, String> kEnStrings = {
   'Sonraki seviye: {copies} kopya · {p} altın': 'Next level: {copies} copies · {p} gold',
   'SONUÇ': 'RESULT',
   'Sunucu yanit vermedi. Baglantinizi kontrol edip tekrar deneyin.': 'The server didn\'t respond. Check your connection and try again.',
-  'Sunucuda bir sorun olustu. Lutfen tekrar deneyin.': 'Something went wrong on the server. Please try again.',
+  'Sunucuda bir sorun oluştu. Lütfen tekrar dene.': 'Something went wrong on the server. Please try again.',
   'Sunucuya bağlantı kontrol ediliyor. Rakip arama otomatik sürüyor.': 'Checking the server connection. The opponent search continues automatically.',
   'Sunucuya ulasilamiyor. Backend calisiyor mu ve adres dogru mu?': 'Can\'t reach the server. Is the backend running and is the address correct?',
   'SUT': 'SHO',

@@ -114,7 +114,8 @@ class V21HubEventRow extends StatelessWidget {
           key: const Key('etkinlik-gunun-maci'),
           title: daily.mode!.title,
           tag: daily.wonToday
-              ? 'KAZANILDI'.tr
+              // Adı yazar ki öteki etkinliğin galibiyeti sanılmasın; dar afişte tik yeter
+              ? (three ? 'GÜNÜN MAÇI'.tr : '${'GÜNÜN MAÇI'.tr} · ${'KAZANILDI'.tr}')
               // Üç dar afişte uzun etiket sığmaz; ödül etkinlik sayfasında yazar
               : daily.rewardCoins > 0 && !three
               ? '{t} · {n} ALTIN'.trArgs({'t': 'GÜNÜN MAÇI'.tr, 'n': daily.rewardCoins})

@@ -6,7 +6,7 @@ Sıra önemlidir. Bir adım bitmeden sonrakine geçme.
 |---|---|---|---|
 | 1 | `main` GitHub'a gönderilir | Proje sahibi | Actions → **CI** yeşil |
 | 2 | Render → veritabanı → Export ile yedek alınır | Proje sahibi | Yedek dosyası bilgisayarda |
-| 3 | Render → `futbol-card-api` → Manual Deploy → Deploy latest commit | Proje sahibi | Günlükte `[PROD MIGRATE] Hazir: 109 migration dogrulandi`; oyunda giriş ve bir maç çalışıyor |
+| 3 | Render → `futbol-card-api` → Manual Deploy → Deploy latest commit | Proje sahibi | Günlükte `[PROD MIGRATE] Hazir: 110 migration dogrulandi`; oyunda giriş ve bir maç çalışıyor |
 | 4 | Actions → **iOS TestFlight**: yükleme onayı açık, sunucu `production`, **test_monetization KAPALI**, yapı numarası boş | Proje sahibi | TestFlight'ta 1.1.0 görünüyor |
 | 5 | Actions → **Android Play**: sunucu `production`, test_monetization kapalı, `build_number` Play'deki en büyükten büyük | Proje sahibi | AAB üretildi |
 | 6 | V2 özellikleri 3. adımda `110_enable_v2.sql` ile bir kez açılır; betik gerekmez (`production-v2-ac.sql` yalnız kapatılmışsa yeniden açar) | Kendiliğinden | Uygulama kapatılıp açılınca yeni ana sayfa geliyor |

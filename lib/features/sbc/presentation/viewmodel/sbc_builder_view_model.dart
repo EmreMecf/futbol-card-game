@@ -153,15 +153,24 @@ class SbcBuilderViewModel extends BaseViewModel {
     safeNotify();
   }
 
-  /// Bos slotlari uygun kartlarla doldurur.
+  /// Gorevin seviye sartlarina uyuyor mu? (ornek: gumus gorevine bronz konmaz)
+  bool _tierFits(InventoryCard k) => challenge.requirements.every((r) => switch (r.type) {
+        SbcRequirementType.exactTier => k.tier == r.tier,
+        SbcRequirementType.minTier => k.tier.rank >= (r.tier?.rank ?? 0),
+        SbcRequirementType.maxTier => k.tier.rank <= (r.tier?.rank ?? 99),
+        _ => true,
+      });
+
+  /// Bos slotlari, seviye sartina uyan en dusuk kartlarla doldurur.
+  /// Uygun kart yoksa slot bos kalir.
   ///
-  /// Sartlari GARANTI ETMEZ; sadece hizli bir baslangic verir.
-  /// Oyuncu sonra kimya ve seviye sartlarina gore ince ayar yapar.
+  /// Oteki sartlari GARANTI ETMEZ; sadece hizli bir baslangic verir.
+  /// Oyuncu sonra guc, uyruk ve lig sartlarina gore ince ayar yapar.
   void autoFill() {
     for (var slot = 0; slot < GameRules.squadSize; slot++) {
       if (_slotlar[slot] != null) continue;
 
-      final adaylar = availableForSlot(slot);
+      final adaylar = availableForSlot(slot).where(_tierFits);
       if (adaylar.isEmpty) continue;
 
       _slotlar[slot] = adaylar.first;

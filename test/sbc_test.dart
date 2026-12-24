@@ -309,10 +309,31 @@ void main() {
       expect(vm.totalSelected, GameRules.squadSize);
     });
 
+    test('autoFill seviye şartına uyar: gümüş görevine bronz koymaz', () async {
+      final gumus = gorev(const [SbcRequirement(type: SbcRequirementType.exactTier, tier: CardTier.silver)]);
+      repo.envanter = [
+        ...envanter(),
+        for (final k in envanter(seviye: CardTier.silver, guc: 70)) k.copyWith(userCardId: 'g-${k.userCardId}'),
+      ];
+      vm = SbcBuilderViewModel(repo, challenge: gumus);
+      await vm.load();
+      vm.autoFill();
+      expect(vm.canSubmit, isTrue);
+
+      // Gümüş yoksa slot boş kalır
+      repo.envanter = envanter();
+      vm = SbcBuilderViewModel(repo, challenge: gumus);
+      await vm.load();
+      vm.autoFill();
+      expect(vm.totalSelected, 0);
+    });
+
     test('şartlar sağlanmadan gönderilemez', () async {
       repo.envanter = envanter(seviye: CardTier.gold, guc: 80);
       await vm.load();
-      vm.autoFill();
+      for (var i = 0; i < GameRules.squadSize; i++) {
+        vm.placeCard(i, vm.availableForSlot(i).first);
+      }
 
       // Görev "hiçbir kart bronzu geçmesin" diyor ama hepsi altın
       expect(vm.isComplete, isTrue);

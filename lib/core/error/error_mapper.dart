@@ -111,7 +111,7 @@ class ErrorMapper {
 
     if (durum >= 500) {
       return AppException(
-        message: mesaj ?? 'Sunucuda bir sorun olustu. Lutfen tekrar deneyin.'.tr,
+        message: mesaj ?? 'Sunucuda bir sorun oluştu. Lütfen tekrar dene.'.tr,
         type: AppErrorType.server,
         technicalDetail: '$durum ${kod ?? ''}',
       );

@@ -300,6 +300,13 @@ void main() {
     expect(newMatchLabel(s(false)), 'YENİDEN DENE');
   });
 
+  testWidgets('kazanılan Günün Maçı afişte adıyla yazar', (t) async {
+    api.gun = _gun(won: true);
+    await kur(t, telefon, const V21HomeScreen());
+    expect(t.takeException(), isNull);
+    expect(find.descendant(of: find.byKey(const Key('etkinlik-gunun-maci')), matching: find.textContaining('GÜNÜN MAÇI')), findsOneWidget);
+  });
+
   testWidgets('ödül satırı: kazanmadan önce ve sonra', (t) async {
     await kur(t, telefon, const V21DailyMatchScreen());
     expect(find.text('Bugünün ilk galibiyeti: 50 altın'), findsOneWidget);
