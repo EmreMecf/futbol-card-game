@@ -14,6 +14,9 @@ class AppRoutes {
   /// 098: günlük taktik sorusu
   static const String captainQuestion = '/kaptanin-hamlesi';
   static const String weekendCup = '/bronz-kupasi';
+
+  /// 106: her gün başka kurallı kısa maç
+  static const String dailyMatch = '/gunun-maci';
   static const String collection = '/koleksiyon';
 
   /// 101: koleksiyon albümleri

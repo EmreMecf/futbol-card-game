@@ -6,11 +6,15 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/auth/presentation/viewmodel/auth_view_model.dart';
 import '../../../features/chests/presentation/viewmodel/chests_view_model.dart';
 import '../../../features/chests/domain/chest_texts.dart';
+import '../../../features/cup/weekend_cup.dart';
+import '../../../features/events/daily_match.dart';
 import '../../../features/home/presentation/viewmodel/home_view_model.dart';
+import '../../../features/hub/arena_hub.dart';
 import '../../../features/season/presentation/viewmodel/season_view_model.dart';
 import '../../ui_v21.dart';
 import 'v21_captain_strip.dart';
@@ -19,6 +23,7 @@ import 'v21_cup_strip.dart';
 import 'v21_daily_strip.dart';
 import '../match/v21_match_energy.dart';
 import 'v21_home_nav.dart';
+import 'v21_hub_parts.dart';
 import '../../web/web_kit.dart';
 import '../../web/web_screens.dart';
 import '../../../core/l10n/app_language.dart';
@@ -92,6 +97,7 @@ class _HomeBodyState extends State<_HomeBody> {
       if (!mounted) return;
       _maybeRead<AuthViewModel>(context)?.refreshProfile();
       EquippedCosmetics.current?.refresh();
+      if (getIt.isRegistered<ApiClient>()) ArenaHub.refresh(getIt<ApiClient>());
     });
   }
 
@@ -109,7 +115,14 @@ class _HomeBodyState extends State<_HomeBody> {
   Widget build(BuildContext context) {
     if (v21IsWeb(context)) return const WebHome();
     return V21ScreenLayout(
-      body: (context, sc) => _HomeContent(scale: sc.s),
+      body: (context, sc) => ValueListenableBuilder(
+        valueListenable: ArenaHub.enabled,
+        builder: (context, hub, _) => hub
+            ? V21HubEvents(
+                builder: (context, daily, cup, reload) => _HomeContent(scale: sc.s, hub: (daily: daily, cup: cup, reload: reload)),
+              )
+            : _HomeContent(scale: sc.s),
+      ),
       bottomNavigation: (context, sc) => V21HomeNav(currentRoute: AppRoutes.home, scale: sc.s),
     );
   }
@@ -117,7 +130,16 @@ class _HomeBodyState extends State<_HomeBody> {
 
 class _HomeContent extends StatelessWidget {
   final double scale;
-  const _HomeContent({required this.scale});
+
+  /// 106: yeni düzenin etkinlikleri; null: eski düzen
+  final ({DailyMatchState daily, CupState cup, Future<void> Function() reload})? hub;
+  const _HomeContent({required this.scale, this.hub});
+
+  /// Yeni düzende [KADRO][MAÇA BAŞLA][MODLAR], eskide yalnız düğme
+  Widget _play(double k) => switch (hub) {
+    null => _PlayButton(scale: k),
+    final h => V21HubPlayRow(play: _PlayButton(scale: k), daily: h.daily, cup: h.cup, reload: h.reload, scale: k),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -147,10 +169,10 @@ class _HomeContent extends StatelessWidget {
                         const Align(alignment: Alignment.centerLeft, child: _League()),
                         SizedBox(height: 8 * k),
                         Expanded(
-                          child: ClipRRect(borderRadius: BorderRadius.circular(16 * k), child: _HeroWithEnergy(scale: k)),
+                          child: ClipRRect(borderRadius: BorderRadius.circular(16 * k), child: _HeroWithEnergy(scale: k, hub: hub != null)),
                         ),
                         SizedBox(height: 10 * k),
-                        _PlayButton(scale: k),
+                        _play(k),
                       ],
                     ),
                   ),
@@ -169,8 +191,12 @@ class _HomeContent extends StatelessWidget {
                             SizedBox(height: 12 * k),
                           ],
                           V21DailyStrip(scale: k, sidePadding: 0),
-                          V21CupStrip(scale: k, sidePadding: 0),
-                          V21CaptainStrip(scale: k, sidePadding: 0, whenClosed: V21TournamentStrip(scale: k, sidePadding: 0)),
+                          if (hub case final h?)
+                            V21HubEventRow(daily: h.daily, cup: h.cup, reload: h.reload, scale: k)
+                          else ...[
+                            V21CupStrip(scale: k, sidePadding: 0),
+                            V21CaptainStrip(scale: k, sidePadding: 0, whenClosed: V21TournamentStrip(scale: k, sidePadding: 0)),
+                          ],
                         ],
                       ),
                     ),
@@ -189,16 +215,18 @@ class _HomeContent extends StatelessWidget {
         const _Header(),
         SizedBox(height: 14 * k),
         Padding(
-          padding: EdgeInsets.only(left: V21Metrics.leagueBadgeLeft * k, right: 12 * k),
-          child: const Row(
+          padding: EdgeInsets.only(left: (hub != null ? 12 : V21Metrics.leagueBadgeLeft) * k, right: 12 * k),
+          child: Row(
             children: [
-              _League(),
-              Spacer(),
+              const _League(),
+              const Spacer(),
+              // Yeni düzende kahramanın üstü kısayollara kalır
+              if (hub != null) V21MatchEnergyPill(scale: k),
             ],
           ),
         ),
         SizedBox(height: 2 * k),
-        Expanded(child: _HeroWithEnergy(scale: k)),
+        Expanded(child: _HeroWithEnergy(scale: k, hub: hub != null, energy: hub == null)),
         // Düğmenin iki yanında stadyum zemini (referans x=5..35 sütunu)
         DecoratedBox(
           decoration: const BoxDecoration(
@@ -210,13 +238,21 @@ class _HomeContent extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: V21Metrics.primaryButtonSide * k),
-            child: _PlayButton(scale: k),
+            padding: EdgeInsets.symmetric(horizontal: (hub != null ? 12 : V21Metrics.primaryButtonSide) * k),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (hub case final h?) V21HubEventRow(daily: h.daily, cup: h.cup, reload: h.reload, scale: k),
+                _play(k),
+              ],
+            ),
           ),
         ),
         V21DailyStrip(scale: k),
-        V21CupStrip(scale: k),
-        V21CaptainStrip(scale: k, whenClosed: V21TournamentStrip(scale: k)),
+        if (hub == null) ...[
+          V21CupStrip(scale: k),
+          V21CaptainStrip(scale: k, whenClosed: V21TournamentStrip(scale: k)),
+        ],
         if (showChests) ...[
           SizedBox(height: 8 * k),
           _ChestRow(vm: chests, scale: k),
@@ -303,14 +339,23 @@ class _League extends StatelessWidget {
 /// 092: maç enerjisi hapı kahraman görselinin sağ üst köşesinde
 class _HeroWithEnergy extends StatelessWidget {
   final double scale;
-  const _HeroWithEnergy({required this.scale});
+
+  /// 106: iki yanda kısayol düğmeleri
+  final bool hub;
+  final bool energy;
+  const _HeroWithEnergy({required this.scale, this.hub = false, this.energy = true});
 
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
       const _Hero(),
-      Positioned(top: 8 * scale, right: 12 * scale, child: V21MatchEnergyPill(scale: scale)),
+      if (hub) V21HubShortcuts(scale: scale),
+      if (energy)
+        // Geniş yerleşimde kısayolların arasında, ortada
+        hub
+            ? Align(alignment: Alignment.topCenter, child: Padding(padding: EdgeInsets.only(top: 8 * scale), child: V21MatchEnergyPill(scale: scale)))
+            : Positioned(top: 8 * scale, right: 12 * scale, child: V21MatchEnergyPill(scale: scale)),
     ],
   );
 }

@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../features/hub/arena_hub.dart';
 import '../../../features/social/social_api.dart';
 import '../../../features/social/social_view_models.dart';
 import '../../components/v21_cosmetics.dart';
@@ -62,7 +63,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
     final l = vm.lists;
     final istek = l.incoming.length;
     return V21InnerPage(
-      title: 'ARKADAŞLAR'.tr,
+      title: ArenaHub.enabled.value ? 'SOSYAL'.tr : 'ARKADAŞLAR'.tr,
       route: AppRoutes.social,
       fallbackRoute: AppRoutes.profile,
       state: !vm.loaded

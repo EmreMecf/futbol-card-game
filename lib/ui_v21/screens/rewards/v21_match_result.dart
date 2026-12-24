@@ -8,6 +8,7 @@ import '../../../core/auth/session_manager.dart';
 import '../../../core/feedback/game_feedback.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/network/api_client.dart';
+import '../../../features/events/daily_match.dart';
 import '../../../features/friends/friend_rematch.dart';
 import '../../../features/items/cosmetics/equipped_cosmetics.dart';
 import '../../../features/match/presentation/viewmodel/match_view_model.dart' show MatchRewardDelta;
@@ -94,7 +95,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
     if (_hapticDone) return;
     _hapticDone = true;
     // 093: çıkışta gösterilecek zorunlu reklam arka planda hazırlansın
-    if (s.mode != 'tutorial' && s.cupStage == null) prepareForcedAd();
+    if (s.mode != 'tutorial' && s.cupStage == null && s.eventMode == null) prepareForcedAd();
     GameFeedback.haptic(s.didIWin ? HapticStrength.heavy : (s.isDraw ? HapticStrength.light : HapticStrength.medium));
     // Jingle maç müziğini durdurur; ödül sesleri jingle başladıktan sonra
     GameAudio.jingle(s.didIWin ? Jingle.victory : (s.isDraw ? Jingle.draw : Jingle.defeat));
@@ -220,6 +221,8 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
         Text(
           s.cupStage != null
               ? 'BRONZ KUPASI · BÖLÜM {p}/3'.trArgs({'p': s.cupStage!})
+              : DailyMode.of(s.eventMode) != null
+              ? '{m} · ÖDÜLSÜZ'.trArgs({'m': DailyMode.of(s.eventMode)!.title})
               : s.mode == 'tutorial'
               ? 'ÖĞRETİCİ {p}/3 · ÖDÜL VE PUAN YOK'.trArgs({'p': s.tutorialStep ?? 1})
               : (s.mode == 'training' ? 'ANTRENMAN · ÖDÜL VE PUAN YOK'.tr : 'ÖDÜL VE PUAN YOK'.tr),
@@ -270,6 +273,15 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
               ? 'Bölümü geçtin!'.tr
               : 'Bronz Kupası\'nı kazandın!'.tr,
           key: const Key('kupa-sonuc'),
+          textAlign: TextAlign.center,
+          style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop),
+        ),
+      ],
+      if (s.eventMode != null) ...[
+        SizedBox(height: 10 * k),
+        Text(
+          s.didIWin ? 'Günün maçını kazandın! Yarın yeni kural var.'.tr : 'Günü tamamlamak için kazanman gerekir. Ücretsiz yeniden deneyebilirsin.'.tr,
+          key: const Key('gunun-maci-sonuc'),
           textAlign: TextAlign.center,
           style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop),
         ),
@@ -564,6 +576,7 @@ String newMatchLabel(MatchResultSummary s) {
     if (!s.didIWin) return 'YENİDEN DENE'.tr;
     return stage < 3 ? 'SIRADAKİ BÖLÜM'.tr : 'KUPAYA DÖN'.tr;
   }
+  if (s.eventMode != null) return s.didIWin ? 'ETKİNLİĞE DÖN'.tr : 'YENİDEN DENE'.tr;
   if (s.mode != 'tutorial') return 'YENİ MAÇ'.tr;
   return (s.tutorialStep ?? 1) >= 3 ? 'DERECELİ MAÇA GEÇ'.tr : 'ÖĞRETİCİYE DEVAM'.tr;
 }

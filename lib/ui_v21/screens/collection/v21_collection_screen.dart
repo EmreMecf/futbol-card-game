@@ -171,6 +171,7 @@ class _BodyState extends State<_Body> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        V21CardsSwitch(current: AppRoutes.collection, scale: k),
         header,
         SizedBox(height: 12 * k),
         Expanded(

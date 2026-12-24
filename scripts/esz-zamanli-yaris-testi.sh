@@ -165,6 +165,15 @@ paralel 6 "select weekend_cup_start('$A', '2027-01-09 12:00+03')"
 kontrol "6 paralel kupa istegi: tek mac, 22 kart" \
   "$(sql "select (select count(*) from matches where status = 'active' and '$A' in (player1_id, player2_id)) || ':' || (select count(*) from match_hands h join weekend_cup_matches c using (match_id))")" "1:22"
 
+# ---- 9b) Gunun maci (106): iki cihazdan ayni anda "OYNA" ----
+sql "select surrender_match('$A', id) from matches where status = 'active' and '$A' in (player1_id, player2_id);
+     insert into economy_config_versions (kind, version, payload, note)
+     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"daily_match_v1\": true}'::jsonb, 'yaris testi'
+     from economy_config_versions where kind = 'feature_flags'" >/dev/null
+paralel 6 "select daily_match_start('$A')"
+kontrol "6 paralel gunun maci istegi: tek mac, 22 kart" \
+  "$(sql "select (select count(*) from matches where status = 'active' and '$A' in (player1_id, player2_id)) || ':' || (select count(*) from match_hands h join daily_match_plays p using (match_id))")" "1:22"
+
 # ---- 10) Dostluk rovansi (102): ayni anda istek, kabul, ret ve baska eslesme ----
 sql "select surrender_match('$A', (select id from matches where status = 'active' and '$A' in (player1_id, player2_id)));
      delete from matchmaking_queue;

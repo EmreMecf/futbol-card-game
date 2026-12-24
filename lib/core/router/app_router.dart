@@ -6,6 +6,7 @@ import '../../features/auth/presentation/view/login_view.dart';
 import '../../features/auth/presentation/view/register_view.dart';
 import '../../features/auth/presentation/view/splash_view.dart';
 import '../../features/friends/friend_room_view.dart';
+import '../../features/hub/arena_hub.dart';
 import '../../ui_v21/screens/arena/v21_arena_screen.dart';
 import '../../ui_v21/screens/arena/v21_matchmaking_screen.dart';
 import '../../ui_v21/screens/collection/v21_collection_screen.dart';
@@ -29,6 +30,8 @@ import '../../ui_v21/screens/inner/v21_card_skin_screen.dart';
 import '../../ui_v21/screens/clubs/v21_club_screen.dart';
 import '../../ui_v21/screens/cup/v21_cup_screen.dart';
 import '../../ui_v21/screens/tournament/v21_tournament_screen.dart';
+import '../../ui_v21/screens/events/v21_daily_match_screen.dart';
+import '../../ui_v21/screens/home/v21_home_nav.dart';
 import '../../ui_v21/screens/tournament/v21_tournament_result_screen.dart';
 import '../../ui_v21/screens/tutorial/v21_academy_screen.dart';
 import '../../core/l10n/app_language.dart';
@@ -73,6 +76,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.weekendCup,
         builder: (context, state) => const V21CupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.dailyMatch,
+        builder: (context, state) => const V21DailyMatchScreen(),
       ),
       GoRoute(
         path: AppRoutes.albums,
@@ -163,7 +170,10 @@ class AppRouter {
       // 056: arkadaşlar ve açık oyuncu profili
       GoRoute(
         path: AppRoutes.social,
-        builder: (context, state) => const V21FriendsScreen(),
+        // 106: yeni düzende alt menü sekmesidir; eskide profilden açılan sayfa
+        pageBuilder: (context, state) => ArenaHub.enabled.value
+            ? _sekme(state, AppRoutes.social, const V21FriendsScreen())
+            : MaterialPage(key: state.pageKey, child: const V21FriendsScreen()),
       ),
       GoRoute(
         path: AppRoutes.referral,
@@ -228,13 +238,7 @@ class AppRouter {
   );
 
   /// Alt menu sekmeleri, menudeki sirayla (kaydirarak gecis bu sirayi izler)
-  static const List<String> tabs = [
-    AppRoutes.collection,
-    AppRoutes.deck,
-    AppRoutes.home,
-    AppRoutes.store,
-    AppRoutes.season,
-  ];
+  static List<String> get tabs => [for (final i in V21HomeNav.items) i.route];
 
   static Page<void> _sekme(GoRouterState state, String route, Widget child) =>
       V21TabPages.page(state: state, tabs: tabs, route: route, child: child);

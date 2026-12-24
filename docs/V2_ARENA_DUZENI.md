@@ -1,0 +1,63 @@
+# V2: yeni düzen ve oynanan etkinlikler
+
+İstek (24.12.2026): sayfalar düzenli ve dolu olsun, her bölüme kolayca ulaşılsın, etkinliklerde soru çözülmesin, maç oynansın.
+Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve metin alınmaz.
+
+## Denetim: bugünkü eksikler
+
+| Yer | Sorun |
+|---|---|
+| Ana sayfa | Görsel ekranın yarısını kaplıyor, yanında düğme yok. Yeni özellikler alt alta yazı şeridi oluyor. Maç türü seçilemiyor |
+| Arkadaşlar, kulüp, sıralama | Telefonda yalnız profilin içinden açılıyor; kulüp üç kat derinde |
+| Kart takası, envanter, gelişim | Yalnız mağazadan, profilden ya da Kartlar'dan açılıyor |
+| Alt menü | Bekleyen ödül gösterilmiyor. Kadro tek başına sekme, sosyal bölüm yok |
+| Mağaza | Üç paketten sonra sayfa boş; kozmetik ve teklifler başka sayfaya bağlantı |
+| Sezon, envanter, sıralama, profil | Büyük boş alanlar |
+| Etkinlikler | Kaptanın Hamlesi ve taktik turnuvası soru çözdürüyor |
+
+## Adımlar
+
+| Adım | İçerik | Durum |
+|---|---|---|
+| 1 | Yeni ana sayfa, alt menü, mod listesi, Günün Maçı | Kod ve yerel testler bitti |
+| 2 | Dolu mağaza: günlük teklif, sandıklar, paketler, kozmetik, elmas tek sayfada bölüm bölüm | Başlanmadı |
+| 3 | Sezon, sosyal, sıralama, envanter ve profil sayfaları | Başlanmadı |
+| 4 | Haftalık soru turnuvası yerine haftalık maç serisi | Başlanmadı |
+
+## Adım 1: yapılan
+
+**Düzen** (`arena_hub_v1`, kapalı). Kapalıyken bugünkü ekranlar değişmez.
+
+- Alt menü: MAĞAZA · KARTLAR · ARENA · SEZON · SOSYAL. Kadro, KARTLAR sekmesinin ikinci yüzü oldu (KARTLARIM | KADROM).
+- SEZON sekmesinde ve GÖREVLER düğmesinde alınacak ödül sayısı kırmızı rozetle görünür.
+- Ana sayfada altı kısayol: Görevler, Sıralama, Davet Et, Gelişim, Takas, Envanter. Kısa ekranda dördü görünür.
+- MAÇA BAŞLA'nın solunda KADRO, sağında MODLAR. Mod listesi: dereceli, Günün Maçı, Bronz Kupası, arkadaş maçı.
+- Soru etkinlikleri yeni düzende hiç görünmez. Kodları ve kayıtları silinmedi.
+- Ayar cihazda saklanır; açılışta eski düzen görünüp değişmez.
+
+**Günün Maçı** (`daily_match_v1`, kapalı; göç `106_daily_match.sql`)
+
+| Gün | Maç | Kural |
+|---|---|---|
+| Pazartesi | Şimşek Maç | 6 karta ulaşan kazanır, seçim 10 saniye |
+| Salı | Enerji Yağmuru | 5 enerjiyle başlanır |
+| Çarşamba | Saf Güç | Taktik yok |
+| Perşembe | Karışık Kadro | Bronzdan efsaneye her sınıf |
+| Cuma | Çılgın Düello | 6 karta ulaşan kazanır, enerji dolu |
+| Cumartesi | Efsaneler Gecesi | Efsane ve elmas kartlar |
+| Pazar | Mahalle Maçı | Bronz kartlarla kısa maç |
+
+- Rakip bottur; iki tarafta aynı hazır kartlar vardır. Kartlar her gün değişir, o gün herkeste aynıdır.
+- İstendiği kadar oynanır. İlk galibiyet günü tamamlar; sayfada haftanın yedi günü görünür.
+- **Ödül yoktur.** Altın, kart, puan, enerji ve sandık değişmez. Ödül proje sahibinin kararıdır.
+- Maç kurma kodu Bronz Kupası ile ortaktır (`_ready_match`, göç 100). Göç 100 canlıda uygulanmadığı için düzenlendi.
+
+## Sınırlar
+
+- Geniş web tasarımının kendi ana sayfası vardır; Günün Maçı ve mod listesi orada henüz yok.
+- Gerçek tarayıcıda, telefonda ve gerçek oyuncuyla denenmedi.
+- SOSYAL sekmesinde bekleyen arkadaşlık isteği rozeti henüz yok.
+
+## Geri alma
+
+`arena_hub_v1` ve `daily_match_v1` değeri `false` olan yeni ayar sürümü. Eski düzen döner, kayıtlar durur.

@@ -7,6 +7,7 @@ import '../../../../core/base/view_state.dart';
 import '../../../../core/error/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/result.dart';
+import '../../../hub/arena_hub.dart';
 import '../../domain/season_repository.dart';
 import '../../../../core/l10n/app_language.dart';
 
@@ -40,12 +41,17 @@ class SeasonViewModel extends BaseViewModel {
   Future<void> load() async {
     final s = await run(() => _repository.fetchOverview(), loadingState: ViewState.loading);
     if (s != null) _sezon = s;
+    _rozet();
     _gorevler = (await _repository.fetchMissions()).dataOrNull ?? _gorevler;
     safeNotify();
   }
 
+  /// 106: alt menüdeki SEZON rozeti
+  void _rozet() => ArenaHub.seasonBadge.value = _sezon?.enabled == true ? _sezon!.claimableCount : 0;
+
   Future<void> _tazele() async {
     _sezon = (await _repository.fetchOverview()).dataOrNull ?? _sezon;
+    _rozet();
     _gorevler = (await _repository.fetchMissions()).dataOrNull ?? _gorevler;
   }
 

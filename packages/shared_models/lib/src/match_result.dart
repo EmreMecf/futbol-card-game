@@ -55,6 +55,9 @@ abstract class MatchResultSummary with _$MatchResultSummary {
     /// 100: hafta sonu kupasının bölümü (1-3); kupa maçı değilse null.
     int? cupStage,
 
+    /// 106: günün maçının kuralı (ör. 'lightning'); günün maçı değilse null.
+    String? eventMode,
+
     /// Maçın kural sürümünde kart el değiştirir mi? null: eski sunucu
     /// (bilinmiyor; eski metinler gösterilir).
     bool? cardTransfer,

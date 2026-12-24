@@ -30,6 +30,9 @@ class V21NavItem {
 class V21BottomNavigation extends StatelessWidget {
   final List<V21NavItem> items;
   final int activeIndex;
+
+  /// Rota → kırmızı rozet sayısı (0: çizilmez)
+  final Map<String, int> badges;
   final ValueChanged<int> onSelect;
   final double scale;
 
@@ -38,6 +41,7 @@ class V21BottomNavigation extends StatelessWidget {
     required this.items,
     required this.activeIndex,
     required this.onSelect,
+    this.badges = const {},
     this.scale = 1,
   });
 
@@ -65,6 +69,25 @@ class V21BottomNavigation extends StatelessWidget {
       label: 'SEZON'.tr,
       route: season,
       icon: (s) => V21StarIcon(size: s * 0.8),
+    ),
+  ];
+
+  /// 106: yeni düzen. ARENA ortada, SOSYAL artık alt menüde.
+  static List<V21NavItem> hubItems({
+    required String store,
+    required String cards,
+    required String arena,
+    required String season,
+    required String social,
+  }) => [
+    V21NavItem(label: 'MAĞAZA'.tr, route: store, icon: (s) => V21ChestArt(width: s * 1.3)),
+    V21NavItem(label: 'KARTLAR'.tr, route: cards, icon: (s) => V21CardStackIcon(size: s * 1.2)),
+    V21NavItem(label: 'ARENA'.tr, route: arena, icon: (s) => _RoundArt(V21Assets.navArenaStadium, s)),
+    V21NavItem(label: 'SEZON'.tr, route: season, icon: (s) => V21StarIcon(size: s * 0.8)),
+    V21NavItem(
+      label: 'SOSYAL'.tr,
+      route: social,
+      icon: (s) => Icon(Icons.groups_rounded, size: s, color: const Color(0xFF6FE4FF), shadows: const [Shadow(color: V21Colors.ink, offset: Offset(0, 2))]),
     ),
   ];
 
@@ -111,7 +134,13 @@ class V21BottomNavigation extends StatelessWidget {
                   children: [
                     for (var i = 0; i < items.length; i++)
                       Expanded(
-                        child: _NavButton(item: items[i], active: i == activeIndex, scale: k, onTap: () => onSelect(i)),
+                        child: _NavButton(
+                          item: items[i],
+                          active: i == activeIndex,
+                          badge: badges[items[i].route] ?? 0,
+                          scale: k,
+                          onTap: () => onSelect(i),
+                        ),
                       ),
                   ],
                 ),
@@ -127,10 +156,11 @@ class V21BottomNavigation extends StatelessWidget {
 class _NavButton extends StatelessWidget {
   final V21NavItem item;
   final bool active;
+  final int badge;
   final double scale;
   final VoidCallback onTap;
 
-  const _NavButton({required this.item, required this.active, required this.scale, required this.onTap});
+  const _NavButton({required this.item, required this.active, required this.badge, required this.scale, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +179,17 @@ class _NavButton extends StatelessWidget {
       children: [
         SizedBox(
           height: (active ? 48 : 44) * k,
-          child: Center(child: item.icon((active ? 46 : 36) * k)),
+          child: Center(
+            child: badge == 0
+                ? item.icon((active ? 46 : 36) * k)
+                : Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      item.icon((active ? 46 : 36) * k),
+                      Positioned(right: -10 * k, top: -4 * k, child: V21CountBadge(count: badge, scale: k)),
+                    ],
+                  ),
+          ),
         ),
         SizedBox(height: (active ? 4 : 6) * k),
         FittedBox(
@@ -162,7 +202,7 @@ class _NavButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      label: item.label,
+      label: badge > 0 ? '${item.label} ($badge)' : item.label,
       excludeSemantics: true,
       child: V21Tap(
         onTap: onTap,
@@ -197,6 +237,26 @@ class _NavButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kırmızı sayı rozeti: alınacak ödül ya da bekleyen iş
+class V21CountBadge extends StatelessWidget {
+  final int count;
+  final double scale;
+  const V21CountBadge({super.key, required this.count, this.scale = 1});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(minWidth: 20 * scale, minHeight: 20 * scale),
+    padding: EdgeInsets.symmetric(horizontal: 4 * scale),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: V21Colors.danger,
+      borderRadius: BorderRadius.circular(10 * scale),
+      border: Border.all(color: Colors.white, width: 1.5 * scale),
+    ),
+    child: Text(count > 9 ? '9+' : '$count', style: V21Type.label(11 * scale, weight: FontWeight.w900, height: 1)),
+  );
 }
 
 /// Daire kırpılmış görsel + koyu halka (KADRO, ARENA)

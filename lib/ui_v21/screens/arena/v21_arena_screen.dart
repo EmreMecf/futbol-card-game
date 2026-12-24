@@ -1,3 +1,4 @@
+import '../../../features/events/daily_match.dart';
 import '../../../features/items/cosmetics/equipped_cosmetics.dart';
 import '../../components/v21_cosmetics.dart';
 import '../../../features/match/domain/clash_event.dart';
@@ -280,8 +281,10 @@ class _BodyState extends State<_Body> {
         onRematch: (id) => context.go(AppRoutes.matchWithId(id)),
         onClose: () async {
           // 093: süresi geldiyse zorunlu reklam (maç bitti, doğal ara)
-          // Öğreticide ve hafta sonu kupasında zorunlu reklam yok
-          if (vm.matchState?.isTutorial != true && vm.matchState?.cupStage == null) await showForcedAdIfDue();
+          // Öğreticide, hafta sonu kupasında ve günün maçında zorunlu reklam yok
+          if (vm.matchState?.isTutorial != true && vm.matchState?.cupStage == null && vm.matchState?.eventMode == null) {
+            await showForcedAdIfDue();
+          }
           if (context.mounted) context.go(AppRoutes.home);
         },
         onNewMatch: () async {
@@ -296,6 +299,8 @@ class _BodyState extends State<_Body> {
             }
           } else if (state?.cupStage != null) {
             context.go(AppRoutes.weekendCup);
+          } else if (state?.eventMode != null) {
+            context.go(AppRoutes.dailyMatch);
           } else {
             await showForcedAdIfDue();
             if (!context.mounted) return;
@@ -499,6 +504,8 @@ class _Scoreboard extends StatelessWidget {
         : 'TUR {roundNumber}/{squadSize}'.trArgs({'roundNumber': d.roundNumber, 'squadSize': GameRules.squadSize});
     final mode = d.cupStage != null
         ? 'BRONZ KUPASI {p}/3 · ÖDÜLSÜZ'.trArgs({'p': d.cupStage!})
+        : DailyMode.of(d.eventMode) != null
+        ? '{m} · ÖDÜLSÜZ'.trArgs({'m': DailyMode.of(d.eventMode)!.title})
         : d.mode == 'friendly'
         ? 'ARKADAŞ MAÇI · ÖDÜL YOK'.tr
         : (d.isTutorial ? 'ÖĞRETİCİ · ÖDÜLSÜZ'.tr : (d.isTraining ? 'ANTRENMAN · ÖDÜLSÜZ'.tr : 'DERECELİ'.tr));

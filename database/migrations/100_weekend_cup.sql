@@ -95,19 +95,58 @@ begin
 end;
 $$;
 
+-- HAZIR KARTLI MAÇ: iki taraf aynı kartlarla, bota karşı, ödülsüz ('training').
+-- Çağıran, eşleştirme kilidini almış ve süren maç olmadığını denetlemiş olmalı.
+create or replace function _ready_match(p_user uuid, p_rules int, p_cards uuid[]) returns uuid
+language plpgsql as $$
+declare
+  c        cards%rowtype;
+  v_bot    uuid := _bot_pick(p_user);
+  v_deck   uuid;
+  v_match  uuid;
+  v_first  uuid := case when random() < 0.5 then p_user else v_bot end;
+  v_uc     uuid;
+  v_taraf  uuid;
+begin
+  delete from matchmaking_queue where user_id = p_user;
+  select id into v_deck from decks where owner_id = v_bot and is_active;
+  if v_deck is null then
+    insert into decks (owner_id, name, is_active) values (v_bot, 'Kadro', true) returning id into v_deck;
+  end if;
+
+  perform set_config('futbol.rules_version_override', p_rules::text, true);
+  insert into matches (player1_id, player2_id, current_turn_id, lead_player_id, turn_deadline, mode)
+  values (v_bot, p_user, v_first, v_first, now() + make_interval(secs => turn_timeout_seconds()), 'training')
+  returning id into v_match;
+  perform set_config('futbol.rules_version_override', '', true);
+  -- Oyuncunun kendi kadrosu kullanılmaz: deste sütunu yalnız kayıt içindir
+  insert into match_players (match_id, user_id, deck_id) values (v_match, v_bot, v_deck), (v_match, p_user, v_deck);
+
+  for c in select * from cards where id = any (p_cards) order by position, power desc, id loop
+    foreach v_taraf in array array[v_bot, p_user] loop
+      -- Botun boşta kopyası varsa yeniden kullanılır
+      select id into v_uc from user_cards
+        where owner_id = v_bot and card_id = c.id and locked_match_id is null limit 1;
+      if v_uc is null then
+        insert into user_cards (owner_id, card_id) values (v_bot, c.id) returning id into v_uc;
+      end if;
+      update user_cards set locked_match_id = v_match where id = v_uc;
+      insert into match_hands (match_id, user_id, user_card_id, card_id, position, tier, power, chemistry)
+        values (v_match, v_taraf, v_uc, c.id, c.position, c.tier, c.power, 0);
+      v_uc := null;
+    end loop;
+  end loop;
+  return v_match;
+end;
+$$;
+
 create or replace function weekend_cup_start(p_user uuid, p_now timestamptz default now()) returns json
 language plpgsql as $$
 declare
   w record;
-  c record;
   v_active uuid;
   v_stage  int;
-  v_bot    uuid;
-  v_deck   uuid;
   v_match  uuid;
-  v_first  uuid;
-  v_uc     uuid;
-  v_taraf  uuid;
 begin
   -- Eşleştirme kilidi: aynı anda canlı maç ya da ikinci kupa maçı kurulmaz
   perform pg_advisory_xact_lock(hashtext('futbol_card_matchmaking'));
@@ -132,37 +171,8 @@ begin
     raise exception 'cup_completed: Bu hafta sonunun kupasını tamamladın.';
   end if;
 
-  delete from matchmaking_queue where user_id = p_user;
-  v_bot := _bot_pick(p_user);
-  select id into v_deck from decks where owner_id = v_bot and is_active;
-  if v_deck is null then
-    insert into decks (owner_id, name, is_active) values (v_bot, 'Kadro', true) returning id into v_deck;
-  end if;
-
-  v_first := case when random() < 0.5 then p_user else v_bot end;
-  perform set_config('futbol.rules_version_override', '4', true);
-  insert into matches (player1_id, player2_id, current_turn_id, lead_player_id, turn_deadline, mode)
-  values (v_bot, p_user, v_first, v_first, now() + make_interval(secs => turn_timeout_seconds()), 'training')
-  returning id into v_match;
-  perform set_config('futbol.rules_version_override', '', true);
+  v_match := _ready_match(p_user, 4, array(select card_id from weekend_cup_cards(w.weekend, v_stage)));
   insert into weekend_cup_matches (match_id, user_id, weekend, stage) values (v_match, p_user, w.weekend, v_stage);
-  -- Oyuncunun kendi kadrosu kullanılmaz: deste sütunu yalnız kayıt içindir
-  insert into match_players (match_id, user_id, deck_id) values (v_match, v_bot, v_deck), (v_match, p_user, v_deck);
-
-  for c in select * from weekend_cup_cards(w.weekend, v_stage) loop
-    foreach v_taraf in array array[v_bot, p_user] loop
-      -- Botun boşta kopyası varsa yeniden kullanılır
-      select id into v_uc from user_cards
-        where owner_id = v_bot and card_id = c.card_id and locked_match_id is null limit 1;
-      if v_uc is null then
-        insert into user_cards (owner_id, card_id) values (v_bot, c.card_id) returning id into v_uc;
-      end if;
-      update user_cards set locked_match_id = v_match where id = v_uc;
-      insert into match_hands (match_id, user_id, user_card_id, card_id, position, tier, power, chemistry)
-        values (v_match, v_taraf, v_uc, c.card_id, c.position, c.tier, c.power, 0);
-      v_uc := null;
-    end loop;
-  end loop;
   perform feature_count('weekend_cup', 'stage' || v_stage || '_played');
   return json_build_object('status', 'matched', 'match_id', v_match, 'mode', 'training');
 end;

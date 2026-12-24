@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/hub/arena_hub.dart';
 import '../components/v21_feedback.dart';
 import '../components/v21_filters.dart';
 import '../foundation/v21_colors.dart';
@@ -129,7 +130,10 @@ class V21InnerPage extends StatelessWidget {
                 child: V21PageTitle(
                   title: title,
                   scale: k,
-                  onBack: () => _back(context),
+                  // 106: alt menü sekmesi olan sayfada geri düğmesi yok
+                  onBack: ArenaHub.enabled.value && V21HomeNav.items.any((i) => i.route == route) && !context.canPop()
+                      ? null
+                      : () => _back(context),
                   trailing: trailing?.call(context, k),
                 ),
               ),

@@ -10,6 +10,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/feedback/game_feedback.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../ui_v21/screens/deck/v21_emergency_banner.dart';
+import '../../../features/hub/arena_hub.dart';
 import '../../../features/deck/presentation/viewmodel/deck_view_model.dart';
 import '../rewards/v21_card_sheets.dart';
 import '../../../shared/widgets/error_snackbar.dart';
@@ -167,7 +168,8 @@ class _BodyState extends State<_Body> {
       child: V21PageTitle(
         title: 'KADROM'.tr,
         scale: k,
-        onBack: () => _back(vm),
+        // 106: yeni düzende sekme yüzüdür; başka sayfadan açıldıysa geri döner
+        onBack: ArenaHub.enabled.value && !context.canPop() ? null : () => _back(vm),
         trailing: V21ResourcePill(
           icon: V21OrbIcon(size: 24 * k, color: const Color(0xFFFF5A6E)),
           value: vm.averagePower,
@@ -272,6 +274,11 @@ class _BodyState extends State<_Body> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        V21CardsSwitch(
+          current: AppRoutes.deck,
+          scale: k,
+          confirm: () async => !vm.hasUnsavedChanges || await _askLeave(context),
+        ),
         header,
         SizedBox(height: 12 * k),
         Expanded(child: content),

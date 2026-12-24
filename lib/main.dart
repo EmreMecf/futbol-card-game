@@ -10,6 +10,7 @@ import 'core/di/injection.dart';
 import 'package:shared_models/shared_models.dart' show displayText;
 import 'core/platform/orientation_policy.dart';
 import 'core/utils/logger.dart';
+import 'features/hub/arena_hub.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/settings/presentation/viewmodel/settings_view_model.dart';
 import 'core/l10n/app_language.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
     // Dil: kayıtlı seçim, yoksa cihaz dili. Modellerdeki etiketler
     // (mevki, taktik, görev şartı) de aynı çeviriden geçer.
     await AppLanguageController.instance.load();
+    await ArenaHub.restore();
     displayText = (s) => s.tr;
 
     // Ses: hangi müzik/efekt dosyalarının eklendiğini öğrenir. Başarısız
