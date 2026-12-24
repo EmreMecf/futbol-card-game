@@ -304,7 +304,11 @@ void main() {
     await kur(t, telefon, const V21DailyMatchScreen());
     expect(find.text('Bugünün ilk galibiyeti: 50 altın'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
-    api.gun = _gun(won: true);
+    api.gun = _gun(won: true)..['reward_paid'] = false;
+    await kur(t, telefon, const V21DailyMatchScreen());
+    expect(find.text('Ödülün kontrol ediliyor'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    api.gun = _gun(won: true)..['reward_paid'] = true;
     await kur(t, telefon, const V21DailyMatchScreen());
     expect(find.text('Bugünün 50 altınını aldın'), findsOneWidget);
     // Eski sunucu ödül bildirmezse satır çizilmez

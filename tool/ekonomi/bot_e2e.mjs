@@ -9,7 +9,7 @@
 // 1. ANTRENMAN: POST /match/training -> maç hemen kurulur; rakip adı "Bot",
 //    mode=training. Bot sunucu zamanlayıcısıyla oynar, maç biter.
 //    Puan, altın, G/M/B değişmez; sandık yok; maç geçmişinde yok.
-// 2. DERECELİ BOT: rakip yokken /match/find 20 sn sonra bot verir; rakip
+// 2. DERECELİ BOT: rakip yokken /match/find 11–18 sn eşiği sonrası bot verir; rakip
 //    adı "Bot" DEĞİL (rastgele). Maç biter; puan ±25 (beraberlik 0),
 //    oyuncuya maç sandığı verilir, maç geçmişinde görünür.
 import { execFileSync } from 'node:child_process';
@@ -113,7 +113,7 @@ try {
     await post('/match/cancel');
     throw new Error('80 sn içinde bot gelmedi');
   }
-  kontrol('rakip yokken ~20 sn sonra bot geldi', sure >= 19 && sure <= 32, `${sure} sn`);
+  kontrol('tek arayan 11–18 sn eşik + 4 sn yoklama ile eşleşti', sure >= 11 && sure <= 23, `${sure} sn`);
   const rid = mac.match_id;
   s = await istek(`/match/${rid}/state`, { jeton: A });
   kontrol('dereceli bot: mode=ranked, rastgele ad (Bot değil)',

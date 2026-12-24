@@ -8,7 +8,7 @@ Yalnız sunucu özelliğidir; yayındaki 1.0.1 uygulamasıyla da çalışır.
 
 | Konu | Kural |
 |---|---|
-| Ne zaman gelir | Aramada başka oyuncu yoksa 11-18 saniyede. Başka biri arıyorsa 32 saniye beklenir; iki gerçek oyuncu en geç 30 saniyede eşleşir |
+| Ne zaman gelir | Tek arayan için sunucu eşiği 11–18 saniye. Dört saniyelik sorgularla genellikle 12–20 saniye. Engellenmemiş güncel arayan varsa eşik 32 saniye. Uygun insan rakip önceliklidir. |
 | Kimlik | Kendi adı ve avatarı olan 72 kalıcı hesap. Hepsi doluysa havuz büyür. Son sekiz rakip tekrar gelmez |
 | İstatistik | Puan, galibiyet ve mağlubiyet yalnız oynanan maçlardan oluşur; uydurma sayı yazılmaz |
 | Kadro | Oyuncunun kadrosuyla aynı mevki ve sınıf, yakın güç; aynı kart iki kez yok |
@@ -18,12 +18,14 @@ Yalnız sunucu özelliğidir; yayındaki 1.0.1 uygulamasıyla da çalışır.
 
 ## Zorluk
 
-| Seviye | Ne zaman | Güç farkı | En iyi kartı seçme | Taktik |
+| Seviye | Ne zaman | Güç farkı | En iyiye öncelik | Yasal taktik kullanımı |
 |---|---|---|---|---|
-| -2 çok kolay | İlk üç dereceli maç; üst üste iki yenilgi | -2 | %30 | %20 |
-| -1 kolay | Son maç yenilgi; son on maçın yarısından azı galibiyet | -1 | %45 | %40 |
-| 0 denk | Öteki durumlar | 0 | %50 | %50 |
-| 1 zor | Üst üste üç galibiyet | +1 | %65 | %70 |
+| -2 çok kolay | İlk üç dereceli maç; üst üste iki yenilgi | -2 | %30 | %12 |
+| -1 kolay | Son maç yenilgi; son on maçın yarısından azı galibiyet | -1 | %45 | %24 |
+| 0 denk | Öteki durumlar | 0 | %50 | %30 |
+| 1 zor | Üst üste üç galibiyet | +1 | %65 | %42 |
+
+113 ile dereceli taktik kararı bir kez verilir. 108 ve 041 birlikte çalışırken gözlenen koşullu olasılıklar korunur. En iyiye öncelik verilmeyen turda tüm yasal adaylar arasında eşit çekiliş yapılır. Beraberlik yenilgi serisini kesmez. Son on maçın düşük galibiyet oranı üç galibiyet kuralından önce değerlendirilir.
 
 Master ve üstünde (1625+) seviye bir basamak artar.
 

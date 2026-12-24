@@ -120,7 +120,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   // SLOT ISLEMLERI
   // ------------------------------------------------------------------
   bool placeCard(int slot, InventoryCard kart) {
-    if (kart.isLocked || kart.inDeck) return false;
+    if (_gonderiliyor || kart.isLocked || kart.inDeck) return false;
     if (formationSlotPosition(slot) != kart.position) return false;
 
     // Kart baska slottaysa oradan al
@@ -144,11 +144,13 @@ class SbcBuilderViewModel extends BaseViewModel {
   }
 
   void removeAt(int slot) {
+    if (_gonderiliyor) return;
     if (_slotlar.remove(slot) == null) return;
     safeNotify();
   }
 
   void clearAll() {
+    if (_gonderiliyor) return;
     _slotlar.clear();
     safeNotify();
   }
@@ -158,6 +160,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   /// Sartlari GARANTI ETMEZ; sadece hizli bir baslangic verir.
   /// Oyuncu sonra kimya ve seviye sartlarina gore ince ayar yapar.
   void autoFill() {
+    if (_gonderiliyor) return;
     for (var slot = 0; slot < GameRules.squadSize; slot++) {
       if (_slotlar[slot] != null) continue;
 
@@ -175,6 +178,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   /// Tepe tirmanisi ile calisir: once doldur, sonra tek tek degisiklik
   /// deneyerek kimyayi yukselt.
   void autoFillByChemistry() {
+    if (_gonderiliyor) return;
     autoFill();
 
     const enFazlaTur = 15;
@@ -225,7 +229,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   ///
   /// GERI ALINAMAZ. Arayuz bu cagriyi yapmadan once onay almali.
   Future<bool> submit() async {
-    if (!isComplete) return false;
+    if (!canSubmit) return false;
 
     _gonderiliyor = true;
     safeNotify();

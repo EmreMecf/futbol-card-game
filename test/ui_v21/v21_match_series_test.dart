@@ -278,7 +278,11 @@ void main() {
     await kur(t, telefon, const V21MatchSeriesScreen());
     expect(find.text('On maçı da oynayana 100 altın'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
-    api.seri = _seri(List.filled(10, 0));
+    api.seri = _seri(List.filled(10, 0))..['reward_paid'] = false;
+    await kur(t, telefon, const V21MatchSeriesScreen());
+    expect(find.text('Ödülün kontrol ediliyor'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    api.seri = _seri(List.filled(10, 0))..['reward_paid'] = true;
     await kur(t, telefon, const V21MatchSeriesScreen());
     expect(find.text('Bu haftanın 100 altınını aldın'), findsOneWidget);
     await t.pumpWidget(const SizedBox());

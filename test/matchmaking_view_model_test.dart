@@ -259,6 +259,22 @@ void main() {
       expect(vm.foundMatchId, 'm-son-an');
     });
 
+    testWidgets('geç yanıt iptalden sonra kuyruğu yeniden açmaz', (t) async {
+      await vm.initialize();
+      repo.bulBekle = Completer<void>();
+      final first = vm.startSearch();
+      await vm.startSearch();
+      final stop = vm.cancelSearch();
+      await t.pump(const Duration(seconds: 6));
+      expect(repo.sira, isEmpty);
+      repo.bulBekle!.complete();
+      await t.pump();
+      await Future.wait([first, stop]);
+      await t.pump(const Duration(seconds: 9));
+      expect(repo.sira, ['bul', 'iptal']);
+      expect(vm.stage, MatchmakingStage.preparing);
+    });
+
     test('099: yoldaki arama cevabı gelmeden iptal gönderilmez', () async {
       await vm.initialize();
       repo.bulBekle = Completer<void>();

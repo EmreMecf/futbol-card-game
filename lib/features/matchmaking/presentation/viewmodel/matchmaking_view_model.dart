@@ -46,6 +46,8 @@ class MatchmakingViewModel extends BaseViewModel {
   Timer? _yoklamaZamanlayici;
   // Yoklama hataları iki cihazı da sessiz bir arama ekranında bırakmasın
   bool _pollInFlight = false;
+  int _generation = 0;
+  bool _closed = false;
   int _consecutivePollFailures = 0;
   String? _searchWarning;
   String? get searchWarning => _searchWarning;
@@ -256,7 +258,8 @@ class MatchmakingViewModel extends BaseViewModel {
   // ------------------------------------------------------------------
   Future<void> startSearch() async {
     final deste = _seciliDeste;
-    if (deste == null) return;
+    if (deste == null || !canSearch || _closed || _cikiliyor) return;
+    final generation = ++_generation;
 
     _asama = MatchmakingStage.searching;
     _consecutivePollFailures = 0;
@@ -275,6 +278,7 @@ class MatchmakingViewModel extends BaseViewModel {
     );
     _aramaIstegi = istek;
     final sonuc = await istek;
+    if (generation != _generation || _asama != MatchmakingStage.searching) return;
 
     if (sonuc == null) {
       // Hata olustu (ornek: kadro gecersiz) -> hazirliga geri don
@@ -290,7 +294,7 @@ class MatchmakingViewModel extends BaseViewModel {
     }
 
     // Kuyruga alindik: yoklamayi baslat
-    _yoklamayiBaslat();
+    if (!_cikiliyor) _yoklamayiBaslat();
   }
 
   /// 041: bota karşı antrenman (ödülsüz, puansız). Kuyruğa girilmez;
@@ -334,11 +338,11 @@ class MatchmakingViewModel extends BaseViewModel {
 
   /// Yoldaki arama isteği iptalden SONRA işlenirse oyuncuyu yeniden kuyruğa
   /// sokar ve haberi olmadan maç kurulabilir: önce onun cevabı beklenir.
-  /// Olağan dışı yavaş ağda en çok 5 saniye bekletilir.
+  /// HTTP istemcisinin zaman aşımını bekle. Erken iptal eski isteği yeniden kuyruğa sokabilir.
   Future<void> _aramayiSustur() async {
     _yoklamaZamanlayici?.cancel();
     try {
-      await _aramaIstegi?.timeout(const Duration(seconds: 5));
+      await _aramaIstegi;
     } catch (_) {}
     _yoklamaZamanlayici?.cancel();
   }
@@ -348,7 +352,7 @@ class MatchmakingViewModel extends BaseViewModel {
     _cikiliyor = true;
     try {
       await _aramayiSustur();
-      if (_bulunanMacId == null) await is_();
+      if (!_closed && _bulunanMacId == null && _asama == MatchmakingStage.searching) await is_();
     } finally {
       _cikiliyor = false;
     }
@@ -375,10 +379,23 @@ class MatchmakingViewModel extends BaseViewModel {
       () => _repository.cancelMatchmaking(),
       showLoading: false,
     );
-    if (_bulunanMacId != null) return; // WebSocket daha önce haber verdi
+    if (_closed || _bulunanMacId != null) return; // WebSocket daha önce haber verdi
+
+    if (sonuc == null) {
+      final active = await _repository.activeMatchId();
+      if (_closed || _asama != MatchmakingStage.searching) return;
+      if (active.dataOrNull != null) {
+        _macBulundu(active.dataOrNull!);
+        return;
+      }
+      // No confirmed cancellation. Avoid creating a new queue entry by polling find.
+      _searchWarning = 'İptal doğrulanamadı. Tekrar iptal et.'.tr;
+      safeNotify();
+      return;
+    }
 
     // Iptal ederken bu arada eslesmis olabiliriz
-    if (sonuc != null && sonuc.shouldEnterMatch) {
+    if (sonuc.shouldEnterMatch) {
       _macBulundu(sonuc.matchId!);
       return;
     }
@@ -407,6 +424,7 @@ class MatchmakingViewModel extends BaseViewModel {
   // KANAL 2: YOKLAMA
   // ------------------------------------------------------------------
   void _yoklamayiBaslat() {
+    if (_closed || _asama != MatchmakingStage.searching) return;
     _yoklamaZamanlayici?.cancel();
     _yoklamaZamanlayici = Timer.periodic(
       GameRules.matchmakingPollInterval,
@@ -419,6 +437,7 @@ class MatchmakingViewModel extends BaseViewModel {
     final deste = _seciliDeste;
     if (deste == null) return;
 
+    final generation = _generation;
     _pollInFlight = true;
     try {
       final istek = _repository.findMatch(
@@ -429,7 +448,7 @@ class MatchmakingViewModel extends BaseViewModel {
       final sonuc = await istek;
 
       // HTTP yanıtı, WebSocket maça yönlendirdikten sonra da gelebilir
-      if (_asama != MatchmakingStage.searching) return;
+      if (generation != _generation || _asama != MatchmakingStage.searching) return;
       final veri = sonuc.dataOrNull;
       if (veri != null) {
         _consecutivePollFailures = 0;
@@ -451,7 +470,7 @@ class MatchmakingViewModel extends BaseViewModel {
         // İstek başarısızsa kaçırılmış WebSocket bildirimini telafi et.
         // Kuyruk burada asla silinmez ya da yeniden kurulmaz.
         final active = await _repository.activeMatchId();
-        if (_asama == MatchmakingStage.searching &&
+        if (generation == _generation && _asama == MatchmakingStage.searching &&
             active.dataOrNull != null) {
           _macBulundu(active.dataOrNull!);
           return;
@@ -464,7 +483,7 @@ class MatchmakingViewModel extends BaseViewModel {
   }
 
   void _macBulundu(String macId) {
-    if (_bulunanMacId != null) return; // iki kanaldan birden gelebilir
+    if (_closed || _bulunanMacId != null) return; // iki kanaldan birden gelebilir
 
     _bulunanMacId = macId;
     _asama = MatchmakingStage.found;
@@ -473,6 +492,7 @@ class MatchmakingViewModel extends BaseViewModel {
   }
 
   void _durdur() {
+    _generation++;
     _yoklamaZamanlayici?.cancel();
     _yoklamaZamanlayici = null;
     _olayAboneligi?.cancel();
@@ -488,6 +508,7 @@ class MatchmakingViewModel extends BaseViewModel {
 
   @override
   void dispose() {
+    _closed = true;
     _durdur();
     super.dispose();
   }

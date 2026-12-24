@@ -329,6 +329,19 @@ void main() {
       expect(vm.canSubmit, isTrue);
     });
 
+    test('gönderim sürerken ikinci onay ve seçim değişikliği engellenir', () async {
+      repo.envanter = envanter();
+      await vm.load();
+      vm.autoFill();
+      final first = vm.submit();
+      final second = vm.submit();
+      vm.clearAll();
+      vm.removeAt(0);
+      expect(vm.totalSelected, GameRules.squadSize);
+      expect(await second, isFalse);
+      expect(await first, isTrue);
+    });
+
     test('gönderim kartları SLOT SIRASIYLA yollar', () async {
       repo.envanter = envanter();
       await vm.load();

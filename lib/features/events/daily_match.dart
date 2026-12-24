@@ -75,6 +75,7 @@ class DailyMatchState {
 
   /// Günün ilk galibiyetinin altını (sunucu belirler)
   final int rewardCoins;
+  final bool rewardPaid;
 
   /// Yarım kalan günün maçı
   final String? matchId;
@@ -92,6 +93,7 @@ class DailyMatchState {
     this.week = const [],
     this.weekday = 1,
     this.rewardCoins = 0,
+    this.rewardPaid = false,
     this.matchId,
     this.cards = const [],
   });
@@ -108,6 +110,7 @@ class DailyMatchState {
       weekDays: {for (final d in j['week_days'] as List? ?? const []) (d as num).toInt()},
       week: [for (final c in j['week'] as List? ?? const []) DailyMode.of(c as String?)],
       weekday: DateTime.parse(j['day'] as String).weekday,
+      rewardPaid: j['reward_paid'] == true,
       rewardCoins: (j['reward_coins'] as num?)?.toInt() ?? 0,
       matchId: j['match_id'] as String?,
       cards: [for (final c in (j['cards'] as List? ?? const []).cast<Map<String, dynamic>>()) CupCard.fromJson(c)],

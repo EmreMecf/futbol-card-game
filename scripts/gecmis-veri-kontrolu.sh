@@ -71,7 +71,7 @@ IZ="select md5(string_agg(x, '|' order by x)) from (
   union all select 'uc:' || md5(coalesce(string_agg(id || ':' || owner_id || ':' || card_id, ',' order by id), '')) from user_cards where owner_id in $HESAP
   union all select 'ct:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from card_transfers t
   union all select 'm:' || md5(coalesce(string_agg(id || ':' || status || ':' || rules_version || ':' || coalesce(winner_id::text, '-'), ',' order by id), '')) from matches
-  union all select 'mh:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from match_hands t
+  union all select 'mh:' || md5(coalesce(string_agg((to_jsonb(t)-'inventory_id')::text, ',' order by (to_jsonb(t)-'inventory_id')::text), '')) from match_hands t
   union all select 'ch:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from user_chests t
   union all select 'pp:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from player_progress t where t.user_id in $HESAP
   union all select 'el:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from economy_ledger t where t.user_id in $HESAP
@@ -95,6 +95,10 @@ for m in $(cd "$KOK" && git ls-files 'database/migrations/*.sql' | sort); do
   case " $VERI_ONARIMI " in *" $(basename "$m" | cut -c1-3) "*) echo "atlandi (veri onarimi): $(basename "$m")"; continue ;; esac
   "$PSQL" -d "$DB" -v ON_ERROR_STOP=1 -q -1 -f "$KOK/$m" >/dev/null 2>&1
 done
+# 111 adds a live pointer to the frozen hand. Check it independently of every legacy field.
+if [ "$(sql "select count(*) from match_hands h left join user_cards u on u.id=h.user_card_id where h.inventory_id is distinct from u.id")" != 0 ]; then
+  echo "KALDI: envanter bağı bozuk"; exit 1
+fi
 SONRA=$(sql "$IZ"); echo "sonra: $(sql "$OZET")  iz=$SONRA"
 echo "yeni kural surumu (anahtar kapali): $(sql 'select current_rules_version()')"
 if [ "$ONCE" = "$SONRA" ]; then echo "GECTI: gecmis kullanici verisi degismedi"; else echo "KALDI: kullanici verisi degisti"; exit 1; fi

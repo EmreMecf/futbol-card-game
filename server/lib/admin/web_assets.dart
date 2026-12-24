@@ -921,9 +921,9 @@ const VIEWS = {
       {olcu: "D" + d.day + ": maç bitirdi", pay: d.match_num + " / " + d.match_den, oran: d.match_den ? yuzde(d.match_num / d.match_den) : "veri yok"}]);
     const t = f.total || {registered: 0};
     const oran = (n, d) => d > 0 ? yuzde(n / d) : "veri yok";
-    const adimlar = f.steps.map((s, i) => {
-      const n = t[s.key] || 0, onceki = i ? (t[f.steps[i - 1].key] || 0) : n;
-      return {adim: s.label, oyuncu: n, toplam: oran(n, t.registered), kayip: i ? oran(onceki - n, onceki) : "—"};
+    const adimlar = f.steps.map((s) => {
+      const n = t[s.key] || 0;
+      return {adim: s.label, oyuncu: n, toplam: oran(n, t.registered)};
     });
     const satir = (r) => ({...r,
       akademi: oran(r.academy_done, r.registered), mac: oran(r.first_match, r.registered),
@@ -934,7 +934,7 @@ const VIEWS = {
       el("div", {class: "cards"}, kart("Yeni oyuncu", t.registered), kart("D1 (öğretici dahil maç)", oran(t.d1_returned, t.d1_cohort), t.d1_returned + " / " + t.d1_cohort),
         kart("D7 (öğretici dahil maç)", oran(t.d7_returned, t.d7_cohort), t.d7_returned + " / " + t.d7_cohort)),
       el("h2", {text: "Adım adım"}),
-      basitTablo(adimlar, [["adim", "Adım"], ["oyuncu", "Oyuncu"], ["toplam", "Kayıtlara oranı"], ["kayip", "Önceki adımdan kayıp"]]),
+      basitTablo(adimlar, [["adim", "Bağımsız hedef"], ["oyuncu", "Oyuncu"], ["toplam", "Kayıtlara oranı"]]),
       el("h2", {text: "İlk oturum ve geri dönüş"}),
       el("p", {class: "muted", text: o.from + " – " + o.to + " arasında kayıt olanlar, Türkiye saati. Süreler kayıttan başlar. Öğretici maçı sayılmaz; terk edilen maç bitirilmiş sayılmaz. Günü dolmamış oyuncu paydaya girmez."}),
       basitTablo([
