@@ -61,9 +61,9 @@ class _RejectingDeckRepo extends _DeckRepo {
 class _StoreRepo extends GoldenStoreRepo {
   final opened = <String>[];
   @override
-  Future<Result<PackOpenResult>> openPack(String slug) async {
+  Future<Result<PackOpenResult>> openPack(String slug, {required String idempotencyKey}) async {
     opened.add(slug);
-    return super.openPack(slug);
+    return super.openPack(slug, idempotencyKey: idempotencyKey);
   }
 }
 

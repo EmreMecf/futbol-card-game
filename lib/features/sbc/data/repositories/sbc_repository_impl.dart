@@ -47,10 +47,11 @@ class SbcRepositoryImpl implements SbcRepository {
   Future<Result<SbcSubmitResult>> submit({
     required String challengeId,
     required List<String> userCardIds,
+    required String idempotencyKey,
   }) {
     return Result.guard(() async {
       return SbcSubmitResult.fromJson(
-        await _remote.submit(challengeId, userCardIds),
+        await _remote.submit(challengeId, userCardIds, idempotencyKey),
       );
     });
   }

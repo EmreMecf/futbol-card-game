@@ -51,7 +51,7 @@ class _SbcRepo extends GoldenSbcRepo {
   Future<Result<List<InventoryCard>>> fetchInventory() async => Success(_spare);
 
   @override
-  Future<Result<SbcSubmitResult>> submit({required String challengeId, required List<String> userCardIds}) async {
+  Future<Result<SbcSubmitResult>> submit({required String challengeId, required List<String> userCardIds, required String idempotencyKey}) async {
     submitted.add(userCardIds);
     return const Success(
       SbcSubmitResult(challengeSlug: 'kadro-temizligi', challengeName: 'Kadro Temizliği', burnedCount: 11, coins: 750),

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:futbol_card/core/network/once_operation.dart';
 import 'package:futbol_card/core/error/app_exception.dart';
 import 'package:futbol_card/core/utils/result.dart';
 import 'package:futbol_card/features/sbc/domain/repositories/sbc_repository.dart';
@@ -392,6 +393,55 @@ void main() {
           reason: 'Reddedilen gonderimde kadro kaybolmamali');
     });
 
+    group('belirsiz sonuç (112)', () {
+      setUp(() async {
+        vm = SbcBuilderViewModel(
+          repo,
+          challenge: gorev(const [SbcRequirement(type: SbcRequirementType.maxTier, tier: CardTier.bronze)]),
+          once: OnceOperation(retryDelay: Duration.zero),
+        );
+        repo.envanter = envanter();
+        await vm.load();
+        vm.autoFill();
+      });
+
+      test('cevap kaybolunca AYNI anahtarla bir kez daha sorulur', () async {
+        repo.kopma = 1;
+        expect(await vm.submit(), isTrue);
+        expect(repo.anahtarlar, hasLength(2));
+        expect(repo.anahtarlar.toSet(), hasLength(1));
+      });
+
+      test('sonuç belirsizken kadro kilitli; tekrar aynı anahtarla sürer', () async {
+        repo.kopma = 2;
+        expect(await vm.submit(), isFalse);
+        expect(vm.isResultUncertain, isTrue);
+        vm.removeAt(0);
+        vm.autoFill();
+        expect(vm.totalSelected, GameRules.squadSize);
+        final ilk = repo.gonderilen;
+        expect(await vm.submit(), isTrue);
+        expect(repo.anahtarlar.toSet(), hasLength(1));
+        expect(repo.gonderilen, isNot(same(ilk)));
+        expect(vm.isSelectionLocked, isFalse);
+      });
+
+      test('gönderim sürerken ikinci dokunuş istek atmaz', () async {
+        final ilk = vm.submit();
+        expect(await vm.submit(), isFalse);
+        expect(await ilk, isTrue);
+        expect(repo.anahtarlar, hasLength(1));
+      });
+
+      test('kesin ret sonrası yeni gönderim yeni anahtar alır', () async {
+        repo.hataMesaji = 'Kadro gorev sartlarini karsilamiyor.';
+        await vm.submit();
+        repo.hataMesaji = null;
+        await vm.submit();
+        expect(repo.anahtarlar.toSet(), hasLength(2));
+      });
+    });
+
     test('eritilecek güç toplamı hesaplanır', () async {
       repo.envanter = envanter(guc: 50);
       await vm.load();
@@ -409,6 +459,10 @@ class _SahteRepository implements SbcRepository {
   String? hataMesaji;
 
   List<String> gonderilen = [];
+  final anahtarlar = <String>[];
+
+  /// Cevabı kaybolacak istek sayısı
+  int kopma = 0;
 
   @override
   Future<Result<List<SbcChallenge>>> fetchChallenges() async =>
@@ -429,7 +483,13 @@ class _SahteRepository implements SbcRepository {
   Future<Result<SbcSubmitResult>> submit({
     required String challengeId,
     required List<String> userCardIds,
+    required String idempotencyKey,
   }) async {
+    anahtarlar.add(idempotencyKey);
+    if (kopma > 0) {
+      kopma--;
+      return Failure(AppException.network());
+    }
     if (hataMesaji != null) {
       return Failure(
         AppException(message: hataMesaji!, type: AppErrorType.gameRule),

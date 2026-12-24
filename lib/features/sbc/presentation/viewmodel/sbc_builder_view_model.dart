@@ -3,6 +3,9 @@ import 'package:shared_models/shared_models.dart';
 import '../../../../core/audio/game_audio.dart';
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
+import '../../../../core/error/app_exception.dart';
+import '../../../../core/l10n/app_language.dart';
+import '../../../../core/network/once_operation.dart';
 import '../../domain/repositories/sbc_repository.dart';
 
 /// Gorev kadrosu kurma ekraninin beyni.
@@ -21,7 +24,10 @@ class SbcBuilderViewModel extends BaseViewModel {
   final SbcRepository _repository;
   final SbcChallenge challenge;
 
-  SbcBuilderViewModel(this._repository, {required this.challenge});
+  final OnceOperation _tekSefer;
+
+  SbcBuilderViewModel(this._repository, {required this.challenge, OnceOperation? once})
+      : _tekSefer = once ?? OnceOperation();
 
   // ------------------------------------------------------------------
   // DURUM
@@ -34,6 +40,11 @@ class SbcBuilderViewModel extends BaseViewModel {
 
   bool _gonderiliyor = false;
   bool get isSubmitting => _gonderiliyor;
+
+  /// Gönderim sürerken ve sonucu belirsizken onaylanan kadro DEĞİŞMEZ:
+  /// kartlar harcanmış olabilir, tekrar gönderim aynı işlemi sürdürür.
+  bool get isSelectionLocked => _gonderiliyor || _tekSefer.isUncertain;
+  bool get isResultUncertain => !_gonderiliyor && _tekSefer.isUncertain;
 
   SbcSubmitResult? _sonuc;
   SbcSubmitResult? get result => _sonuc;
@@ -120,6 +131,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   // SLOT ISLEMLERI
   // ------------------------------------------------------------------
   bool placeCard(int slot, InventoryCard kart) {
+    if (isSelectionLocked) return false;
     if (kart.isLocked || kart.inDeck) return false;
     if (formationSlotPosition(slot) != kart.position) return false;
 
@@ -144,13 +156,19 @@ class SbcBuilderViewModel extends BaseViewModel {
   }
 
   void removeAt(int slot) {
+    if (isSelectionLocked) return;
     if (_slotlar.remove(slot) == null) return;
     safeNotify();
   }
 
   void clearAll() {
+    if (_gonderiliyor) return;
+    // Belirsiz gönderimden vazgeçildi: kartların durumu sunucudan okunur
+    final yenile = _tekSefer.isUncertain;
+    _tekSefer.reset();
     _slotlar.clear();
     safeNotify();
+    if (yenile) load();
   }
 
   /// Gorevin seviye sartlarina uyuyor mu? (ornek: gumus gorevine bronz konmaz)
@@ -167,6 +185,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   /// Oteki sartlari GARANTI ETMEZ; sadece hizli bir baslangic verir.
   /// Oyuncu sonra guc, uyruk ve lig sartlarina gore ince ayar yapar.
   void autoFill() {
+    if (isSelectionLocked) return;
     for (var slot = 0; slot < GameRules.squadSize; slot++) {
       if (_slotlar[slot] != null) continue;
 
@@ -184,6 +203,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   /// Tepe tirmanisi ile calisir: once doldur, sonra tek tek degisiklik
   /// deneyerek kimyayi yukselt.
   void autoFillByChemistry() {
+    if (isSelectionLocked) return;
     autoFill();
 
     const enFazlaTur = 15;
@@ -234,7 +254,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   ///
   /// GERI ALINAMAZ. Arayuz bu cagriyi yapmadan once onay almali.
   Future<bool> submit() async {
-    if (!isComplete) return false;
+    if (!isComplete || _gonderiliyor) return false;
 
     _gonderiliyor = true;
     safeNotify();
@@ -243,16 +263,26 @@ class SbcBuilderViewModel extends BaseViewModel {
       for (var s = 0; s < GameRules.squadSize; s++) _slotlar[s]!.userCardId,
     ];
 
-    final sonuc = await _repository.submit(
-      challengeId: challenge.id,
-      userCardIds: sirali,
+    final sonuc = await _tekSefer.run(
+      sirali.join(','),
+      (anahtar) => _repository.submit(
+        challengeId: challenge.id,
+        userCardIds: sirali,
+        idempotencyKey: anahtar,
+      ),
     );
 
     _gonderiliyor = false;
 
     final hata = sonuc.errorOrNull;
     if (hata != null) {
-      setError(hata);
+      setError(!_tekSefer.isUncertain
+          ? hata
+          : AppException(
+              message: 'Sonuç alınamadı. Tekrar gönderince aynı işlem sürer; kartların iki kez harcanmaz.'.tr,
+              type: hata.type,
+              technicalDetail: hata.technicalDetail,
+            ));
       safeNotify();
       return false;
     }

@@ -274,4 +274,55 @@ for i in 1 2 3; do arka "select tactic_tournament_answer('$A', '$HAFTA', 1, $IYI
 kontrol "turnuva: sonraki yanitlar ilk kaydi degistirmez" "$(kayit)" "$ILK"
 kontrol "turnuva: baslama sayaci bir kez" "$(sql "select sum(n) from feature_counters where feature = 'tactic_tournament' and event = 'started'")" "1"
 
+# ---- 13) Kart takasi ve paket (112) ----
+G1=$(sql "insert into sbc_challenges (slug, name, requirements, rewards, is_active) values ('yaris-1', 'Y1', '[]', '[{\"type\":\"coins\",\"amount\":10}]', true) returning id")
+G2=$(sql "insert into sbc_challenges (slug, name, requirements, rewards, is_active) values ('yaris-2', 'Y2', '[]', '[{\"type\":\"coins\",\"amount\":10}]', true) returning id")
+DESTE=$(sql "select id from decks where owner_id = '$A' and is_active")
+# Kadrodaki 11 futbolcunun yeni kopyalari: "{id,id,...}" (slot sirasiyla)
+kopya() { sql "with y as (select row_number() over (order by dc.slot_index) n, uc.card_id from deck_cards dc join user_cards uc on uc.id = dc.user_card_id where dc.deck_id = '$DESTE'),
+                    k as (select gen_random_uuid() id, * from y), e as (insert into user_cards (id, owner_id, card_id) select id, '$A', card_id from k)
+               select array_agg(id order by n) from k"; }
+takas_say() { sql "select count(*) from sbc_completions where user_id = '$A'"; }
+kalan() { sql "select count(*) from user_cards where id = any ('$1')"; }
+ALTIN() { sql "select coins from users where id = '$A'"; }
+
+K=$(kopya); T0=$(takas_say); C0=$(ALTIN)
+for i in 1 2 3 4 5 6; do arka "select sbc_submit_once('$A', '$G1', '$K', 'yaris-ayni-anahtar')"; done; wait
+kontrol "takas: ayni anahtarla 6 istek tek tamamlama, tek odul" "$(( $(takas_say) - T0 )):$(( $(ALTIN) - C0 )):$(kalan "$K")" "1:10:0"
+
+K=$(kopya); T0=$(takas_say); C0=$(ALTIN)
+for i in 1 2 3; do arka "select sbc_submit_once('$A', '$G1', '$K', 'yaris-cihaz-$i')"; arka "select sbc_submit_once('$A', '$G2', '$K', 'yaris-gorev-$i')"; arka "select submit_sbc('$A', '$G2', '$K')"; done; wait
+kontrol "takas: iki cihaz, iki gorev, ayni kartlar: tek tamamlama" "$(( $(takas_say) - T0 )):$(( $(ALTIN) - C0 )):$(kalan "$K")" "1:10:0"
+
+# Kadro kaydi ile takas ayni kartlari ister: ya kadroda dururlar ya eritilirler
+BOZUK=0
+for i in 1 2 3 4 5; do
+  K=$(kopya); T0=$(takas_say)
+  arka "select deck_save_cards('$A', '$DESTE', '$K', true)"; arka "select sbc_submit_once('$A', '$G1', '$K', 'yaris-kadro-$i')"; wait
+  SONUC="$(( $(takas_say) - T0 )):$(kalan "$K"):$(sql "select count(*) from deck_cards where deck_id = '$DESTE'")"
+  [ "$SONUC" = "1:0:11" ] || [ "$SONUC" = "0:11:11" ] || { BOZUK=1; echo "       $SONUC"; }
+done
+kontrol "takas ve kadro kaydi yarisinca kadro 11 kalir, kart iki yerde olmaz" "$BOZUK" "0"
+
+# Mac baslatma, kadro degistirme ve takas: elde eritilmis kart olmaz
+sql "update matches set status = 'cancelled' where status = 'active'; update user_cards set locked_match_id = null" >/dev/null
+BOZUK=0
+for i in 1 2 3 4 5; do
+  ESKI=$(sql "select array_agg(user_card_id order by slot_index) from deck_cards where deck_id = '$DESTE'"); K=$(kopya)
+  arka "select _create_match('$A', '$DESTE', '{}', '$B', (select id from decks where owner_id = '$B' and is_active), '{}')"
+  arka "select deck_save_cards('$A', '$DESTE', '$K', true)"
+  arka "select sbc_submit_once('$A', '$G1', '$ESKI', 'yaris-mac-$i')"; arka "select pg_sleep(0.05); select sbc_submit_once('$A', '$G1', '$ESKI', 'yaris-mac2-$i')"; wait
+  EKSIK=$(sql "select count(*) from matches m join match_hands h on h.match_id = m.id where m.status = 'active' and not exists (select 1 from user_cards u where u.id = h.user_card_id and u.locked_match_id = m.id)")
+  EL=$(sql "select count(*) from matches m join match_hands h on h.match_id = m.id where m.status = 'active' and h.user_id = '$A'")
+  [ "$EKSIK:$EL" = "0:11" ] || { BOZUK=1; echo "       kilitsiz/eritilmis: $EKSIK, el: $EL"; }
+  sql "update matches set status = 'cancelled' where status = 'active'; update user_cards set locked_match_id = null" >/dev/null
+done
+kontrol "mac baslatma + kadro + takas yarisinda elde eritilmis kart yok" "$BOZUK" "0"
+
+sql "update users set coins = 10000 where id = '$A'" >/dev/null
+for i in 1 2 3 4 5 6; do arka "select open_pack_once('$A', 'standard', 'yaris-paket-ayni')"; done; wait
+kontrol "paket: ayni anahtarla 6 istek bir kez oder" "$(ALTIN)" "9500"
+for i in 1 2; do arka "select open_pack_once('$A', 'standard', 'yaris-paket-$i')"; done; wait
+kontrol "paket: iki ayri satin alma iki kez oder" "$(ALTIN)" "8500"
+
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

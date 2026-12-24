@@ -53,8 +53,13 @@ class _BodyState extends State<_Body> {
     if (picked != null) vm.placeCard(slot, picked);
   }
 
+  bool _onayAcik = false;
+
   Future<void> _submit(SbcBuilderViewModel vm) async {
-    final ok = await V21GameDialog.show<bool>(
+    if (_onayAcik || vm.isSubmitting) return;
+    _onayAcik = true;
+    // Sonucu belirsiz gönderim zaten onaylandı: aynı işlem sürer, yeniden sorulmaz
+    final ok = vm.isResultUncertain ? true : await V21GameDialog.show<bool>(
       context,
       subtitle: 'GERİ ALINAMAZ'.tr,
       title: 'KARTLAR ERİTİLSİN Mİ?'.tr,
@@ -65,6 +70,7 @@ class _BodyState extends State<_Body> {
         V21DialogAction('VAZGEÇ'.tr, tone: V21ButtonTone.blue, result: false),
       ],
     );
+    _onayAcik = false;
     if (ok != true || !mounted) return;
     final done = await vm.submit();
     if (!mounted) return;
@@ -157,7 +163,9 @@ class _BodyState extends State<_Body> {
           SizedBox(height: 8 * k),
         ],
         V21GameButton(
-          label: vm.canSubmit ? 'KARTLARI ERİT VE ÖDÜLÜ AL'.tr : 'ŞARTLAR TAMAMLANMADI'.tr,
+          label: vm.isResultUncertain
+              ? 'SONUCU KONTROL ET'.tr
+              : vm.canSubmit ? 'KARTLARI ERİT VE ÖDÜLÜ AL'.tr : 'ŞARTLAR TAMAMLANMADI'.tr,
           tone: vm.canSubmit ? V21ButtonTone.green : V21ButtonTone.purple,
           size: V21ButtonSize.large,
           scale: k,

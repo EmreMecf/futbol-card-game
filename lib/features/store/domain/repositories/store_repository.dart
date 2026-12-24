@@ -12,5 +12,7 @@ abstract interface class StoreRepository {
   /// ANTI-HILE: Cekilis TAMAMEN sunucuda yapilir. Istemci sadece
   /// "su paketi acmak istiyorum" der; hangi kartlarin ciktigina
   /// karisamaz. Rastgeleligi bile veritabani uretir.
-  Future<Result<PackOpenResult>> openPack(String slug);
+  ///
+  /// [idempotencyKey]: ayni satin alma niyetinin tekrarinda ayni anahtar.
+  Future<Result<PackOpenResult>> openPack(String slug, {required String idempotencyKey});
 }

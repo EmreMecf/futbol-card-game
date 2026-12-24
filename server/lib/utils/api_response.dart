@@ -23,13 +23,14 @@ Object? _toEncodable(Object? nesne) {
 
 /// Hata cevabi uretir. Mesaj her zaman TURKCE'dir ve dogrudan
 /// kullaniciya gosterilebilir.
-Response jsonError(String message, {int status = 400, String? code}) {
+Response jsonError(String message, {int status = 400, String? code, String? traceId}) {
   return Response(
     status,
     body: jsonEncode({
       'error': true,
       'message': message,
       if (code != null) 'code': code,
+      'trace_id': ?traceId,
     }),
     headers: {'content-type': 'application/json; charset=utf-8'},
   );

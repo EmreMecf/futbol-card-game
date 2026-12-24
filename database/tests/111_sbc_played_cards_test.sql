@@ -24,10 +24,13 @@ BEGIN
     -- Kartların hepsi bitmiş bir maçta oynanmış
     insert into matches (player1_id, player2_id, current_turn_id, lead_player_id, turn_deadline, status, winner_id, loser_id, finished_at)
       values (a, b, a, a, now(), 'finished', a, b, now()) returning id into m;
+    insert into match_hands (match_id, user_id, user_card_id, card_id, position, tier, power, is_played, played_round)
+      select m, a, uc.id, c.id, c.position, c.tier, c.power, true, x.ord
+      from unnest(ids) with ordinality x(id, ord) join user_cards uc on uc.id = x.id join cards c on c.id = uc.card_id;
     insert into match_moves (match_id, user_id, round_number, user_card_id, card_id, position, tier, power, is_lead)
       select m, a, x.ord, uc.id, c.id, c.position, c.tier, c.power, true
       from unnest(ids) with ordinality x(id, ord) join user_cards uc on uc.id = x.id join cards c on c.id = uc.card_id;
-    select md5(jsonb_agg(to_jsonb(x) - 'user_card_id' order by id)::text) into v_once from match_moves x where match_id = m;
+    select md5(jsonb_agg(to_jsonb(x) order by id)::text) into v_once from match_moves x where match_id = m;
 
     -- Süren maçta kilitli kart hâlâ eritilemez
     update user_cards set locked_match_id = m where id = ids[1];
@@ -46,9 +49,9 @@ BEGIN
        AND (select count(*) from json_array_elements(r -> 'rewards') o where json_array_length(o -> 'cards') > 0) <> 1 THEN
       RAISE EXCEPTION 'BASARISIZ paket % %', g.slug, r; END IF;
 
-    -- Maç geçmişi: yalnız kopya kimliği boşaldı
-    select md5(jsonb_agg(to_jsonb(x) - 'user_card_id' order by id)::text) into v_gecmis from match_moves x where match_id = m;
-    IF v_gecmis IS DISTINCT FROM v_once OR exists (select 1 from match_moves where match_id = m and (user_card_id is not null or is_pass)) THEN
+    -- Maç geçmişi: hamleler ve el, kopya kimlikleriyle aynen durur (112)
+    select md5(jsonb_agg(to_jsonb(x) order by id)::text) into v_gecmis from match_moves x where match_id = m;
+    IF v_gecmis IS DISTINCT FROM v_once OR (select count(*) from match_hands where match_id = m and user_card_id = any (ids)) <> 11 THEN
       RAISE EXCEPTION 'BASARISIZ maç geçmişi %', g.slug; END IF;
   END LOOP;
 

@@ -6,7 +6,9 @@ import '../auth/auth_middleware.dart';
 import '../config/env.dart';
 import '../db/database.dart';
 import '../utils/api_response.dart';
+import '../utils/idempotency.dart';
 import '../utils/row_mappers.dart';
+import '../utils/rule_errors.dart';
 
 /// Kart, envanter ve deste uc noktalari. Hepsi jeton gerektirir.
 ///
@@ -120,12 +122,16 @@ Router gameRoutes(Database db) {
   router.post('/packs/<slug>/open', (Request request, String slug) async {
     final userId = requireUserId(request);
 
-    final sonuc = await db.scalar(
-      'select open_pack(@userId::uuid, @slug)',
-      params: {'userId': userId, 'slug': slug},
-    );
+    // 112: anahtar varsa cevabi kaybolan istek ikinci kez altin harcamaz
+    final anahtar = idempotencyKeyOf(request);
+    return withRuleCodes(() async {
+      final sonuc = await db.scalar(
+        anahtar == null ? 'select open_pack(@userId::uuid, @slug)' : 'select open_pack_once(@userId::uuid, @slug, @key)',
+        params: {'userId': userId, 'slug': slug, 'key': ?anahtar},
+      );
 
-    return jsonOk(RowMappers.packResult(sonuc).toJson());
+      return jsonOk(RowMappers.packResult(sonuc).toJson());
+    });
   });
 
   // ------------------------------------------------------------------
@@ -259,63 +265,17 @@ Router gameRoutes(Database db) {
     );
     if (deste == null) throw const ApiException.notFound('Deste bulunamadi.');
 
-    // Kartlarin hepsi bu kullaniciya ait ve kilitsiz mi?
-    if (kartIdleri.isNotEmpty) {
-      final sayim = await db.queryOne(
-        '''
-        select count(*) filter (where owner_id = @userId::uuid and locked_match_id is null) as uygun,
-               count(*) as toplam
-        from user_cards
-        where id = any(string_to_array(@ids, ',')::uuid[])
-        ''',
-        params: {'userId': userId, 'ids': kartIdleri.join(',')},
-      );
-
-      if (sayim!['toplam'] != kartIdleri.length) {
-        throw const ApiException('Gonderilen kartlardan bazilari bulunamadi.');
-      }
-      if (sayim['uygun'] != kartIdleri.length) {
-        throw const ApiException(
-          'Kartlardan bazilari size ait degil veya devam eden bir macta kilitli.',
-        );
-      }
-    }
-
-    // Eski kartlari sil, yenilerini ekle
-    await db.query(
-      'delete from deck_cards where deck_id = @deckId::uuid',
-      params: {'deckId': deckId},
+    // 112: sahiplik ve kilit denetimi, eski kartlarin silinmesi ve yeni
+    // dizilis TEK islemde. Listenin SIRASI formasyondaki yeri belirler
+    // (0 kaleci, 1-4 defans, 5-8 orta saha, 9-10 forvet); slottaki mevkinin
+    // uygunlugunu validate_deck() denetler.
+    await db.scalar(
+      '''
+      select deck_save_cards(@userId::uuid, @deckId::uuid,
+        case when @ids = '' then '{}'::uuid[] else string_to_array(@ids, ',')::uuid[] end, @active::boolean)
+      ''',
+      params: {'userId': userId, 'deckId': deckId, 'ids': kartIdleri.join(','), 'active': body['set_active'] == true},
     );
-
-    if (kartIdleri.isNotEmpty) {
-      // SLOT ATAMASI: Listenin SIRASI formasyondaki yeri belirler.
-      //   0        -> kaleci
-      //   1-4      -> defans
-      //   5-8      -> orta saha
-      //   9-10     -> forvet
-      //
-      // `with ordinality` her satira sira numarasi verir; 1'den
-      // basladigi icin 1 cikariyoruz.
-      //
-      // Slottaki pozisyonun karta uygun olup olmadigini validate_deck()
-      // kontrol ediyor; istemcinin gonderdigi siraya guvenmiyoruz.
-      await db.query(
-        '''
-        insert into deck_cards (deck_id, user_card_id, slot_index)
-        select @deckId::uuid, x.card_id, (x.ord - 1)::int
-        from unnest(string_to_array(@ids, ',')::uuid[])
-             with ordinality as x(card_id, ord)
-        ''',
-        params: {'deckId': deckId, 'ids': kartIdleri.join(',')},
-      );
-    }
-
-    if (body['set_active'] == true) {
-      await db.query(
-        'update decks set is_active = (id = @deckId::uuid) where owner_id = @userId::uuid',
-        params: {'deckId': deckId, 'userId': userId},
-      );
-    }
 
     // Kadro gecerli mi? (gecersizse hata degil, uyari doneriz)
     final hata = await db.scalar(

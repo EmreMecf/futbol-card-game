@@ -199,6 +199,8 @@ const Map<String, String> kEnServerStrings = {
   'Ilk kadronu kurman icin 15 kart. Diamond ve Legend cikmaz.': '15 cards to build your first squad. No Diamond or Legend.',
   'Istek govdesi cok buyuk.': 'The request body is too large.',
   'Istek kimligi (Idempotency-Key) eksik.': 'Request ID (Idempotency-Key) is missing.',
+  'Aynı anda başka bir işlem sürüyor. Lütfen tekrar dene.': 'Another action is in progress. Please try again.',
+  'Istek islenemedi.': 'The request couldn\'t be processed.',
   'Istek kimligi gecersiz.': 'Invalid request ID.',
   'Item bulunamadi.': 'Item not found.',
   'İlk Kadrom': 'My First Squad',

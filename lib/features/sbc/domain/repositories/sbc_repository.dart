@@ -22,5 +22,6 @@ abstract interface class SbcRepository {
   Future<Result<SbcSubmitResult>> submit({
     required String challengeId,
     required List<String> userCardIds,
+    required String idempotencyKey,
   });
 }

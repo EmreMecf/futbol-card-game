@@ -19,9 +19,9 @@ class StoreRepositoryImpl implements StoreRepository {
   }
 
   @override
-  Future<Result<PackOpenResult>> openPack(String slug) {
+  Future<Result<PackOpenResult>> openPack(String slug, {required String idempotencyKey}) {
     return Result.guard(() async {
-      return PackOpenResult.fromJson(await _remote.open(slug));
+      return PackOpenResult.fromJson(await _remote.open(slug, idempotencyKey));
     });
   }
 }

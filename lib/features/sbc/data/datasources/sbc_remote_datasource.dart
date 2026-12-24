@@ -20,8 +20,9 @@ class SbcRemoteDataSource {
   Future<Map<String, dynamic>> submit(
     String challengeId,
     List<String> userCardIds,
+    String idempotencyKey,
   ) {
-    return _api.post('/sbc/$challengeId/submit',
-        govde: {'user_card_ids': userCardIds});
+    return _api.postIdempotent('/sbc/$challengeId/submit',
+        anahtar: idempotencyKey, govde: {'user_card_ids': userCardIds});
   }
 }

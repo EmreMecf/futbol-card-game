@@ -407,7 +407,7 @@ class GoldenStoreRepo implements StoreRepository {
   @override
   Future<Result<List<PackType>>> fetchPacks() async => Success(kGoldenPacks);
   @override
-  Future<Result<PackOpenResult>> openPack(String slug) async => Success(kGoldenOpening);
+  Future<Result<PackOpenResult>> openPack(String slug, {required String idempotencyKey}) async => Success(kGoldenOpening);
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

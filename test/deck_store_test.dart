@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:futbol_card/core/network/once_operation.dart';
 import 'package:futbol_card/core/auth/session_manager.dart';
 import 'package:futbol_card/core/error/app_exception.dart';
 import 'package:futbol_card/core/storage/token_storage.dart';
@@ -383,6 +384,19 @@ void main() {
       expect(vm.coins, 500, reason: 'Coin dususu oturuma yazilmali');
     });
 
+    test('cevabi kaybolan satin alma ayni anahtarla tekrarlanir; ikinci alis yeni anahtar alir', () async {
+      final yeni = StoreViewModel(repo, session, once: OnceOperation(retryDelay: Duration.zero));
+      repo.paketler = [standart];
+      await yeni.load();
+      repo.sonuc = const PackOpenResult(packSlug: 'standard', packName: 'S', coinsSpent: 500, coinsLeft: 500);
+      repo.kopma = 3; // ilk basis: iki deneme de kopar
+      expect(await yeni.openPack(standart), isFalse);
+      expect(await yeni.openPack(standart), isTrue);
+      expect(repo.anahtarlar.toSet(), hasLength(1));
+      await yeni.openPack(standart);
+      expect(repo.anahtarlar.toSet(), hasLength(2));
+    });
+
     test('nadir kart cikisi isaretlenir', () async {
       repo.paketler = [standart];
       repo.sonuc = const PackOpenResult(
@@ -586,12 +600,19 @@ class _SahteStoreRepository implements StoreRepository {
   String? hataMesaji;
 
   final List<String> acilanPaketler = [];
+  final anahtarlar = <String>[];
+  int kopma = 0;
 
   @override
   Future<Result<List<PackType>>> fetchPacks() async => Success(paketler);
 
   @override
-  Future<Result<PackOpenResult>> openPack(String slug) async {
+  Future<Result<PackOpenResult>> openPack(String slug, {required String idempotencyKey}) async {
+    anahtarlar.add(idempotencyKey);
+    if (kopma > 0) {
+      kopma--;
+      return Failure(AppException.network());
+    }
     if (hataMesaji != null) {
       return Failure(
         AppException(message: hataMesaji!, type: AppErrorType.gameRule),

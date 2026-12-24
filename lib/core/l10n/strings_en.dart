@@ -421,6 +421,10 @@ const Map<String, String> kEnStrings = {
   'Internet baglantiniz yok gibi gorunuyor. Lutfen kontrol edin.': 'It looks like you\'re offline. Please check your connection.',
   'Invalid football position': 'Invalid football position',
   'Islem iptal edildi.': 'Action cancelled.',
+  'Sonuç alınamadı. Tekrar gönderince aynı işlem sürer; kartların iki kez harcanmaz.':
+      'No result received. Sending again continues the same exchange; your cards are never spent twice.',
+  'SONUCU KONTROL ET': 'CHECK THE RESULT',
+  '{m} (Takip kodu: {k})': '{m} (Reference: {k})',
   'Istek islenemedi.': 'The request couldn\'t be processed.',
   'Item bulunamadı.': 'Item not found.',
   'İlerleme {progressText}': 'Progress {progressText}',

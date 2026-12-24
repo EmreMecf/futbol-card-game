@@ -110,8 +110,10 @@ class ErrorMapper {
     }
 
     if (durum >= 500) {
+      final iz = govde is Map ? govde['trace_id'] as String? : null;
+      final metin = mesaj ?? 'Sunucuda bir sorun oluştu. Lütfen tekrar dene.'.tr;
       return AppException(
-        message: mesaj ?? 'Sunucuda bir sorun oluştu. Lütfen tekrar dene.'.tr,
+        message: iz == null ? metin : '{m} (Takip kodu: {k})'.trArgs({'m': metin, 'k': iz}),
         type: AppErrorType.server,
         technicalDetail: '$durum ${kod ?? ''}',
       );

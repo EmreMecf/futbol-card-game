@@ -208,5 +208,17 @@ Middleware idempotency(IdempotencyStore store, {bool required = true}) {
   };
 }
 
+/// Anahtarı veritabanı işleminin İÇİNDE saklayan uçlar için (112: takas ve
+/// paket). Başlık yoksa null: eski istemciler anahtarsız çalışmaya devam eder,
+/// ama cevabı kaybolan isteğin tekrarı onlar için yeni bir işlemdir.
+String? idempotencyKeyOf(Request request) {
+  final key = request.headers[kIdempotencyHeader]?.trim();
+  if (key == null || key.isEmpty) return null;
+  if (key.length < 8 || key.length > 128) {
+    throw const ApiException('Istek kimligi gecersiz.', code: 'idempotency_key_invalid');
+  }
+  return key;
+}
+
 /// Yardımcı: JSON gövde özetini dışarıdan da hesaplamak için
 String bodyHash(Object? json) => sha256.convert(utf8.encode(jsonEncode(json))).toString();

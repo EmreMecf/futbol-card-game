@@ -1,8 +1,14 @@
+import 'dart:math';
+
 import 'package:postgres/postgres.dart';
 import 'package:shelf/shelf.dart';
 
 import 'api_response.dart';
 import 'security.dart';
+
+/// Beklenmeyen hatanin takip kimligi: gunlukte ve cevapta ayni kod durur,
+/// oyuncu destek istediginde kayit bulunur.
+String _izKodu() => Random.secure().nextInt(0x7fffffff).toRadixString(16).padLeft(8, '0');
 
 /// Tum hatalari yakalayip TURKCE JSON cevabina cevirir.
 ///
@@ -37,21 +43,34 @@ Middleware errorHandler() {
             code: 'duplicate',
           );
         }
+        // 22P02 = bicimi bozuk kimlik: istemci hatasi
+        if (e.code == '22P02') {
+          return jsonError('Istek islenemedi.', status: 400, code: 'bad_request');
+        }
+        // 40P01 / 40001 = es zamanli iki islem cakisti, bu istek geri alindi
+        if (e.code == '40P01' || e.code == '40001') {
+          return jsonError('Aynı anda başka bir işlem sürüyor. Lütfen tekrar dene.', status: 409, code: 'busy');
+        }
+        final iz = _izKodu();
         // ignore: avoid_print
-        print(redactText('[HATA] Veritabani hatasi ${e.code}: ${e.message}'));
+        print(redactText('[HATA] #$iz ${request.method} /${request.url.path} Veritabani hatasi ${e.code}: ${e.message}'
+            '${e.constraintName == null ? '' : ' (${e.constraintName})'}'));
         return jsonError(
           'Sunucuda bir sorun oluştu. Lütfen tekrar dene.',
           status: 500,
           code: 'db_error',
+          traceId: iz,
         );
       } catch (e, s) {
         // ignore: avoid_print
         // Mesaj jeton icerebilir (ornek: istek adresi) -> maskele
-        print(redactText('[HATA] Beklenmeyen: $e\n$s'));
+        final iz = _izKodu();
+        print(redactText('[HATA] #$iz ${request.method} /${request.url.path} Beklenmeyen: $e\n$s'));
         return jsonError(
           'Beklenmeyen bir hata olustu.',
           status: 500,
           code: 'internal',
+          traceId: iz,
         );
       }
     };

@@ -5,7 +5,9 @@ import 'package:shelf_router/shelf_router.dart';
 import '../auth/auth_middleware.dart';
 import '../db/database.dart';
 import '../utils/api_response.dart';
+import '../utils/idempotency.dart';
 import '../utils/row_mappers.dart';
+import '../utils/rule_errors.dart';
 
 /// SBC (Kadro Kurma Gorevleri) uc noktalari. Hepsi jeton gerektirir.
 ///
@@ -118,21 +120,26 @@ Router sbcRoutes(Database db) {
       throw const ApiException('Once kadroyu olusturmalisiniz.');
     }
 
-    final sonuc = await db.scalar(
-      '''
-      select submit_sbc(
-        @userId::uuid, @challengeId::uuid,
-        string_to_array(@ids, ',')::uuid[]
-      )
-      ''',
-      params: {
-        'userId': userId,
-        'challengeId': challengeId,
-        'ids': kartlar.join(','),
-      },
-    );
+    // 112: anahtar varsa ayni istek ikinci kez kart harcamaz, ilk sonuc doner
+    final anahtar = idempotencyKeyOf(request);
+    return withRuleCodes(() async {
+      final sonuc = await db.scalar(
+        '''
+        select ${anahtar == null ? 'submit_sbc' : 'sbc_submit_once'}(
+          @userId::uuid, @challengeId::uuid,
+          string_to_array(@ids, ',')::uuid[]${anahtar == null ? '' : ', @key'}
+        )
+        ''',
+        params: {
+          'userId': userId,
+          'challengeId': challengeId,
+          'ids': kartlar.join(','),
+          'key': ?anahtar,
+        },
+      );
 
-    return jsonOk(RowMappers.sbcResult(sonuc).toJson());
+      return jsonOk(RowMappers.sbcResult(sonuc).toJson());
+    });
   });
 
   return router;
