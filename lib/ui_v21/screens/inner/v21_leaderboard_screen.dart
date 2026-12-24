@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../features/hub/arena_hub.dart';
 import '../../../features/leaderboard/presentation/viewmodel/leaderboard_view_model.dart';
 import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
@@ -47,7 +48,9 @@ class _Body extends StatelessWidget {
       fallbackRoute: AppRoutes.home,
       onRefresh: vm.refresh,
       trailing: (context, k) => V21ResourcePill(
-        icon: V21CoinIcon(size: 24 * k),
+        icon: ArenaHub.enabled.value
+            ? Icon(Icons.emoji_events_rounded, size: 24 * k, color: V21Colors.goldTop)
+            : V21CoinIcon(size: 24 * k),
         value: vm.myRank?.mmr,
         semanticsName: 'kupa'.tr,
         scale: k,
@@ -56,7 +59,7 @@ class _Body extends StatelessWidget {
       children: (context, k) => [
         // 105: kapalıyken yer kaplamaz
         V21TournamentStrip(scale: k, sidePadding: 0, gapBelow: true),
-        _MyRank(rank: vm.myRank, position: vm.myPosition, scale: k),
+        V21RankCard(rank: vm.myRank, position: vm.myPosition, scale: k),
         SizedBox(height: 16 * k),
         if (vm.isLoading && entries.isEmpty)
           const Padding(
@@ -82,7 +85,7 @@ class _Body extends StatelessWidget {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => context.push(AppRoutes.playerFor(e.userId)),
-              child: _Row(
+              child: V21RankRow(
                 position: e.rankPosition,
                 name: e.userId == vm.myUserId ? '{username} (sen)'.trArgs({'username': e.username}) : e.username,
                 league: e.rankLabel,
@@ -101,7 +104,7 @@ class _Body extends StatelessWidget {
                 child: Icon(Icons.more_vert_rounded, color: V21Colors.textDim, size: 22 * k),
               ),
             ),
-            _Row(
+            V21RankRow(
               position: vm.myPosition!,
               name: 'Sen'.tr,
               league: vm.myRank!.label,
@@ -141,11 +144,11 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _MyRank extends StatelessWidget {
+class V21RankCard extends StatelessWidget {
   final PlayerRank? rank;
   final int? position;
   final double scale;
-  const _MyRank({required this.rank, required this.position, required this.scale});
+  const V21RankCard({super.key, required this.rank, required this.position, required this.scale});
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +342,7 @@ class _Podium extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
+class V21RankRow extends StatelessWidget {
   final int position;
   final String name;
   final String league;
@@ -348,7 +351,8 @@ class _Row extends StatelessWidget {
   final String seed;
   final double scale;
 
-  const _Row({
+  const V21RankRow({
+    super.key,
     required this.position,
     required this.name,
     required this.league,
@@ -405,7 +409,11 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            V21CoinIcon(size: 18 * k),
+            // Kupa sayısı; eski düzende altın simgesiyle çiziliyordu
+            if (ArenaHub.enabled.value)
+              Icon(Icons.emoji_events_rounded, size: 18 * k, color: V21Colors.goldTop)
+            else
+              V21CoinIcon(size: 18 * k),
             SizedBox(width: 4 * k),
             Text(V21Format.thousands(points), style: V21Type.title(18 * k, color: const Color(0xFFFFD45E))),
           ],

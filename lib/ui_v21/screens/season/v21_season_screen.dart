@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
@@ -5,9 +6,11 @@ import 'package:shared_models/shared_models.dart';
 import '../../../core/audio/game_audio.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../features/hub/arena_hub.dart';
 import '../../../features/season/presentation/viewmodel/season_view_model.dart';
 import '../../components/v21_cosmetics.dart';
 import '../../ui_v21.dart';
+import '../events/v21_event_card.dart';
 import '../home/v21_home_nav.dart';
 import '../monetization/v21_purchase_widgets.dart';
 import 'v21_season_art.dart';
@@ -143,6 +146,10 @@ class _Body extends StatelessWidget {
           kenar(V21SeasonPremiumOffer(scale: k, onPremium: () => _premiumAlindi(context, vm))),
         if (missions != null && missions.enabled && missions.missions.isNotEmpty) ...[
           kenar(_Missions(missions: missions, scale: k)),
+        ],
+        if (ArenaHub.enabled.value) ...[
+          kenar(_BigRewards(s: s, scale: k)),
+          kenar(_SeasonLinks(scale: k)),
         ],
         SizedBox(height: 8 * k),
         kenar(
@@ -1170,6 +1177,159 @@ class _MissionRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Yolda bekleyen büyük ödüller: kozmetik, avatar, altın ve efsane sandık.
+/// Sıradan altın ödülleri yolda zaten görünür; burada yalnız hedef olanlar.
+List<({int tier, bool premium, SeasonReward reward})> v21BigRewards(SeasonOverview s, {int limit = 8}) {
+  bool big(SeasonReward r) =>
+      r.isCosmetic || r.bonusAvatar != null || (r.isChest && (r.chestType == 'gold' || r.chestType == 'legend'));
+  return [
+    for (final t in s.tiers)
+      if (t.tier > s.tier) ...[
+        if (big(t.free)) (tier: t.tier, premium: false, reward: t.free),
+        if (big(t.premium)) (tier: t.tier, premium: true, reward: t.premium),
+      ],
+  ].take(limit).toList();
+}
+
+class _BigRewards extends StatelessWidget {
+  final SeasonOverview s;
+  final double scale;
+  const _BigRewards({required this.s, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final list = v21BigRewards(s);
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('buyuk-oduller'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: 6 * k),
+        Text('SIRADAKİ BÜYÜK ÖDÜLLER'.tr, style: V21Type.title(24 * k, height: 1.2, shadows: V21Type.inkShadow(k))),
+        SizedBox(height: 6 * k),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            children: [
+              for (final (i, r) in list.indexed) ...[if (i > 0) SizedBox(width: 8 * k), _BigReward(r: r, s: s, scale: k)],
+            ],
+          ),
+        ),
+        SizedBox(height: 14 * k),
+      ],
+    );
+  }
+}
+
+class _BigReward extends StatelessWidget {
+  final ({int tier, bool premium, SeasonReward reward}) r;
+  final SeasonOverview s;
+  final double scale;
+  const _BigReward({required this.r, required this.s, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final yol = r.premium ? 'PREMIUM'.tr : 'ÜCRETSİZ'.tr;
+    final kademe = 'KADEME {n}'.trArgs({'n': r.tier});
+    final xp = '{n} XP kaldı'.trArgs({'n': V21Format.thousands(r.tier * s.xpPerTier - s.xp)});
+    final ad = rewardLabel(r.reward);
+    return Semantics(
+      label: '$kademe, $yol: $ad. $xp',
+      excludeSemantics: true,
+      child: Container(
+        width: 124 * k,
+        padding: EdgeInsets.fromLTRB(8 * k, 8 * k, 8 * k, 10 * k),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16 * k),
+          border: Border.all(color: r.premium ? const Color(0xFFFFC832) : V21Colors.ink, width: 3 * k),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF4A2BA8), Color(0xFF2A1470)],
+          ),
+        ),
+        child: Column(
+          children: [
+            V21Tag(
+              text: yol,
+              background: r.premium ? const Color(0xFFFFD84A) : V21Colors.success,
+              foreground: r.premium ? const Color(0xFF5A2A00) : Colors.white,
+              scale: k,
+              fontSize: 10,
+            ),
+            SizedBox(height: 8 * k),
+            SizedBox(height: 66 * k, child: Center(child: _RewardIcon(r.reward, size: 58 * k))),
+            SizedBox(height: 6 * k),
+            SizedBox(
+              height: 32 * k,
+              child: Center(
+                child: Text(
+                  ad,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: V21Type.label(12 * k, weight: FontWeight.w800, height: 1.2),
+                ),
+              ),
+            ),
+            SizedBox(height: 4 * k),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(kademe, style: V21Type.title(18 * k, color: V21Colors.goldTop))),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(xp, style: V21Type.label(11 * k, weight: FontWeight.w700, color: V21Colors.textMuted)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// XP'nin kazanıldığı yer ve sezon ödüllerinin durduğu sayfa
+class _SeasonLinks extends StatelessWidget {
+  final double scale;
+  const _SeasonLinks({required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return Row(
+      children: [
+        Expanded(
+          child: V21EventCard(
+            key: const Key('sezon-mac'),
+            title: 'MAÇ OYNA'.tr,
+            tag: 'SEZON XP'.tr,
+            line: 'Dereceli maçlar seni sıradaki kademeye taşır.'.tr,
+            icon: Icons.sports_soccer_rounded,
+            top: V21Colors.goldTop,
+            bottom: const Color(0xFFD06A00),
+            scale: k,
+            onTap: () => context.go(AppRoutes.matchmaking),
+          ),
+        ),
+        SizedBox(width: 8 * k),
+        Expanded(
+          child: V21EventCard(
+            key: const Key('sezon-sandiklar'),
+            title: 'SANDIKLAR'.tr,
+            tag: 'ÖDÜLLERİN'.tr,
+            line: 'Kazandığın sandıkları burada aç.'.tr,
+            icon: Icons.inventory_2_rounded,
+            top: const Color(0xFFC68BFF),
+            bottom: const Color(0xFF6B35C9),
+            scale: k,
+            onTap: () => context.push(AppRoutes.chests),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -13,6 +13,7 @@ import '../../components/v21_cosmetics.dart';
 import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
 import '../clubs/v21_club_entry.dart';
+import 'v21_hub_social.dart';
 import '../albums/v21_showcase.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/social/friend_challenge.dart';
@@ -62,6 +63,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
     final vm = context.watch<FriendsViewModel>();
     final l = vm.lists;
     final istek = l.incoming.length;
+    final hub = ArenaHub.enabled.value;
     return V21InnerPage(
       title: ArenaHub.enabled.value ? 'SOSYAL'.tr : 'ARKADAŞLAR'.tr,
       route: AppRoutes.social,
@@ -73,6 +75,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
       onRetry: vm.load,
       onRefresh: vm.refresh,
       children: (context, k) => [
+        if (hub) ...[V21SocialTiles(scale: k), SizedBox(height: 12 * k)],
         Row(
           children: [
             for (final (s, etiket) in [
@@ -96,7 +99,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
         ),
         SizedBox(height: 10 * k),
         // 091: arkadaşını davet et (iki taraf da elmas kazanır)
-        V21GameButton(
+        if (!hub) V21GameButton(
           key: const Key('davet-et'),
           label: 'ARKADAŞINI DAVET ET · ELMAS KAZAN'.tr,
           tone: V21ButtonTone.green,
@@ -105,8 +108,8 @@ class _FriendsBodyState extends State<_FriendsBody> {
           onPressed: () => context.push(AppRoutes.referral),
         ),
         // 104: kulüp (kapalıyken yer kaplamaz)
-        V21ClubEntry(scale: k),
-        SizedBox(height: 12 * k),
+        if (!hub) V21ClubEntry(scale: k),
+        SizedBox(height: (hub ? 2 : 12) * k),
         if (vm.actionError != null || vm.info != null) ...[
           Text(
             vm.actionError ?? vm.info!,
@@ -124,14 +127,20 @@ class _FriendsBodyState extends State<_FriendsBody> {
           _Sekme.requests => _istekler(context, vm, k),
           _Sekme.search => _ara(context, vm, k),
         },
+        if (hub && !(_sekme == _Sekme.search && vm.query.isNotEmpty)) V21TopPlayers(scale: k),
       ],
     );
   }
 
   List<Widget> _arkadaslar(BuildContext context, FriendsViewModel vm, double k) {
-    final f = vm.lists.friends;
+    // Çevrimiçi arkadaşlar üstte (yeni düzen)
+    final hub = ArenaHub.enabled.value;
+    final f = hub ? [...vm.lists.friends.where((p) => p.online), ...vm.lists.friends.where((p) => !p.online)] : vm.lists.friends;
+    // Gelen istek sekme değiştirmeden yanıtlanır
+    final gelen = hub ? _gelenler(vm, k) : const <Widget>[];
     if (f.isEmpty) {
       return [
+        ...gelen,
         V21EmptyState(
           icon: Icons.group_add_rounded,
           title: 'HENÜZ ARKADAŞIN YOK'.tr,
@@ -143,6 +152,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
       ];
     }
     return [
+      ...gelen,
       for (final p in f) ...[
         V21PlayerRow(
           player: p,
@@ -188,6 +198,30 @@ class _FriendsBodyState extends State<_FriendsBody> {
     if (ok == true) await vm.remove(p);
   }
 
+  List<Widget> _gelenler(FriendsViewModel vm, double k) {
+    final gelen = vm.lists.incoming;
+    if (gelen.isEmpty) return const [];
+    return [
+      V21SectionTitle('GELEN İSTEKLER'.tr, trailing: '${gelen.length}', scale: k),
+      for (final p in gelen) ...[
+        V21PlayerRow(
+          player: p,
+          scale: k,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _MiniButton('KABUL'.tr, V21ButtonTone.green, vm.isWorking(p.id), () => vm.accept(p), k),
+              SizedBox(width: 6 * k),
+              _MiniButton('REDDET'.tr, V21ButtonTone.red, vm.isWorking(p.id), () => vm.decline(p), k),
+            ],
+          ),
+        ),
+        SizedBox(height: 8 * k),
+      ],
+      SizedBox(height: 8 * k),
+    ];
+  }
+
   List<Widget> _istekler(BuildContext context, FriendsViewModel vm, double k) {
     final gelen = vm.lists.incoming;
     final giden = vm.lists.outgoing;
@@ -202,25 +236,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
       ];
     }
     return [
-      if (gelen.isNotEmpty) ...[
-        V21SectionTitle('GELEN İSTEKLER'.tr, trailing: '${gelen.length}', scale: k),
-        for (final p in gelen) ...[
-          V21PlayerRow(
-            player: p,
-            scale: k,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _MiniButton('KABUL'.tr, V21ButtonTone.green, vm.isWorking(p.id), () => vm.accept(p), k),
-                SizedBox(width: 6 * k),
-                _MiniButton('REDDET'.tr, V21ButtonTone.red, vm.isWorking(p.id), () => vm.decline(p), k),
-              ],
-            ),
-          ),
-          SizedBox(height: 8 * k),
-        ],
-        SizedBox(height: 8 * k),
-      ],
+      ..._gelenler(vm, k),
       if (giden.isNotEmpty) ...[
         V21SectionTitle('GÖNDERDİKLERİN'.tr, trailing: '${giden.length}', scale: k),
         for (final p in giden) ...[

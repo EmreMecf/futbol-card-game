@@ -11,6 +11,7 @@ import '../../../core/utils/result.dart';
 import '../../../features/cup/weekend_cup.dart';
 import '../../../features/events/daily_match.dart';
 import '../../../features/hub/arena_hub.dart';
+import '../../../features/social/social_api.dart';
 import '../../ui_v21.dart';
 import '../events/v21_event_card.dart';
 import '../events/v21_mode_sheet.dart';
@@ -49,6 +50,7 @@ class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver
   }
 
   Future<void> _load() async {
+    unawaited(_loadRequests());
     if (!getIt.isRegistered<ApiClient>()) return;
     final api = getIt<ApiClient>();
     final (d, c) = await (Result.guard(DailyMatchApi(api).state), Result.guard(CupApi(api).state)).wait;
@@ -57,6 +59,13 @@ class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver
       _daily = d.dataOrNull ?? _daily;
       _cup = c.dataOrNull ?? _cup;
     });
+  }
+
+  /// SOSYAL sekmesinin rozeti
+  Future<void> _loadRequests() async {
+    if (!getIt.isRegistered<SocialApi>()) return;
+    final l = (await Result.guard(getIt<SocialApi>().friends)).dataOrNull;
+    if (l != null) ArenaHub.socialBadge.value = l.incoming.length;
   }
 
   @override

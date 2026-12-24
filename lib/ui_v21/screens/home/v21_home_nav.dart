@@ -57,7 +57,7 @@ class V21HomeNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([ArenaHub.enabled, ArenaHub.seasonBadge]),
+    listenable: Listenable.merge([ArenaHub.enabled, ArenaHub.seasonBadge, ArenaHub.socialBadge]),
     builder: (context, _) => _build(context),
   );
 
@@ -88,7 +88,10 @@ class V21HomeNav extends StatelessWidget {
       );
     }
     return V21BottomNavigation(items: items, activeIndex: active, scale: scale, onSelect: select, badges: {
-      if (ArenaHub.enabled.value) AppRoutes.season: ArenaHub.seasonBadge.value,
+      if (ArenaHub.enabled.value) ...{
+        AppRoutes.season: ArenaHub.seasonBadge.value,
+        AppRoutes.social: ArenaHub.socialBadge.value,
+      },
     });
   }
 }

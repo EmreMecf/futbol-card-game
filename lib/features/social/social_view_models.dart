@@ -6,6 +6,7 @@ import '../../core/base/view_state.dart';
 import '../../core/error/app_exception.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/result.dart';
+import '../hub/arena_hub.dart';
 import 'social_api.dart';
 import '../../core/l10n/app_language.dart';
 
@@ -66,6 +67,7 @@ class FriendsViewModel extends BaseViewModel {
     final l = await run(() => Result.guard(_api.friends), loadingState: ViewState.loading);
     if (l != null) {
       _listeler = l;
+      ArenaHub.socialBadge.value = l.incoming.length;
       _yuklendi = true;
     }
     safeNotify();
@@ -73,7 +75,10 @@ class FriendsViewModel extends BaseViewModel {
 
   Future<void> refresh() async {
     final l = (await Result.guard(_api.friends)).dataOrNull;
-    if (l != null) _listeler = l;
+    if (l != null) {
+      _listeler = l;
+      ArenaHub.socialBadge.value = l.incoming.length;
+    }
     safeNotify();
   }
 

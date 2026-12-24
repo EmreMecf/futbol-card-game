@@ -17,6 +17,9 @@ class ArenaHub {
   /// Alt menüdeki SEZON rozeti: alınabilecek sezon ödülü sayısı
   static final ValueNotifier<int> seasonBadge = ValueNotifier(0);
 
+  /// Alt menüdeki SOSYAL rozeti: gelen arkadaşlık isteği sayısı
+  static final ValueNotifier<int> socialBadge = ValueNotifier(0);
+
   static Future<void> restore() async {
     try {
       enabled.value = (await SharedPreferences.getInstance()).getBool(_key) ?? false;

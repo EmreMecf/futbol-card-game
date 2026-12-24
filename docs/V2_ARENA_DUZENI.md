@@ -21,7 +21,8 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 |---|---|---|
 | 1 | Yeni ana sayfa, alt menü, mod listesi, Günün Maçı | Kod ve yerel testler bitti |
 | 2 | Dolu mağaza: günlük teklif, sandıklar, paketler, kozmetik, elmas tek sayfada bölüm bölüm | Kod ve yerel testler bitti |
-| 3 | Sezon, sosyal, sıralama, envanter ve profil sayfaları | Başlanmadı |
+| 3 | Sezon, sosyal ve profil sayfaları | Kod ve yerel testler bitti |
+| 3b | Sıralama ve envanter sayfaları | Başlanmadı (sıralamada kupa simgesi düzeltildi) |
 | 4 | Haftalık soru turnuvası yerine haftalık maç serisi | Başlanmadı |
 
 ## Adım 1: yapılan
@@ -77,11 +78,22 @@ Az oynayan oyuncuya oransal katkısı büyük, güç dengesine etkisi yok.
 - Yeni ürün, fiyat ya da satın alma yolu eklenmedi; her bölüm eski mağazanın servisini kullanır.
 - Kozmetik satışı ya da günlük döngü kapalıysa bölümü/kutusu çizilmez.
 
+## Adım 3: sezon, sosyal ve profil
+
+`arena_hub_v1` açıkken geçerlidir. Yeni sunucu ucu yok; bütün veriler var olan servislerden gelir.
+
+- **Sezon:** görevlerin altında SIRADAKİ BÜYÜK ÖDÜLLER (kozmetik, avatar, altın ve efsane sandık; kademesi ve kalan XP'si ile).
+  En altta MAÇ OYNA ve SANDIKLAR kutuları.
+- **Sosyal:** üstte ARKADAŞ MAÇI, DAVET ET, KULÜP ve SIRALAMA afişleri. Kulüpler kapalıysa SIRALAMA satırı tek başına doldurur.
+  Gelen istekler ilk sekmede yanıtlanır, çevrimiçi arkadaşlar üstte durur, en altta sıralamanın ilk beşi görünür.
+- SOSYAL sekmesinde gelen istek sayısı rozeti vardır; ana sayfaya her dönüşte ve sayfa açılınca yenilenir.
+- **Profil:** lig ilerlemesi, sekiz kare kısayol (iki sıra), favori kartlar, simgeli başarımlar, son maçlar.
+- Yeni düzende sıralama satırlarında kupa sayısının yanında altın değil kupa simgesi vardır.
+
 ## Sınırlar
 
 - Geniş web tasarımının kendi ana sayfası ve mağazası vardır; bu düzen orada henüz yok.
 - Gerçek tarayıcıda, telefonda ve gerçek oyuncuyla denenmedi.
-- SOSYAL sekmesinde bekleyen arkadaşlık isteği rozeti henüz yok.
 
 ## Geri alma
 

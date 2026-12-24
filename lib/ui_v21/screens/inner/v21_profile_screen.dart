@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/emotes/emote_api.dart';
+import '../../../features/hub/arena_hub.dart';
 import '../../../features/items/cosmetics/equipped_cosmetics.dart';
 import '../../../features/items/domain/items_repository.dart';
 import '../../../features/profile/domain/achievements.dart';
@@ -14,8 +15,10 @@ import '../../../features/social/social_api.dart';
 import '../../../ui_v21/components/v21_cosmetics.dart';
 import '../../ui_v21.dart';
 import '../albums/v21_showcase.dart';
+import '../home/v21_hub_parts.dart';
 import '../social/v21_social_screens.dart';
 import 'v21_avatar_picker.dart';
+import 'v21_leaderboard_screen.dart';
 import '../../../features/items/presentation/viewmodel/items_view_model.dart';
 import '../../../core/l10n/app_language.dart';
 
@@ -55,6 +58,7 @@ class _Body extends StatelessWidget {
       children: (context, k) {
         final u = vm.user;
         final achievements = vm.achievements;
+        final hub = ArenaHub.enabled.value;
         return [
           _IdentityCard(vm: vm, scale: k),
           if (getIt.isRegistered<ItemsViewModel>()) ...[
@@ -69,6 +73,15 @@ class _Body extends StatelessWidget {
             ),
           ],
           SizedBox(height: 12 * k),
+          if (hub) ...[
+            // Lig ilerlemesi; dokununca lig yolu
+            V21Tap(
+              key: const Key('profil-lig-karti'),
+              onTap: () => context.push(AppRoutes.leagueTiers),
+              child: V21RankCard(rank: vm.rank, position: null, scale: k),
+            ),
+            SizedBox(height: 12 * k),
+          ],
           Row(
             children: [
               Expanded(
@@ -95,6 +108,7 @@ class _Body extends StatelessWidget {
             ],
           ),
           SizedBox(height: 16 * k),
+          if (hub) ...[_ProfileShortcuts(scale: k), SizedBox(height: 14 * k), _Favorites(cards: vm.favoriteCards, scale: k)],
           // 101: profil vitrini (özellik kapalıyken yer kaplamaz)
           V21ShowcaseSection(scale: k),
           V21SectionTitle('BAŞARIMLAR {unlockedAchievementCount}/{length}'.trArgs({'unlockedAchievementCount': vm.unlockedAchievementCount, 'length': achievements.length}), scale: k),
@@ -114,6 +128,7 @@ class _Body extends StatelessWidget {
             },
           ),
           SizedBox(height: 18 * k),
+          if (!hub) ...[
           V21GameButton(
             label: 'AYARLAR'.tr,
             tone: V21ButtonTone.blue,
@@ -174,6 +189,7 @@ class _Body extends StatelessWidget {
             ),
           ],
           SizedBox(height: 16 * k),
+          ],
           V21SectionTitle('SON MAÇLAR'.tr, trailing: '{length} MAÇ'.trArgs({'length': vm.history.length}), scale: k),
           if (vm.history.isNotEmpty && getIt.isRegistered<SocialApi>())
             Padding(
@@ -192,6 +208,91 @@ class _Body extends StatelessWidget {
             for (final m in vm.history.take(10)) ...[_MatchRow(entry: m, scale: k), SizedBox(height: 8 * k)],
         ];
       },
+    );
+  }
+}
+
+/// 106: üst üste düğmeler yerine iki sıra kare kısayol
+class _ProfileShortcuts extends StatelessWidget {
+  final double scale;
+  const _ProfileShortcuts({required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final items = [
+      if (getIt.isRegistered<ItemsRepository>())
+        ('envanter', 'ENVANTER'.tr, Icons.backpack_rounded, const Color(0xFFFFB36B), const Color(0xFFB4521A), AppRoutes.inventory),
+      if (getIt.isRegistered<EmoteApi>())
+        ('emojiler', 'EMOJİLER'.tr, Icons.emoji_emotions_rounded, const Color(0xFFFFE27A), const Color(0xFFD06A00), AppRoutes.emotes),
+      ('gelisim', 'GELİŞİM'.tr, Icons.trending_up_rounded, const Color(0xFFFF8A9B), const Color(0xFFC21F55), AppRoutes.progress),
+      ('lig', 'LİG YOLU'.tr, Icons.route_rounded, const Color(0xFF6FE4FF), const Color(0xFF1F55D8), AppRoutes.leagueTiers),
+      ('siralama', 'SIRALAMA'.tr, Icons.leaderboard_rounded, V21Colors.goldTop, const Color(0xFFD06A00), AppRoutes.leaderboard),
+      ('takas', 'TAKAS'.tr, Icons.swap_horiz_rounded, const Color(0xFF8BE97B), const Color(0xFF1C8E45), AppRoutes.sbc),
+      ('davet', 'DAVET ET'.tr, Icons.card_giftcard_rounded, const Color(0xFFC68BFF), const Color(0xFF6B35C9), AppRoutes.referral),
+      ('ayarlar', 'AYARLAR'.tr, Icons.settings_rounded, const Color(0xFFB9C4E8), const Color(0xFF4A5690), AppRoutes.settings),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        const perRow = 4;
+        final gap = 10 * k;
+        // Geniş ekranda düğme dev gibi büyümesin; satır yine tam dolar
+        final slot = (box.maxWidth - gap * (perRow - 1)) / perRow - 0.01;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (id, label, icon, top, bottom, route) in items)
+              SizedBox(
+                width: slot,
+                child: Center(
+                  child: V21HubSquareButton(
+                    key: Key('profil-$id'),
+                    label: label,
+                    icon: icon,
+                    top: top,
+                    bottom: bottom,
+                    scale: k,
+                    size: (slot / k).clamp(54.0, 84.0),
+                    onTap: () => context.push(route),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Koleksiyonda kalp verilen kartlar; favori yoksa çizilmez
+class _Favorites extends StatelessWidget {
+  final List<InventoryCard> cards;
+  final double scale;
+  const _Favorites({required this.cards, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    if (cards.isEmpty) return const SizedBox.shrink();
+    final k = scale;
+    return Column(
+      key: const Key('profil-favoriler'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V21SectionTitle('FAVORİ KARTLARIM'.tr, scale: k),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, c) in cards.indexed) ...[
+                if (i > 0) SizedBox(width: 8 * k),
+                V21PlayerCard(name: c.fullName, artKey: c.slug, position: c.position, tier: c.tier, power: c.power, width: 84 * k),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(height: 14 * k),
+      ],
     );
   }
 }
@@ -351,7 +452,7 @@ class _Achievement extends StatelessWidget {
               color: on ? null : const Color(0xFF3B2F66),
             ),
             child: Center(
-              child: Icon(Icons.star_border_rounded, size: 40 * k, color: on ? V21Colors.ink : const Color(0xFF5E4F8E)),
+              child: Icon(ArenaHub.enabled.value ? a.icon : Icons.star_border_rounded, size: (ArenaHub.enabled.value ? 34 : 40) * k, color: on ? V21Colors.ink : const Color(0xFF5E4F8E)),
             ),
           ),
           SizedBox(height: 6 * k),
