@@ -1,6 +1,7 @@
 # Rakip bulunamayınca gelen botlar
 
-Göç: `108_match_rivals.sql`. Anahtar: `bots_v1` (kapalı gelir; `scripts/production-v2-ac.sql` açar).
+Göç: `108_match_rivals.sql`. Anahtar: `bots_v1`; `109_enable_match_rivals.sql` sunucu yayımlanınca bir kez açar.
+Kapatmak için `scripts/production-v2-kapat.sql` (öteki V2 özelliklerini de kapatır).
 Yalnız sunucu özelliğidir; yayındaki 1.0.1 uygulamasıyla da çalışır.
 
 ## Nasıl çalışır

@@ -37,6 +37,12 @@ select 'feature_flags', 990, economy_config('feature_flags') || '{"economy_v2_en
   "duel_v4": true, "card_level_power": true, "bots_v1": true, "training_mode": true, "match_energy": false}'::jsonb, 'test 108';
 
 do $$
+begin
+  perform pg_temp.ok('109 botları bir kez açtı', (select count(*) = 1 and bool_and((payload ->> 'bots_v1')::boolean)
+    from economy_config_versions where note = '109-bots-enable'));
+end $$;
+
+do $$
 declare
   h uuid := pg_temp.oyuncu('rk_h1'); h2 uuid := pg_temp.oyuncu('rk_h2');
   b uuid; m uuid; r json; onceki uuid[] := '{}'; i int;

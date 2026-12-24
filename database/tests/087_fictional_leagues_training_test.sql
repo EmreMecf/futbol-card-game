@@ -46,8 +46,8 @@ begin
   if not economy_flag('training_mode') then
     raise exception 'TEST BASARISIZ: training_mode acik olmali';
   end if;
-  if economy_flag('bots_v1') then
-    raise exception 'TEST BASARISIZ: bots_v1 acilmamali';
+  if (select (payload ->> 'bots_v1')::boolean from economy_config_versions where note = '087-training-enable') then
+    raise exception 'TEST BASARISIZ: 087 bots_v1 acmamali';
   end if;
   insert into users (email, password_hash, username)
   values ('t087@test.local', 'x', 't087') returning id into u;

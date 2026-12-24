@@ -130,12 +130,12 @@ begin
   h := pg_temp.oyuncu('bt_h1');
 
   -- ================== 0) VARSAYILAN KAPALI ==================
-  -- 087 antrenmani uretimde acar; kapali davranisi burada ayrica denenir
+  -- 087 antrenmani, 109 botlari acar; kapali davranisi burada ayrica denenir
   insert into economy_config_versions (kind, version, payload, note)
-  select 'feature_flags', 990, payload || '{"training_mode": false}'::jsonb, 'test: 041 antrenman kapali'
+  select 'feature_flags', 990, payload || '{"training_mode": false, "bots_v1": false}'::jsonb, 'test: 041 kapali'
   from economy_config_versions where kind = 'feature_flags' and active_from <= now()
   order by version desc limit 1;
-  perform pg_temp.beklenen('bots_v1 kapali gelir', economy_flag('bots_v1'), false);
+  perform pg_temp.beklenen('bots_v1 kapaliyken', economy_flag('bots_v1'), false);
   perform pg_temp.beklenen('training_mode kapaliyken', economy_flag('training_mode'), false);
   perform pg_temp.hata_bekle('antrenman kapaliyken reddedilir',
     format('select start_training_match(%L, %L)', h, pg_temp.deste(h)), 'training_disabled');
