@@ -20,7 +20,7 @@ Yayın için proje sahibinin ayrıca onayı gerekir. Bu rapor hiçbir şeyi yay�
 
 | Madde | Nasıl denendi | Sonuç |
 |---|---|---|
-| Temiz kurulum | Bütün göçler boş veritabanında, 094–107 testleriyle | Geçti |
+| Temiz kurulum | Boş veritabanına üretim betiğiyle 106 göç; ayrıca 094–107 göç testleri | Geçti |
 | 1.0.1'den güncelleme, sunucu | 1.0.1 üretim betiğiyle kuruldu, hesap ve maç oluşturuldu, aynı betikle V2'ye geçildi: 15 yeni göç | Geçti |
 | Hesap ve envanterin korunması | 98 tablonun her satırı önce ve sonra karşılaştırıldı | Oyuncu tabloları birebir aynı; yalnız 4 katalog tablosuna ve göç listesine yeni satır eklendi |
 | 1.0.1'den güncelleme, uygulama | Aynı adreste 1.0.1 web uygulamasının yerine V2 konuldu | Yeniden giriş istemedi; altın, elmas, kart ve puan aynı |

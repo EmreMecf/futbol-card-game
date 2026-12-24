@@ -305,4 +305,4 @@ alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-Gerçek Android telefonda ve iPhone'da deneme, beş gönüllüyle ilk oturum testi. 10 Teknik direktör kariyeri ertelendi.
+1.1.0 yayını: [adımlar](V2_YAYIN_ADIMLARI.md). Gerçek Android telefonda ve iPhone'da deneme, beş gönüllüyle ilk oturum testi. 10 Teknik direktör kariyeri ertelendi.
