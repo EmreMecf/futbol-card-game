@@ -11,8 +11,6 @@ import '../../../core/router/app_routes.dart';
 import '../../../features/auth/presentation/viewmodel/auth_view_model.dart';
 import '../../../features/chests/presentation/viewmodel/chests_view_model.dart';
 import '../../../features/chests/domain/chest_texts.dart';
-import '../../../features/cup/weekend_cup.dart';
-import '../../../features/events/daily_match.dart';
 import '../../../features/home/presentation/viewmodel/home_view_model.dart';
 import '../../../features/hub/arena_hub.dart';
 import '../../../features/season/presentation/viewmodel/season_view_model.dart';
@@ -119,7 +117,7 @@ class _HomeBodyState extends State<_HomeBody> {
         valueListenable: ArenaHub.enabled,
         builder: (context, hub, _) => hub
             ? V21HubEvents(
-                builder: (context, daily, cup, reload) => _HomeContent(scale: sc.s, hub: (daily: daily, cup: cup, reload: reload)),
+                builder: (context, events) => _HomeContent(scale: sc.s, hub: events),
               )
             : _HomeContent(scale: sc.s),
       ),
@@ -132,13 +130,13 @@ class _HomeContent extends StatelessWidget {
   final double scale;
 
   /// 106: yeni düzenin etkinlikleri; null: eski düzen
-  final ({DailyMatchState daily, CupState cup, Future<void> Function() reload})? hub;
+  final HubEvents? hub;
   const _HomeContent({required this.scale, this.hub});
 
   /// Yeni düzende [KADRO][MAÇA BAŞLA][MODLAR], eskide yalnız düğme
   Widget _play(double k) => switch (hub) {
     null => _PlayButton(scale: k),
-    final h => V21HubPlayRow(play: _PlayButton(scale: k), daily: h.daily, cup: h.cup, reload: h.reload, scale: k),
+    final h => V21HubPlayRow(play: _PlayButton(scale: k), events: h, scale: k),
   };
 
   @override
@@ -192,7 +190,7 @@ class _HomeContent extends StatelessWidget {
                           ],
                           V21DailyStrip(scale: k, sidePadding: 0),
                           if (hub case final h?)
-                            V21HubEventRow(daily: h.daily, cup: h.cup, reload: h.reload, scale: k)
+                            V21HubEventRow(events: h, scale: k)
                           else ...[
                             V21CupStrip(scale: k, sidePadding: 0),
                             V21CaptainStrip(scale: k, sidePadding: 0, whenClosed: V21TournamentStrip(scale: k, sidePadding: 0)),
@@ -242,7 +240,7 @@ class _HomeContent extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (hub case final h?) V21HubEventRow(daily: h.daily, cup: h.cup, reload: h.reload, scale: k),
+                if (hub case final h?) V21HubEventRow(events: h, scale: k),
                 _play(k),
               ],
             ),

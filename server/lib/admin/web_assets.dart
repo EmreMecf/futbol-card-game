@@ -409,6 +409,7 @@ const SAYAC = {
   "early_training.control_search": "20 sn grubu: kuyruğa girdi", "early_training.control_matched": "20 sn grubu: eşleşti",
   "early_training.control_left": "20 sn grubu: aramadan çıktı", "early_training.control_training": "20 sn grubu: aramadan antrenmana geçti",
   daily_match: "Günün Maçı", "daily_match.played": "Maç kuruldu", "daily_match.day_won": "Günün ilk galibiyeti",
+  match_series: "Haftalık Maç Serisi", "match_series.started": "Seriye başlandı", "match_series.finished": "On maç oynandı",
   weekend_cup: "Bronz Kupası", "weekend_cup.started": "Etkinliğe başlandı", "weekend_cup.badge_earned": "Rozet kazanıldı",
   "weekend_cup.stage1_played": "Bölüm 1: maç kuruldu", "weekend_cup.stage1_won": "Bölüm 1: kazanıldı",
   "weekend_cup.stage2_played": "Bölüm 2: maç kuruldu", "weekend_cup.stage2_won": "Bölüm 2: kazanıldı",

@@ -10,17 +10,22 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/cup/weekend_cup.dart';
 import '../../../features/events/daily_match.dart';
+import '../../../features/events/match_series.dart';
 import '../../../features/hub/arena_hub.dart';
 import '../../../features/social/social_api.dart';
 import '../../ui_v21.dart';
 import '../events/v21_event_card.dart';
+import '../events/v21_match_series_screen.dart' show V21SeriesCard;
 import '../events/v21_mode_sheet.dart';
 
 /// 106: yeni düzenin ana sayfa parçaları (`arena_hub_v1`).
 
+/// Oynanabilir etkinlikler ve onları yenileyen işlev
+typedef HubEvents = ({DailyMatchState daily, MatchSeriesState series, CupState cup, Future<void> Function() reload});
+
 /// Oynanabilir etkinliklerin durumunu okur; ana sayfaya her dönüşte yeniler.
 class V21HubEvents extends StatefulWidget {
-  final Widget Function(BuildContext context, DailyMatchState daily, CupState cup, Future<void> Function() reload) builder;
+  final Widget Function(BuildContext context, HubEvents events) builder;
   const V21HubEvents({super.key, required this.builder});
 
   @override
@@ -30,6 +35,7 @@ class V21HubEvents extends StatefulWidget {
 class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver {
   DailyMatchState _daily = const DailyMatchState();
   CupState _cup = const CupState();
+  MatchSeriesState _series = const MatchSeriesState();
 
   @override
   void initState() {
@@ -53,11 +59,16 @@ class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver
     unawaited(_loadRequests());
     if (!getIt.isRegistered<ApiClient>()) return;
     final api = getIt<ApiClient>();
-    final (d, c) = await (Result.guard(DailyMatchApi(api).state), Result.guard(CupApi(api).state)).wait;
+    final (d, c, s) = await (
+      Result.guard(DailyMatchApi(api).state),
+      Result.guard(CupApi(api).state),
+      Result.guard(MatchSeriesApi(api).state),
+    ).wait;
     if (!mounted) return;
     setState(() {
       _daily = d.dataOrNull ?? _daily;
       _cup = c.dataOrNull ?? _cup;
+      _series = s.dataOrNull ?? _series;
     });
   }
 
@@ -69,26 +80,28 @@ class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _daily, _cup, _load);
+  Widget build(BuildContext context) => widget.builder(context, (daily: _daily, series: _series, cup: _cup, reload: _load));
 }
 
-/// Bugün oynanabilecek etkinlikler: bir tane geniş, iki tane yan yana.
+/// Bugün oynanabilecek etkinlikler: bir tane geniş, iki tane yan yana,
+/// üç tane yana kaydırılır (üçüncünün ucu görünür).
 /// Hiçbiri açık değilse yer kaplamaz.
 class V21HubEventRow extends StatelessWidget {
-  final DailyMatchState daily;
-  final CupState cup;
-  final Future<void> Function() reload;
+  final HubEvents events;
   final double scale;
-  const V21HubEventRow({super.key, required this.daily, required this.cup, required this.reload, required this.scale});
+  const V21HubEventRow({super.key, required this.events, required this.scale});
 
   @override
   Widget build(BuildContext context) {
     final k = scale;
+    final (:daily, :series, :cup, :reload) = events;
     Future<void> open(String route) async {
       await context.push(route);
       await reload();
     }
 
+    final cupVisible = cup.open && (cup.live || cup.matchId != null);
+    final three = daily.open && series.open && cupVisible;
     final cards = [
       if (daily.open)
         V21EventCard(
@@ -96,7 +109,8 @@ class V21HubEventRow extends StatelessWidget {
           title: daily.mode!.title,
           tag: daily.wonToday
               ? 'KAZANILDI'.tr
-              : daily.rewardCoins > 0
+              // Üç dar afişte uzun etiket sığmaz; ödül etkinlik sayfasında yazar
+              : daily.rewardCoins > 0 && !three
               ? '{t} · {n} ALTIN'.trArgs({'t': 'GÜNÜN MAÇI'.tr, 'n': daily.rewardCoins})
               : 'GÜNÜN MAÇI'.tr,
           line: dailyLine(daily),
@@ -109,7 +123,9 @@ class V21HubEventRow extends StatelessWidget {
           height: 66,
           onTap: () => open(AppRoutes.dailyMatch),
         ),
-      if (cup.open && (cup.live || cup.matchId != null))
+      if (series.open)
+        V21SeriesCard(key: const Key('etkinlik-seri'), state: series, scale: k, height: 66, onTap: () => open(AppRoutes.matchSeries)),
+      if (cupVisible)
         V21EventCard(
           key: const Key('etkinlik-kupa'),
           title: 'BRONZ KUPASI'.tr,
@@ -128,11 +144,26 @@ class V21HubEventRow extends StatelessWidget {
     if (cards.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8 * k),
-      child: Row(
-        children: [
-          for (final (i, c) in cards.indexed) ...[if (i > 0) SizedBox(width: 8 * k), Expanded(child: c)],
-        ],
-      ),
+      child: !three
+          ? Row(
+              children: [
+                for (final (i, c) in cards.indexed) ...[if (i > 0) SizedBox(width: 8 * k), Expanded(child: c)],
+              ],
+            )
+          : LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                key: const Key('etkinlik-seridi'),
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (i, c) in cards.indexed) ...[
+                      if (i > 0) SizedBox(width: 8 * k),
+                      SizedBox(width: box.maxWidth * 0.44, child: c),
+                    ],
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }
@@ -140,16 +171,12 @@ class V21HubEventRow extends StatelessWidget {
 /// [KADRO] [ MAÇA BAŞLA ] [MODLAR]
 class V21HubPlayRow extends StatelessWidget {
   final Widget play;
-  final DailyMatchState daily;
-  final CupState cup;
-  final Future<void> Function() reload;
+  final HubEvents events;
   final double scale;
   const V21HubPlayRow({
     super.key,
     required this.play,
-    required this.daily,
-    required this.cup,
-    required this.reload,
+    required this.events,
     required this.scale,
   });
 
@@ -180,8 +207,8 @@ class V21HubPlayRow extends StatelessWidget {
           scale: k,
           size: 62,
           onTap: () async {
-            await showModeSheet(context, daily: daily, cup: cup);
-            await reload();
+            await showModeSheet(context, daily: events.daily, cup: events.cup, series: events.series);
+            await events.reload();
           },
         ),
       ],

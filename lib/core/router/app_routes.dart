@@ -17,6 +17,9 @@ class AppRoutes {
 
   /// 106: her gün başka kurallı kısa maç
   static const String dailyMatch = '/gunun-maci';
+
+  /// 107: haftalık maç serisi
+  static const String matchSeries = '/mac-serisi';
   static const String collection = '/koleksiyon';
 
   /// 101: koleksiyon albümleri

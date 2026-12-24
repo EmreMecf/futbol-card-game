@@ -13,6 +13,7 @@ import '../../../features/leaderboard/presentation/viewmodel/leaderboard_view_mo
 import '../../../features/social/social_api.dart';
 import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
+import '../events/v21_match_series_screen.dart' show V21SeriesStrip;
 import '../home/v21_tournament_strip.dart';
 import 'v21_league_screen.dart' show leagueShield;
 import '../../../core/l10n/app_language.dart';
@@ -71,7 +72,7 @@ class _BodyState extends State<_Body> {
       ),
       children: (context, k) => [
         // 105: kapalıyken yer kaplamaz; yeni düzende soru etkinliği hiç görünmez
-        if (!hub) V21TournamentStrip(scale: k, sidePadding: 0, gapBelow: true),
+        if (hub) V21SeriesStrip(scale: k) else V21TournamentStrip(scale: k, sidePadding: 0, gapBelow: true),
         V21RankCard(rank: vm.myRank, position: vm.myPosition, scale: k),
         if (hub) ...[
           _NextRival(vm: vm, scale: k),
@@ -540,6 +541,9 @@ class V21RankRow extends StatelessWidget {
   final String seed;
   final double scale;
 
+  /// 107: kupa değil, haftalık serinin puanı
+  final bool seriesPoints;
+
   const V21RankRow({
     super.key,
     required this.position,
@@ -549,13 +553,17 @@ class V21RankRow extends StatelessWidget {
     required this.me,
     required this.seed,
     required this.scale,
+    this.seriesPoints = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final k = scale;
+    final args = {'position': position, 'name': name, 'points': points, 'league': league, 'p': me ? ', sen'.tr : ''};
     return Semantics(
-      label: '{position}. sıra, {name}, {points} kupa, {league}{p}'.trArgs({'position': position, 'name': name, 'points': points, 'league': league, 'p': me ? ', sen'.tr : ''}),
+      label: seriesPoints
+          ? '{position}. sıra, {name}, {points} puan, {league}{p}'.trArgs(args)
+          : '{position}. sıra, {name}, {points} kupa, {league}{p}'.trArgs(args),
       excludeSemantics: true,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 10 * k, vertical: 8 * k),
@@ -599,7 +607,9 @@ class V21RankRow extends StatelessWidget {
               ),
             ),
             // Kupa sayısı; eski düzende altın simgesiyle çiziliyordu
-            if (ArenaHub.enabled.value)
+            if (seriesPoints)
+              Icon(Icons.star_rounded, size: 18 * k, color: V21Colors.goldTop)
+            else if (ArenaHub.enabled.value)
               Icon(Icons.emoji_events_rounded, size: 18 * k, color: V21Colors.goldTop)
             else
               V21CoinIcon(size: 18 * k),

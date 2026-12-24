@@ -23,7 +23,7 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 | 2 | Dolu mağaza: günlük teklif, sandıklar, paketler, kozmetik, elmas tek sayfada bölüm bölüm | Kod ve yerel testler bitti |
 | 3 | Sezon, sosyal ve profil sayfaları | Kod ve yerel testler bitti |
 | 3b | Sıralama ve envanter sayfaları | Kod ve yerel testler bitti |
-| 4 | Haftalık soru turnuvası yerine haftalık maç serisi | Başlanmadı |
+| 4 | Haftalık soru turnuvası yerine haftalık maç serisi | Kod ve yerel testler bitti |
 
 ## Adım 1: yapılan
 
@@ -101,6 +101,19 @@ Az oynayan oyuncuya oransal katkısı büyük, güç dengesine etkisi yok.
 - **Envanter:** üstte ÜZERİMDEKİLER (altı görünüm yuvası), süzgeç, EŞYALAR, GELİŞİM ve GÖRÜNÜMLER bölümleri.
   Envanterden kullanılmayan eşyada GİT düğmesi eşyanın harcandığı sayfayı açar. En altta SEZON YOLU ve MAĞAZA kutuları.
 
+## Adım 4: haftalık maç serisi
+
+`match_series_v1`, kapalı; göç `107_match_series.sql`. 105'teki soru turnuvasının yerine geçer; onun kodu ve kayıtları silinmedi.
+
+- Hafta pazartesi 00:00'da başlar (Türkiye saati). On maç, herkeste aynı sıra, kural ve hazır kartlarla; rakip bot.
+  Kurallar Günün Maçı'nın yedi kuralıdır, 8-10. maçlarda baştan alınır. Kartlar Günün Maçı'nınkinden farklıdır.
+- Her maç bir kez oynanır. Yarıda bırakılan maç sayılır; oyuncu süren maça geri dönebilir.
+- Galibiyet 100, beraberlik 50, yenilgi 0 puan. Sıralama hafta boyunca canlıdır, geçen hafta da görülür. Eşit puana eşit sıra.
+- **Ödül yok:** soru turnuvasında da ödül yoktu; proje sahibi ödüllerin aynı kalmasını istedi (24.12.2026).
+  Altın, elmas, kart, kupa, enerji ve sandık değişmez. Maçtan önce ve sonra zorunlu reklam gösterilmez.
+- Pazar gecesi başlayıp pazartesi biten maç, başladığı haftaya yazılır; geçen haftanın sırası bu yüzden kısa süre değişebilir.
+- Yerleri: ana sayfadaki etkinlik şeridi (üç etkinlik varsa yana kayar), MODLAR listesi, Sıralama sayfası.
+
 ## Sınırlar
 
 - Geniş web tasarımının kendi ana sayfası ve mağazası vardır; bu düzen orada henüz yok.
@@ -108,4 +121,4 @@ Az oynayan oyuncuya oransal katkısı büyük, güç dengesine etkisi yok.
 
 ## Geri alma
 
-`arena_hub_v1` ve `daily_match_v1` değeri `false` olan yeni ayar sürümü. Eski düzen döner, kayıtlar durur.
+`arena_hub_v1`, `daily_match_v1` ve `match_series_v1` değeri `false` olan yeni ayar sürümü. Eski düzen döner, kayıtlar durur.

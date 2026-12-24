@@ -168,6 +168,9 @@ abstract class MatchState with _$MatchState {
     /// 106: günün maçının kuralı (ör. 'lightning'); günün maçı değilse null.
     String? eventMode,
 
+    /// 107: haftalık serinin kaçıncı maçı (1-10); seri maçı değilse null.
+    int? seriesSlot,
+
     /// Maçın kural sürümünde kart el değiştirir mi? null: eski sunucu.
     bool? cardTransfer,
   }) = _MatchState;

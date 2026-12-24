@@ -5,12 +5,18 @@ import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/cup/weekend_cup.dart';
 import '../../../features/events/daily_match.dart';
+import '../../../features/events/match_series.dart';
 import '../../ui_v21.dart';
 import 'v21_event_card.dart';
+import 'v21_match_series_screen.dart' show V21SeriesCard;
 
 /// OYUN MODLARI: oynanabilecek her şey tek listede. Yalnız açık olan
 /// etkinlikler görünür; seçince ilgili sayfaya gider.
-Future<void> showModeSheet(BuildContext context, {required DailyMatchState daily, required CupState cup}) async {
+Future<void> showModeSheet(BuildContext context, {
+  required DailyMatchState daily,
+  required CupState cup,
+  required MatchSeriesState series,
+}) async {
   final route = await showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -18,7 +24,7 @@ Future<void> showModeSheet(BuildContext context, {required DailyMatchState daily
     constraints: const BoxConstraints(maxWidth: 560),
     builder: (context) => Theme(
       data: V21Theme.data(context),
-      child: _Sheet(daily: daily, cup: cup),
+      child: _Sheet(daily: daily, cup: cup, series: series),
     ),
   );
   if (route != null && context.mounted) await context.push(route);
@@ -38,7 +44,8 @@ String dailyLine(DailyMatchState s) => s.matchId != null ? 'Yarım kalan maçın
 class _Sheet extends StatelessWidget {
   final DailyMatchState daily;
   final CupState cup;
-  const _Sheet({required this.daily, required this.cup});
+  final MatchSeriesState series;
+  const _Sheet({required this.daily, required this.cup, required this.series});
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +114,10 @@ class _Sheet extends StatelessWidget {
                 scale: k,
                 onTap: () => go(AppRoutes.dailyMatch),
               ),
+            ],
+            if (series.open) ...[
+              gap,
+              V21SeriesCard(key: const Key('mod-seri'), state: series, scale: k, onTap: () => go(AppRoutes.matchSeries)),
             ],
             if (cup.open) ...[
               gap,

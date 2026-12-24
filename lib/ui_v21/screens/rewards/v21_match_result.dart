@@ -95,7 +95,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
     if (_hapticDone) return;
     _hapticDone = true;
     // 093: çıkışta gösterilecek zorunlu reklam arka planda hazırlansın
-    if (s.mode != 'tutorial' && s.cupStage == null && s.eventMode == null) prepareForcedAd();
+    if (s.mode != 'tutorial' && s.cupStage == null && s.eventMode == null && s.seriesSlot == null) prepareForcedAd();
     GameFeedback.haptic(s.didIWin ? HapticStrength.heavy : (s.isDraw ? HapticStrength.light : HapticStrength.medium));
     // Jingle maç müziğini durdurur; ödül sesleri jingle başladıktan sonra
     GameAudio.jingle(s.didIWin ? Jingle.victory : (s.isDraw ? Jingle.draw : Jingle.defeat));
@@ -223,6 +223,8 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
               ? 'BRONZ KUPASI · BÖLÜM {p}/3'.trArgs({'p': s.cupStage!})
               : DailyMode.of(s.eventMode) != null
               ? '{m} · GÜNÜN MAÇI'.trArgs({'m': DailyMode.of(s.eventMode)!.title})
+              : s.seriesSlot != null
+              ? 'MAÇ SERİSİ {p}/10'.trArgs({'p': s.seriesSlot!})
               : s.mode == 'tutorial'
               ? 'ÖĞRETİCİ {p}/3 · ÖDÜL VE PUAN YOK'.trArgs({'p': s.tutorialStep ?? 1})
               : (s.mode == 'training' ? 'ANTRENMAN · ÖDÜL VE PUAN YOK'.tr : 'ÖDÜL VE PUAN YOK'.tr),
@@ -286,6 +288,17 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
               ? 'Günün maçını kazandın! Yarın yeni kural var.'.tr
               : 'Günü tamamlamak için kazanman gerekir. Ücretsiz yeniden deneyebilirsin.'.tr,
           key: const Key('gunun-maci-sonuc'),
+          textAlign: TextAlign.center,
+          style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop),
+        ),
+      ],
+      if (s.seriesSlot != null) ...[
+        SizedBox(height: 10 * k),
+        Text(
+          (s.seriesPoints ?? 0) > 0
+              ? 'Seri puanın: +{n}'.trArgs({'n': s.seriesPoints!})
+              : 'Bu maçtan puan çıkmadı. Seri devam ediyor.'.tr,
+          key: const Key('seri-sonuc'),
           textAlign: TextAlign.center,
           style: V21Type.label(13 * k, weight: FontWeight.w800, color: V21Colors.goldTop),
         ),
@@ -581,6 +594,7 @@ String newMatchLabel(MatchResultSummary s) {
     return stage < 3 ? 'SIRADAKİ BÖLÜM'.tr : 'KUPAYA DÖN'.tr;
   }
   if (s.eventMode != null) return s.didIWin ? 'ETKİNLİĞE DÖN'.tr : 'YENİDEN DENE'.tr;
+  if (s.seriesSlot case final slot?) return slot < 10 ? 'SERİYE DEVAM'.tr : 'SERİYE DÖN'.tr;
   if (s.mode != 'tutorial') return 'YENİ MAÇ'.tr;
   return (s.tutorialStep ?? 1) >= 3 ? 'DERECELİ MAÇA GEÇ'.tr : 'ÖĞRETİCİYE DEVAM'.tr;
 }

@@ -61,6 +61,10 @@ abstract class MatchResultSummary with _$MatchResultSummary {
     /// 106: bu maçın verdiği etkinlik altını (yalnız günün ilk galibiyeti)
     int? eventCoins,
 
+    /// 107: haftalık serinin kaçıncı maçı (1-10) ve verdiği puan (100, 50, 0)
+    int? seriesSlot,
+    int? seriesPoints,
+
     /// Maçın kural sürümünde kart el değiştirir mi? null: eski sunucu
     /// (bilinmiyor; eski metinler gösterilir).
     bool? cardTransfer,

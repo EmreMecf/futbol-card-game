@@ -282,7 +282,7 @@ class _BodyState extends State<_Body> {
         onClose: () async {
           // 093: süresi geldiyse zorunlu reklam (maç bitti, doğal ara)
           // Öğreticide, hafta sonu kupasında ve günün maçında zorunlu reklam yok
-          if (vm.matchState?.isTutorial != true && vm.matchState?.cupStage == null && vm.matchState?.eventMode == null) {
+          if (vm.matchState?.isTutorial != true && vm.matchState?.cupStage == null && vm.matchState?.eventMode == null && vm.matchState?.seriesSlot == null) {
             await showForcedAdIfDue();
           }
           if (context.mounted) context.go(AppRoutes.home);
@@ -301,6 +301,8 @@ class _BodyState extends State<_Body> {
             context.go(AppRoutes.weekendCup);
           } else if (state?.eventMode != null) {
             context.go(AppRoutes.dailyMatch);
+          } else if (state?.seriesSlot != null) {
+            context.go(AppRoutes.matchSeries);
           } else {
             await showForcedAdIfDue();
             if (!context.mounted) return;
@@ -506,6 +508,8 @@ class _Scoreboard extends StatelessWidget {
         ? 'BRONZ KUPASI {p}/3 · ÖDÜLSÜZ'.trArgs({'p': d.cupStage!})
         : DailyMode.of(d.eventMode) != null
         ? '{m} · GÜNÜN MAÇI'.trArgs({'m': DailyMode.of(d.eventMode)!.title})
+        : d.seriesSlot != null
+        ? 'MAÇ SERİSİ {p}/10'.trArgs({'p': d.seriesSlot!})
         : d.mode == 'friendly'
         ? 'ARKADAŞ MAÇI · ÖDÜL YOK'.tr
         : (d.isTutorial ? 'ÖĞRETİCİ · ÖDÜLSÜZ'.tr : (d.isTraining ? 'ANTRENMAN · ÖDÜLSÜZ'.tr : 'DERECELİ'.tr));

@@ -17,6 +17,7 @@ import 'package:futbol_card_server/routes/album_routes.dart';
 import 'package:futbol_card_server/routes/club_routes.dart';
 import 'package:futbol_card_server/routes/cup_routes.dart';
 import 'package:futbol_card_server/routes/daily_match_routes.dart';
+import 'package:futbol_card_server/routes/match_series_routes.dart';
 import 'package:futbol_card_server/routes/character_routes.dart';
 import 'package:futbol_card_server/routes/chest_routes.dart';
 import 'package:futbol_card_server/routes/economy_routes.dart';
@@ -246,6 +247,7 @@ Future<void> main(List<String> args) async {
   api.mount('/captain', korumali.addHandler(captainRoutes(db).call));
   api.mount('/cup', korumali.addHandler(cupRoutes(db).call));
   api.mount('/daily-match', korumali.addHandler(dailyMatchRoutes(db).call));
+  api.mount('/match-series', korumali.addHandler(matchSeriesRoutes(db).call));
   api.mount('/albums', korumali.addHandler(albumRoutes(db).call));
   api.mount('/clubs', korumali.addHandler(clubRoutes(db).call));
   api.mount('/tournament', korumali.addHandler(tournamentRoutes(db).call));
