@@ -62,17 +62,21 @@ begin
   end loop;
 end \$\$;" >/dev/null
 
+# Göçten ÖNCE var olan hesaplar. Göç yeni sistem hesabı ekleyebilir (108: botlar);
+# iz yalnız bu hesapları karşılaştırır. Eksilen ya da değişen hesap yine yakalanır.
+sql "create table _kontrol_hesap as select id from users" >/dev/null
+HESAP="(select id from _kontrol_hesap)"
 IZ="select md5(string_agg(x, '|' order by x)) from (
-  select 'u:' || md5(string_agg(id || ':' || coins || ':' || mmr || ':' || protection_slots || ':' || wins || ':' || losses || ':' || draws, ',' order by id)) x from users
-  union all select 'uc:' || md5(coalesce(string_agg(id || ':' || owner_id || ':' || card_id, ',' order by id), '')) from user_cards
+  select 'u:' || md5(string_agg(id || ':' || coins || ':' || mmr || ':' || protection_slots || ':' || wins || ':' || losses || ':' || draws, ',' order by id)) x from users where id in $HESAP
+  union all select 'uc:' || md5(coalesce(string_agg(id || ':' || owner_id || ':' || card_id, ',' order by id), '')) from user_cards where owner_id in $HESAP
   union all select 'ct:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from card_transfers t
   union all select 'm:' || md5(coalesce(string_agg(id || ':' || status || ':' || rules_version || ':' || coalesce(winner_id::text, '-'), ',' order by id), '')) from matches
   union all select 'mh:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from match_hands t
   union all select 'ch:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from user_chests t
-  union all select 'pp:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from player_progress t
-  union all select 'el:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from economy_ledger t
+  union all select 'pp:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from player_progress t where t.user_id in $HESAP
+  union all select 'el:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from economy_ledger t where t.user_id in $HESAP
   union all select 'us:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from user_seasons t
-  union all select 'ui:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from user_items t
+  union all select 'ui:' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from user_items t where t.user_id in $HESAP
 ) z"
 OZET="select (select count(*) from matches where status = 'finished') || ' mac, ' ||
              (select count(*) from card_transfers) || ' transfer, ' ||

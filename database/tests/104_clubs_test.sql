@@ -1,5 +1,11 @@
 -- 104: Kulüpler — kapalı, tek kulüp, davet, sınır, kaptan devri, uygun maç, hedef, tek ödül, ban/silme.
 BEGIN;
+-- 110 V2'yi açar; bu test kapalı hâlden başlar
+INSERT INTO economy_config_versions (kind, version, payload, note)
+SELECT 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{"arena_hub_v1": false, "daily_match_v1": false,
+  "match_series_v1": false, "weekend_cup_v1": false, "clubs_v1": false, "albums_v1": false, "friend_rematch_v1": false,
+  "academy_v2": false, "turning_point_v1": false}'::jsonb, 'test: V2 kapali'
+FROM economy_config_versions WHERE kind = 'feature_flags';
 create function pg_temp.kod(p text) returns text language plpgsql as $$
 declare v text; begin execute p; return 'OK'; exception when raise_exception then get stacked diagnostics v = message_text; return split_part(v, ':', 1); end $$;
 -- Biten maç kurar: tur sayısı, mod, zaman; p_teslim = p1 kart bitmeden teslim oldu

@@ -1,5 +1,11 @@
 -- 102: rövanş — kapalı, çift onay, ret, süre, bağlantı kopması, seri sınırı, varlıkların değişmemesi.
 BEGIN;
+-- 110 V2'yi açar; bu test kapalı hâlden başlar
+INSERT INTO economy_config_versions (kind, version, payload, note)
+SELECT 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{"arena_hub_v1": false, "daily_match_v1": false,
+  "match_series_v1": false, "weekend_cup_v1": false, "clubs_v1": false, "albums_v1": false, "friend_rematch_v1": false,
+  "academy_v2": false, "turning_point_v1": false}'::jsonb, 'test: V2 kapali'
+FROM economy_config_versions WHERE kind = 'feature_flags';
 -- Kural hatası bekleyen yardımcı
 CREATE FUNCTION pg_temp.hata(p_sql text, p_kod text) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v text;

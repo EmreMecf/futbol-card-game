@@ -15,21 +15,21 @@ Son güncelleme: 24.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | No | Özellik | Durum | Anahtar |
 |---|---|---|---|
 | A0 | Akademiden çıkış nedeni | Bitti | yok (yalnız kayıt) |
-| 01 | Kısa Kaptan Akademisi | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `academy_v2`, kapalı |
+| 01 | Kısa Kaptan Akademisi | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `academy_v2`, 110 ile açılır |
 | A1 | İlk hamle süresi, 24 saatte ilk maç, 10 dakikada ikinci maç, D1/D7 ayrımı | Kod ve yerel testler bitti | yok (yalnız kayıt ve rapor) |
-| 02 | Maçın kırılma anı | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `turning_point_v1`, kapalı |
+| 02 | Maçın kırılma anı | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `turning_point_v1`, 110 ile açılır |
 | 03 | Kaptanın Hamlesi (7 günlük soru) | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `captain_daily_v1`, kapalı |
 | A2 | Kuyruk çakışması düzeltmesi | Kod ve yerel testler bitti | yok (hata düzeltmesi) |
 | A2 | Aramada antrenmana erken geçiş deneyi | Kod ve yerel testler bitti; tarayıcı ve telefon testi yok | `early_training_v1`, kapalı |
-| 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `weekend_cup_v1`, kapalı |
-| 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `albums_v1`, kapalı |
-| 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; tarayıcı ve telefon testi yok | `friend_rematch_v1`, kapalı |
+| 04 | Hafta sonu etkinliği: Bronz Kupası | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `weekend_cup_v1`, 110 ile açılır |
+| 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `albums_v1`, 110 ile açılır |
+| 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; tarayıcı ve telefon testi yok | `friend_rematch_v1`, 110 ile açılır |
 | 07 | Hareketli kart görünümleri | Kod ve yerel testler bitti; gerçek telefon ölçümü yok | `animated_cards_v1`, kapalı |
-| 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `clubs_v1`, kapalı |
+| 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `clubs_v1`, 110 ile açılır |
 | 09 | Haftalık taktik turnuvası | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `tactic_tournament_v1`, kapalı |
-| 11 | Yeni düzen, adım 1-3: ana sayfa, alt menü, mod listesi, dolu mağaza, sezon, sosyal, profil, sıralama, envanter ([ayrıntı](V2_ARENA_DUZENI.md)) | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `arena_hub_v1`, kapalı |
-| 12 | Günün Maçı: her gün başka kuralla oynanan maç; 03 ve 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `daily_match_v1`, kapalı |
-| 13 | Haftalık maç serisi: on maç, puan, sıralama ve haftada 100 altın; 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `match_series_v1`, kapalı |
+| 11 | Yeni düzen, adım 1-3: ana sayfa, alt menü, mod listesi, dolu mağaza, sezon, sosyal, profil, sıralama, envanter ([ayrıntı](V2_ARENA_DUZENI.md)) | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `arena_hub_v1`, 110 ile açılır |
+| 12 | Günün Maçı: her gün başka kuralla oynanan maç; 03 ve 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `daily_match_v1`, 110 ile açılır |
+| 13 | Haftalık maç serisi: on maç, puan, sıralama ve haftada 100 altın; 09'un yerine | Kod ve yerel testler bitti; gerçek tarayıcıda açıldı, telefon testi yok | `match_series_v1`, 110 ile açılır |
 | 10 | Teknik direktör kariyeri | Yapılmıyor; proje sahibi erteledi (24.12.2026) | |
 
 ## A0 ve 01: denetim

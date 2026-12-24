@@ -64,10 +64,12 @@ for m in "${MIGRATIONLAR[@]}"; do
 done
 echo "   ${#MIGRATIONLAR[@]} migration uygulandı"
 
+# Senaryo uzun akademiyi baştan sona oynar; 110 kısa akademiyi açtığı için burada
+# kapatılır. Öteki V2 özellikleri canlıdaki gibi açık kalır.
 echo "== 2) Antrenman modu (yalnız bu geçici veritabanında)"
 "$PSQL" -d "$DB" -v ON_ERROR_STOP=1 -q -c "
   insert into economy_config_versions(kind, version, payload, note)
-  select 'feature_flags', version + 1, payload || '{\"training_mode\": true}'::jsonb, 'e2e: antrenman acik'
+  select 'feature_flags', version + 1, payload || '{\"training_mode\": true, \"academy_v2\": false}'::jsonb, 'e2e: antrenman acik'
   from economy_config_versions where kind = 'feature_flags'
   order by version desc limit 1;" >/dev/null
 
