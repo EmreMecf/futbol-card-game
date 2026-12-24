@@ -27,7 +27,7 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | 07 | Hareketli kart görünümleri | Kod ve yerel testler bitti; gerçek telefon ölçümü yok | `animated_cards_v1`, kapalı |
 | 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `clubs_v1`, kapalı |
 | 09 | Haftalık taktik turnuvası | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `tactic_tournament_v1`, kapalı |
-| 10 | Teknik direktör kariyeri | Başlamadı | |
+| 10 | Teknik direktör kariyeri | Yapılmıyor; proje sahibi erteledi (24.12.2026) | |
 
 ## A0 ve 01: denetim
 
@@ -287,4 +287,4 @@ alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-10 Teknik direktör kariyeri.
+Proje sahibinin kararı bekleniyor. 10 Teknik direktör kariyeri ertelendi.
