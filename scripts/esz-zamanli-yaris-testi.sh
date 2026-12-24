@@ -207,4 +207,45 @@ sleep 0.6
 YANIT=$("$PSQL" -d "$DB" -q -tA -c "select friend_rematch_request('$B', '$F')" 2>&1 | grep -o 'rematch_opponent_busy' | head -1 || true); wait
 kontrol "rovans: rakip o an baska maca girdi: ikinci mac kurulmaz" "$(suren):$YANIT" "1:rematch_opponent_busy"
 
+# ---- 11) Kulupler (104): ayni anda kurma, katilma, doluluk, ayrilma ve odul ----
+teslim
+sql "insert into economy_config_versions (kind, version, payload, note)
+     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"clubs_v1\": true}'::jsonb, 'yaris testi'
+     from economy_config_versions where kind = 'feature_flags';
+     insert into matches (player1_id, player2_id, current_turn_id, lead_player_id, turn_deadline, status, winner_id, loser_id, finished_at)
+     values ('$C', '$A', '$C', '$C', now(), 'finished', '$C', '$A', now());
+     insert into friendships (user_low, user_high, requested_by, status)
+     select least(x, y), greatest(x, y), x, 'accepted' from (values ('$A'::uuid, '$B'::uuid), ('$A', '$C'), ('$B', '$C')) t(x, y) on conflict do nothing" >/dev/null
+uyelik() { sql "select count(*) from club_members where left_at is null and user_id = '$1'"; }
+davet() { sql "select club_invite('$1', '$2')" >/dev/null; sql "select id from club_invites where from_id = '$1' and to_id = '$2' and status = 'pending'"; }
+paralel 6 "select club_create('$A', 'red', 'wolves')"
+kontrol "kulup: 6 paralel kurma: tek kulup, tek uyelik" "$(sql "select count(*) from clubs"):$(uyelik "$A")" "1:1"
+sql "select club_create('$B', 'blue', 'foxes')" >/dev/null
+D1=$(davet "$A" "$C"); D2=$(davet "$B" "$C")
+for i in 1 2 3; do arka "select club_respond('$C', '$D1', true)"; arka "select club_respond('$C', '$D2', true)"; done; wait
+kontrol "kulup: iki davet ayni anda kabul: tek uyelik" "$(uyelik "$C")" "1"
+sql "select club_leave('$C'); select club_leave('$B')" >/dev/null
+# Son bos yer icin iki kisi yarisir (sinir bu gecici veritabaninda 2)
+sql "create or replace function _club_rules() returns jsonb language sql immutable as 'select ''{\"max_members\": 2, \"matches_per_member\": 5, \"min_players\": 3, \"min_mine\": 3, \"coins\": 200, \"invite_days\": 7, \"max_invites\": 20, \"cheers_per_day\": 5}''::jsonb'" >/dev/null
+sql "update club_invites set status = 'cancelled'" >/dev/null
+D1=$(davet "$A" "$C"); D2=$(davet "$A" "$B")
+arka "select club_respond('$C', '$D1', true)"; arka "select club_respond('$B', '$D2', true)"; wait
+KULUP=$(sql "select club_id from club_members where user_id = '$A' and left_at is null")
+kontrol "kulup: son yere iki kisi: tam 2 uye" "$(sql "select count(*) from club_members where club_id = '$KULUP' and left_at is null")" "2"
+DIGER=$(sql "select user_id from club_members where club_id = '$KULUP' and left_at is null and user_id <> '$A'")
+paralel 6 "select club_cheer('$A', 'thanks')"; paralel 3 "select club_cheer('$A', 'thanks')"
+kontrol "kulup: 9 paralel tebrik: gunluk sinir 5" "$(sql "select count(*) from club_cheers where user_id = '$A'")" "5"
+# Odul: hedef 15; ayni anda 6 istek
+sql "with m as (insert into matches (player1_id, player2_id, current_turn_id, lead_player_id, turn_deadline, status, winner_id, loser_id, finished_at)
+       select '$A', '$DIGER', '$A', '$A', now(), 'finished', '$A', '$DIGER', now() from generate_series(1, 15) returning id)
+     insert into club_contributions select id, '$A', '$KULUP', club_week(now()), now() from m" >/dev/null
+ONCE=$(sql "select coins from users where id = '$A'")
+paralel 6 "select club_claim('$A')"
+kontrol "kulup: 6 paralel odul istegi: tek 200 altin" "$(( $(sql "select coins from users where id = '$A'") - ONCE )):$(sql "select count(*) from club_rewards")" "200:1"
+# Kaptan devrederken devralan ayriliyor: kaptan her zaman uye
+arka "select club_manage('$A', '$DIGER', 'transfer')"; arka "select club_leave('$DIGER')"; wait
+kontrol "kulup: devir ile ayrilma ayni anda: kaptan uyedir" "$(sql "select exists (select 1 from club_members m where m.club_id = c.id and m.user_id = c.captain_id and m.left_at is null) from clubs c where id = '$KULUP'")" "t"
+arka "select club_leave('$A')"; arka "select club_leave('$DIGER')"; wait
+kontrol "kulup: herkes ayni anda ayrildi: kulup kapandi" "$(sql "select closed_at is not null and not exists (select 1 from club_members where club_id = '$KULUP' and left_at is null) from clubs where id = '$KULUP'")" "t"
+
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

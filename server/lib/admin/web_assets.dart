@@ -419,7 +419,10 @@ const SAYAC = {
   "friend_rematch.game2_started": "Serinin 2. maçı kuruldu", "friend_rematch.game3_started": "Serinin 3. maçı kuruldu",
   "friend_rematch.declined": "İstek reddedildi", "friend_rematch.cancelled": "İsteyen vazgeçti", "friend_rematch.left": "İstek yokken ayrılındı",
   animated_cards: "Hareketli kart görünümleri", "animated_cards.equipped_aurora": "Kuzey Işıkları kuşanıldı",
-  "animated_cards.equipped_ember": "Kor Alevi kuşanıldı", "animated_cards.equipped_comet": "Kuyruklu Yıldız kuşanıldı"};
+  "animated_cards.equipped_ember": "Kor Alevi kuşanıldı", "animated_cards.equipped_comet": "Kuyruklu Yıldız kuşanıldı",
+  clubs: "Kulüpler", "clubs.created": "Kulüp kuruldu", "clubs.invited": "Arkadaş davet edildi", "clubs.joined": "Davet kabul edildi",
+  "clubs.declined": "Davet reddedildi", "clubs.left": "Üye ayrıldı", "clubs.removed": "Kaptan üye çıkardı", "clubs.transferred": "Kaptanlık devredildi",
+  "clubs.contribution": "Kulüp üyesinin maçı sayıldı", "clubs.reward_claimed": "Haftalık ödül alındı", "clubs.cheer": "Tebrik gönderildi"};
 
 function basitTablo(rows, cols) {
   if (!rows || !rows.length) return el("p", {class: "state", text: "Kayıt yok."});

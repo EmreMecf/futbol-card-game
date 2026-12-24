@@ -25,7 +25,8 @@ Son güncelleme: 23.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilm
 | 05 | Koleksiyon albümleri ve profil vitrini | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `albums_v1`, kapalı |
 | 06 | Dostluk maçı rövanşı ve üç maçlık seri | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `friend_rematch_v1`, kapalı |
 | 07 | Hareketli kart görünümleri | Kod ve yerel testler bitti; gerçek telefon ölçümü yok | `animated_cards_v1`, kapalı |
-| 08–10 | Kulüp, turnuva, kariyer | Başlamadı | |
+| 08 | Kulüpler | Kod ve yerel testler bitti; gerçek tarayıcı ve cihaz testi yok | `clubs_v1`, kapalı |
+| 09–10 | Turnuva, kariyer | Başlamadı | |
 
 ## A0 ve 01: denetim
 
@@ -182,13 +183,35 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 - Bulunan, bu işin dışında: 550 karakter görselinden 40'ının arkası saydam değil, siyah. 1.0.1'de de var; katalogda 5 kart
   etkileniyor (Mason Cooper, Vincent Leclerc, Nolan Chevalier, Santiago Herrera, Emilia Molina).
 
-## Kanıt (23.12.2026)
+## 08: denetim ve yapılan
+
+- Kulüp sistemi yoktu; koddaki "club" sözcüğü kart özelliğidir. Arkadaşlık, engelleme, altın defteri, maç bitiş tetikleyicisi,
+  "gerçek maç" ölçütü ve sayaçlar yeniden kullanıldı. İkinci para, görev ya da kullanıcı sistemi yok.
+- Göç `104_clubs.sql`. Üye, kulübü olmayan arkadaşını davet eder (7 gün geçerli). Oyuncu aynı anda tek kulüptedir; kulüp en çok 20 kişi.
+- Kulüp adı hazır kelimelerden seçilir (12 × 12) ve iki dilde görünür. Serbest metin olmadığı için ad denetimi gerekmez.
+- Kaptan üye çıkarır, kaptanlığı devreder. Kaptan ayrılır, askıya alınır ya da hesabını silerse kaptanlık en eski üyeye geçer.
+  Son üye ayrılınca kulüp kapanır.
+- Haftalık hedef (pazartesi 00:00, Türkiye saati): o hafta kulüpte bulunan kişi başına 5 maç, en az 3 kişilik. Üye çıkarmak hedefi
+  düşürmez; hedefe ulaşıldıktan sonra katılan üye hedefi geri açmaz.
+- Uygun maç: dereceli ya da antrenman (kupa maçı dahil), en az 3 tur. Teslim olunan, otomatik oynanan ve dostluk maçı sayılmaz.
+  Katkı maç ve oyuncu başına tek satırdır, kazanıldığı kulüpte kalır.
+- Ödül: hedefe ulaşan kulüpte o hafta en az 3 maçı sayılan oyuncuya 200 altın. Oyuncu başına haftada bir kez; kulüp değiştirmek
+  ikinci ödülü açmaz, çıkarılan üye hakkını kaybetmez. Bu ve önceki haftanın ödülü alınabilir. **200 altın öneridir**, açmadan önce
+  proje sahibi onaylamalı.
+- Tebrik: altı hazır metin, günde 5. Engellenen oyuncunun tebriği görünmez.
+- Ekran: Arkadaşlar → kulüp düğmesi (davet ya da ödül varsa altın renkli). İşlem sonucu ekranın altında çıkar; ilk yazımda sayfanın
+  en üstündeydi ve aşağıdaki düğmeye basan oyuncu hatayı göremiyordu, test bunu yakaladı.
+- Hafta durumu kayıtlardan hesaplanır; maç bitişi kulüp kilidi beklemez.
+- Hesap silinince davet ve tebrikler silinir; katkı ve üyelik geçmişi adsız hesapta kalır (silinse arkadaşların hedefi bozulurdu).
+- Sınır: davet geldiğinde anlık bildirim yok; oyuncu Arkadaşlar ekranında görür. 1.0.1 kulübü göstermez ama maçı yine sayılır.
+
+## Kanıt (24.12.2026)
 
 | Test | Sonuç |
 |---|---|
 | `scripts/db-testleri.sh`: temiz kurulum, kural testleri, maç sürerken yükseltme | Geçti; eskiden beri bilinen "ikinci kez uygulanamaz" uyarısı sürüyor |
 | 094'ten 095'e, eski `-1` ve süren akademi kaydıyla | Geçti |
-| Sunucu analiz + 132 test, ortak modeller 53 test | Geçti |
+| Sunucu analiz + 133 test, ortak modeller 53 test | Geçti |
 | A1: gece yarısı, Türkiye günü, terk, izin, saklama süresi, yetki (096 testi) | Geçti |
 | 02: gerçek kurallarla oynanan 40 rastgele maçta 80 kırılma anı kayıtla karşılaştırıldı; rakip eli sızmıyor, kayıt değişmiyor | Geçti |
 | 02: yerel gerçek sunucuda iki hesapla tam maç; cevap 16 ms | Geçti |
@@ -214,7 +237,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 | 07: derlenmiş yerel sunucuda aynı anda 8 kuşanma | Tek sahiplik; geçti |
 | 07: güç ve mevki alanı üç temanın üç anında klasik kartla piksel piksel aynı; ad plakasında en çok 16/255 ton farkı | Geçti |
 | 07: ekran 280×653 – 2560×1440 arası 19 boyut, yazı 1,2 kat; TR ve EN | Geçti |
-| Flutter testleri | 1503 geçti, 45 atlandı, 29 kaldı |
+| 08: tek kulüp, davet kuralları, uygunsuz maçlar, hedef, üye değişimi, tek ödül, hafta sınırı, devir, askıya alma, silme, geri alma (104 testi) | Geçti |
+| 08: ayrı bağlantılarla aynı anda kurma, iki daveti kabul, son yer, tebrik sınırı, ödül, devir ile ayrılma, herkesin ayrılması | Geçti |
+| 08: derlenmiş yerel sunucuda iki hesapla kurma, davet, 16 katkı, aynı anda 8 ödül isteği, kapatıp açma | Tek 200 altın; veri kaldı; geçti |
+| 08: 19 ekran boyutu, yazı 1,2 kat, TR ve EN, düğme yüksekliği en az 40 (yatay telefonda 37) | Geçti |
+| Flutter testleri | 1530 geçti, 45 atlandı, 29 kaldı |
 | Kalan 29 test | Görsel karşılaştırma: `v21_collection` 7, `v21_inner` 17, `v21_rewards` 5. V2'den önce de aynı sayıda kalıyordu |
 | Kırılma anı 320×568, yazı 2 kat, İngilizce; ekran okuyucu etiketleri | Geçti |
 | Kısa akademi 320×568, 360×640, 390×844, 430×900; yazı 1,5 kata kadar; TR ve EN | Geçti |
@@ -228,11 +255,11 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
 
 ## Geri alma
 
-`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1`, `friend_rematch_v1` ya da `animated_cards_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
+`feature_flags` içinde `academy_v2`, `turning_point_v1`, `captain_daily_v1`, `early_training_v1`, `weekend_cup_v1`, `albums_v1`, `friend_rematch_v1`, `animated_cards_v1` ya da `clubs_v1` değeri `false` olan yeni sürüm. Akademi sonraki açılışta
 1.0.1 biçimine döner, kırılma anı hiç görünmez; veri silinmez. Kart temaları görünmez olur, sahiplik ve seçim durur;
-anahtar açılınca geri gelir. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
+anahtar açılınca geri gelir. Kulüpler görünmez olur, katkı yazılmaz; üyelik, katkı ve ödül kayıtları durur. A1 yalnız ek kayıt ve rapordur; sunucu eski sürüme
 alınırsa tablolar durur, kayıt durur.
 
 ## Sıradaki
 
-08 Kulüpler.
+09 Haftalık taktik turnuvası.

@@ -1,7 +1,7 @@
 import 'package:shared_models/shared_models.dart';
 
-import '../../core/l10n/app_language.dart';
 import '../../core/network/api_client.dart';
+import '../../core/utils/time_left.dart';
 
 /// 100 — BRONZ KUPASI. Zamanı, bölümü, kartları ve sonucu sunucu belirler.
 class CupApi {
@@ -82,11 +82,5 @@ class CupState {
   bool get completed => stageWon >= stages;
 
   /// Bitişe (etkinlik açıkken) ya da başlangıca kalan süre, sunucu saatiyle
-  String get timeLeft {
-    final left = (live ? endsAt! : startsAt!).difference(serverTime!);
-    final hours = left.inHours;
-    if (hours >= 24) return '{g} gün {s} saat'.trArgs({'g': hours ~/ 24, 's': hours % 24});
-    if (hours >= 1) return '{s} saat {d} dakika'.trArgs({'s': hours, 'd': left.inMinutes % 60});
-    return '{d} dakika'.trArgs({'d': left.inMinutes < 1 ? 1 : left.inMinutes});
-  }
+  String get timeLeft => timeLeftText((live ? endsAt! : startsAt!).difference(serverTime!));
 }

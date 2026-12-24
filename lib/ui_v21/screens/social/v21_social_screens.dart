@@ -11,6 +11,7 @@ import '../../../features/social/social_view_models.dart';
 import '../../components/v21_cosmetics.dart';
 import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
+import '../clubs/v21_club_entry.dart';
 import '../albums/v21_showcase.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../features/social/friend_challenge.dart';
@@ -102,6 +103,8 @@ class _FriendsBodyState extends State<_FriendsBody> {
           scale: k,
           onPressed: () => context.push(AppRoutes.referral),
         ),
+        // 104: kulüp (kapalıyken yer kaplamaz)
+        V21ClubEntry(scale: k),
         SizedBox(height: 12 * k),
         if (vm.actionError != null || vm.info != null) ...[
           Text(
