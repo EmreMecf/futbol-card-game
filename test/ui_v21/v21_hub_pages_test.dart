@@ -16,6 +16,10 @@ import 'package:futbol_card/features/leaderboard/domain/repositories/leaderboard
 import 'package:futbol_card/features/profile/presentation/viewmodel/profile_view_model.dart';
 import 'package:futbol_card/features/season/presentation/viewmodel/season_view_model.dart';
 import 'package:futbol_card/features/social/social_api.dart';
+import 'package:futbol_card/features/leaderboard/presentation/viewmodel/leaderboard_view_model.dart';
+import 'package:futbol_card/ui_v21/screens/home/v21_tournament_strip.dart';
+import 'package:futbol_card/ui_v21/screens/inner/v21_inventory_screen.dart';
+import 'package:futbol_card/ui_v21/screens/inner/v21_leaderboard_screen.dart';
 import 'package:futbol_card/ui_v21/screens/inner/v21_profile_screen.dart';
 import 'package:futbol_card/ui_v21/screens/season/v21_season_screen.dart';
 import 'package:futbol_card/ui_v21/screens/social/v21_social_screens.dart';
@@ -81,6 +85,7 @@ void main() {
       ..registerSingleton<LeaderboardRepository>(GoldenLeaderboardRepo())
       ..registerSingleton<ItemsRepository>(items)
       ..registerFactory<ItemsViewModel>(() => ItemsViewModel(items))
+      ..registerFactory<LeaderboardViewModel>(() => LeaderboardViewModel(getIt<LeaderboardRepository>(), session))
       ..registerFactory<SeasonViewModel>(() => SeasonViewModel(GoldenSeasonRepo()))
       ..registerFactory<ProfileViewModel>(
         () => ProfileViewModel(
@@ -133,6 +138,8 @@ void main() {
     'sezon': () => const V21SeasonScreen(),
     'sosyal': () => const V21FriendsScreen(),
     'profil': () => const V21ProfileScreen(),
+    'siralama': () => const V21LeaderboardScreen(),
+    'envanter': () => const V21InventoryScreen(),
   };
 
   Finder kaydirici() => find
@@ -191,6 +198,10 @@ void main() {
     ('profil', 'profil-takas', AppRoutes.sbc),
     ('profil', 'profil-davet', AppRoutes.referral),
     ('profil', 'profil-ayarlar', AppRoutes.settings),
+    ('envanter', 'git-chest_key', AppRoutes.chests),
+    ('envanter', 'git-joker_bronze', AppRoutes.progress),
+    ('envanter', 'envanter-sezon', AppRoutes.season),
+    ('envanter', 'envanter-magaza', AppRoutes.store),
   ]) {
     testWidgets('$anahtar $rota açar', (t) async {
       await kur(t, telefon, ekranlar[ad]!());
@@ -225,6 +236,41 @@ void main() {
     expect(find.byKey(const Key('kulup-giris')), findsNothing);
     expect(t.getSize(find.byKey(const Key('sosyal-siralama'))).width, greaterThan(340));
     expect(find.byKey(const Key('sosyal-en-iyiler')), findsNothing);
+  });
+
+  testWidgets('sıralama: kalan kupa, arkadaşlar arası sıra, soru şeridi yok', (t) async {
+    await kur(t, telefon, const V21LeaderboardScreen());
+    expect(find.byType(V21TournamentStrip), findsNothing);
+    expect(find.text('İlk 6 için 55 kupa daha topla'), findsOneWidget);
+    await dokun(t, find.byKey(const Key('siralama-arkadaslar')));
+    expect(find.byKey(const Key('arkadas-siralamasi')), findsOneWidget);
+    // Oyuncu 1.825, arkadaşlar 1.450: oyuncu birinci, arkadaşlar eşit ikinci
+    expect(
+      t.widgetList<V21RankRow>(find.byType(V21RankRow)).map((r) => (r.position, r.me)),
+      [(1, true), (2, false), (2, false)],
+    );
+    if (v21GoldenSkipReason == null) {
+      await expectLater(find.byKey(const Key('ekran')), matchesGoldenFile('goldens/v21_hub_siralama_arkadas_390x844.png'));
+    }
+  });
+
+  testWidgets('sıralama: arkadaşı olmayan arkadaş eklemeye gider', (t) async {
+    sosyal.statuses.clear();
+    await kur(t, telefon, const V21LeaderboardScreen());
+    await dokun(t, find.byKey(const Key('siralama-arkadaslar')));
+    await dokun(t, find.text('ARKADAŞ EKLE'));
+    expect(gidilen, AppRoutes.social);
+  });
+
+  testWidgets('envanter süzgeci ve kullanma', (t) async {
+    await kur(t, telefon, const V21InventoryScreen());
+    await dokun(t, find.byKey(const Key('envanter-gorunum')));
+    expect(find.text('Sandık anahtarı'), findsNothing);
+    expect(find.text('GİYİLİ'), findsOneWidget);
+    await dokun(t, find.byKey(const Key('envanter-esyalar')));
+    expect(find.text('Sandık anahtarı'), findsOneWidget);
+    await dokun(t, find.text('KULLAN'));
+    expect((getIt<ItemsRepository>() as GoldenItemsRepo).kullanilan, ['energy_drink']);
   });
 
   test('büyük ödüller: yalnız ulaşılmamış kademeler, sıradan altın yok', () {

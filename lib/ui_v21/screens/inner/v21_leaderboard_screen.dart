@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../../core/di/injection.dart';
+import '../../../core/utils/result.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/hub/arena_hub.dart';
 import '../../../features/leaderboard/presentation/viewmodel/leaderboard_view_model.dart';
+import '../../../features/social/social_api.dart';
 import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
 import '../home/v21_tournament_strip.dart';
@@ -34,13 +38,22 @@ class V21LeaderboardScreen extends StatelessWidget {
   );
 }
 
-class _Body extends StatelessWidget {
+class _Body extends StatefulWidget {
   const _Body();
+
+  @override
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  /// 106: GENEL | ARKADAŞLAR (yeni düzen)
+  bool _friends = false;
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<LeaderboardViewModel>();
     final entries = vm.entries;
+    final hub = ArenaHub.enabled.value;
     return V21InnerPage(
       title: 'SIRALAMA'.tr,
       route: AppRoutes.leaderboard,
@@ -57,11 +70,36 @@ class _Body extends StatelessWidget {
         width: 117,
       ),
       children: (context, k) => [
-        // 105: kapalıyken yer kaplamaz
-        V21TournamentStrip(scale: k, sidePadding: 0, gapBelow: true),
+        // 105: kapalıyken yer kaplamaz; yeni düzende soru etkinliği hiç görünmez
+        if (!hub) V21TournamentStrip(scale: k, sidePadding: 0, gapBelow: true),
         V21RankCard(rank: vm.myRank, position: vm.myPosition, scale: k),
+        if (hub) ...[
+          _NextRival(vm: vm, scale: k),
+          if (getIt.isRegistered<SocialApi>()) ...[
+            SizedBox(height: 12 * k),
+            Row(
+              children: [
+                for (final (f, label) in [(false, 'GENEL'.tr), (true, 'ARKADAŞLAR'.tr)]) ...[
+                  if (f) SizedBox(width: 8 * k),
+                  Expanded(
+                    child: V21FilterPill(
+                      key: Key('siralama-${f ? 'arkadaslar' : 'genel'}'),
+                      label: label,
+                      selected: _friends == f,
+                      height: 40,
+                      scale: k,
+                      onTap: () => setState(() => _friends = f),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
         SizedBox(height: 16 * k),
-        if (vm.isLoading && entries.isEmpty)
+        if (hub && _friends)
+          V21FriendsRanking(myId: vm.myUserId, myRank: vm.myRank, scale: k)
+        else if (vm.isLoading && entries.isEmpty)
           const Padding(
             padding: EdgeInsets.all(30),
             child: Center(child: CircularProgressIndicator(color: V21Colors.goldTop)),
@@ -77,7 +115,7 @@ class _Body extends StatelessWidget {
           )
         else ...[
           if (entries.length >= 3) ...[
-            _Podium(top: entries.take(3).toList(), myId: vm.myUserId, scale: k),
+            _stage(hub, k, _Podium(top: entries.take(3).toList(), myId: vm.myUserId, scale: k)),
             SizedBox(height: 14 * k),
           ],
           for (final e in entries.skip(entries.length >= 3 ? 3 : 0)) ...[
@@ -88,7 +126,7 @@ class _Body extends StatelessWidget {
               child: V21RankRow(
                 position: e.rankPosition,
                 name: e.userId == vm.myUserId ? '{username} (sen)'.trArgs({'username': e.username}) : e.username,
-                league: e.rankLabel,
+                league: hub ? _record(e) : e.rankLabel,
                 points: e.mmr,
                 me: e.userId == vm.myUserId,
                 seed: 'oyuncu-${e.userId}',
@@ -139,6 +177,157 @@ class _Body extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// "Master 3 · 24G 9M 2B"; maç sayısı yoksa yalnız lig
+String _record(LeaderboardEntry e) => e.wins + e.losses + e.draws == 0
+    ? e.rankLabel
+    : '${e.rankLabel} · ${'{wins}G {losses}M {draws}B'.trArgs({'wins': e.wins, 'losses': e.losses, 'draws': e.draws})}';
+
+/// Kürsünün arkasındaki sahne (yeni düzen)
+Widget _stage(bool on, double k, Widget podium) => !on
+    ? podium
+    : Container(
+        padding: EdgeInsets.fromLTRB(8 * k, 12 * k, 8 * k, 0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18 * k),
+          border: Border.all(color: V21Colors.ink, width: 3 * k),
+          gradient: const RadialGradient(center: Alignment(0, -0.4), radius: 1.1, colors: [Color(0xFF8A4BE8), Color(0xFF2E1675)]),
+        ),
+        child: podium,
+      );
+
+/// Oyuncunun hemen üstündeki rakip ve aradaki kupa farkı. Oyuncu listede
+/// değilse listenin son sırasına kalan fark. Birincide çizilmez.
+class _NextRival extends StatelessWidget {
+  final LeaderboardViewModel vm;
+  final double scale;
+  const _NextRival({required this.vm, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    final my = vm.myRank?.mmr;
+    if (my == null || vm.entries.isEmpty) return const SizedBox.shrink();
+    final i = vm.entries.indexWhere((e) => e.userId == vm.myUserId);
+    if (i == 0) return const SizedBox.shrink();
+    final rival = i > 0 ? vm.entries[i - 1] : vm.entries.last;
+    final gap = rival.mmr - my;
+    if (gap < 0) return const SizedBox.shrink();
+    final line = i > 0
+        ? '{ad} senden {n} kupa önde'.trArgs({'ad': rival.username, 'n': V21Format.thousands(gap)})
+        : 'İlk {s} için {n} kupa daha topla'.trArgs({'s': rival.rankPosition, 'n': V21Format.thousands(gap)});
+    return Padding(
+      padding: EdgeInsets.only(top: 8 * k),
+      child: Container(
+        key: const Key('siradaki-rakip'),
+        padding: EdgeInsets.symmetric(horizontal: 12 * k, vertical: 9 * k),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14 * k),
+          border: Border.all(color: V21Colors.ink, width: 2 * k),
+          gradient: const LinearGradient(colors: [Color(0xFFC21F55), Color(0xFF6B35C9)]),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.keyboard_double_arrow_up_rounded, size: 22 * k, color: V21Colors.goldTop),
+            SizedBox(width: 8 * k),
+            Expanded(
+              child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: V21Type.label(13 * k, weight: FontWeight.w900)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Arkadaşlar arası sıralama: sunucunun verdiği kupalar, oyuncu dahil
+class V21FriendsRanking extends StatefulWidget {
+  final String? myId;
+  final PlayerRank? myRank;
+  final double scale;
+  const V21FriendsRanking({super.key, required this.myId, required this.myRank, required this.scale});
+
+  @override
+  State<V21FriendsRanking> createState() => _V21FriendsRankingState();
+}
+
+class _V21FriendsRankingState extends State<V21FriendsRanking> {
+  List<PlayerSummary>? _friends;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    final l = (await Result.guard(getIt<SocialApi>().friends)).dataOrNull;
+    if (!mounted) return;
+    setState(() {
+      _friends = l?.friends ?? _friends;
+      _failed = l == null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = widget.scale;
+    final friends = _friends;
+    if (friends == null) {
+      return _failed
+          ? V21EmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: 'BAĞLANTI SORUNU'.tr,
+              message: 'Bilgi yüklenemedi. Bağlantını kontrol edip tekrar dene.'.tr,
+              actionLabel: 'TEKRAR DENE'.tr,
+              onAction: _load,
+              scale: k,
+            )
+          : const Padding(
+              padding: EdgeInsets.all(30),
+              child: Center(child: CircularProgressIndicator(color: V21Colors.goldTop)),
+            );
+    }
+    if (friends.isEmpty) {
+      return V21EmptyState(
+        icon: Icons.group_add_rounded,
+        title: 'HENÜZ ARKADAŞIN YOK'.tr,
+        message: 'Oyuncuları adıyla arayıp arkadaşlık isteği gönder.'.tr,
+        actionLabel: 'ARKADAŞ EKLE'.tr,
+        onAction: () => context.push(AppRoutes.social),
+        scale: k,
+      );
+    }
+    final rows = [
+      for (final p in friends)
+        (id: p.id, name: p.username, mmr: p.mmr, line: lastSeenText(p.online, p.lastSeenAt), me: false),
+      if (widget.myRank case final r?) (id: widget.myId ?? 'ben', name: 'Sen'.tr, mmr: r.mmr, line: r.label, me: true),
+    ]..sort((a, b) => b.mmr.compareTo(a.mmr));
+    return Column(
+      key: const Key('arkadas-siralamasi'),
+      children: [
+        for (final r in rows) ...[
+          V21Tap(
+            onTap: r.me ? null : () => context.push(AppRoutes.playerFor(r.id)),
+            child: V21RankRow(
+              // Eşit kupa eşit sıra
+              position: rows.indexWhere((x) => x.mmr == r.mmr) + 1,
+              name: r.name,
+              league: r.line,
+              points: r.mmr,
+              me: r.me,
+              seed: 'oyuncu-${r.id}',
+              scale: k,
+            ),
+          ),
+          SizedBox(height: 8 * k),
+        ],
       ],
     );
   }

@@ -22,7 +22,7 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 | 1 | Yeni ana sayfa, alt menü, mod listesi, Günün Maçı | Kod ve yerel testler bitti |
 | 2 | Dolu mağaza: günlük teklif, sandıklar, paketler, kozmetik, elmas tek sayfada bölüm bölüm | Kod ve yerel testler bitti |
 | 3 | Sezon, sosyal ve profil sayfaları | Kod ve yerel testler bitti |
-| 3b | Sıralama ve envanter sayfaları | Başlanmadı (sıralamada kupa simgesi düzeltildi) |
+| 3b | Sıralama ve envanter sayfaları | Kod ve yerel testler bitti |
 | 4 | Haftalık soru turnuvası yerine haftalık maç serisi | Başlanmadı |
 
 ## Adım 1: yapılan
@@ -89,6 +89,17 @@ Az oynayan oyuncuya oransal katkısı büyük, güç dengesine etkisi yok.
 - SOSYAL sekmesinde gelen istek sayısı rozeti vardır; ana sayfaya her dönüşte ve sayfa açılınca yenilenir.
 - **Profil:** lig ilerlemesi, sekiz kare kısayol (iki sıra), favori kartlar, simgeli başarımlar, son maçlar.
 - Yeni düzende sıralama satırlarında kupa sayısının yanında altın değil kupa simgesi vardır.
+
+## Adım 3b: sıralama ve envanter
+
+`arena_hub_v1` açıkken geçerlidir. Yeni sunucu ucu yok.
+
+- **Sıralama:** bir üst rakiple (listede olmayan oyuncu için listenin son sırasıyla) aradaki kupa farkı, sahneli kürsü
+  ve GENEL | ARKADAŞLAR seçimi. Satırlarda maç sayısı varsa galibiyet, mağlubiyet, beraberlik yazar.
+  Arkadaş sıralaması var olan arkadaş listesinden, oyuncu dahil edilerek çizilir; eşit kupa eşit sıra alır.
+- Haftalık taktik turnuvası (soru) şeridi yeni düzende sıralamada da görünmez.
+- **Envanter:** üstte ÜZERİMDEKİLER (altı görünüm yuvası), süzgeç, EŞYALAR, GELİŞİM ve GÖRÜNÜMLER bölümleri.
+  Envanterden kullanılmayan eşyada GİT düğmesi eşyanın harcandığı sayfayı açar. En altta SEZON YOLU ve MAĞAZA kutuları.
 
 ## Sınırlar
 
