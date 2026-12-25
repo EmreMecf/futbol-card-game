@@ -15,8 +15,8 @@
 #      integration_test/uctan_uca_test.dart
 #   5. Sunucuyu, chromedriver'ı ve veritabanını kapatır/siler.
 #
-# Bu betik UZUN AKADEMİ profilidir (academy_v2 kapalı). Kısa akademi + V2 +
-# bot profilini tool/ekonomi/bot_e2e.mjs iki ayrı oturumla dener.
+# Telefonda kısa akademi ve serbest hamle, geniş ekranda uzun akademi.
+# İki ayrı oturumla dereceli maçları ayrıca tool/ekonomi/bot_e2e.mjs dener.
 #
 # Ayarlar (isteğe bağlı):
 #   FLUTTER       flutter komutu (varsayılan: flutter)
@@ -67,17 +67,17 @@ for m in "${MIGRATIONLAR[@]}"; do
 done
 echo "   ${#MIGRATIONLAR[@]} migration uygulandı"
 
-# Senaryo uzun akademiyi baştan sona oynar; 110 kısa akademiyi açtığı için burada
-# kapatılır. Öteki V2 özellikleri canlıdaki gibi açık kalır.
+KISA=false
+if [ "$BOYUT" = "430,900" ]; then KISA=true; fi
 echo "== 2) Antrenman modu (yalnız bu geçici veritabanında)"
 "$PSQL" -d "$DB" -v ON_ERROR_STOP=1 -q -c "
   insert into economy_config_versions(kind, version, payload, note)
-  select 'feature_flags', version + 1, payload || '{\"training_mode\": true, \"academy_v2\": false}'::jsonb, 'e2e: antrenman acik'
+  select 'feature_flags', version + 1, payload || '{\"training_mode\": true, \"academy_v2\": $KISA}'::jsonb, 'e2e: antrenman acik'
   from economy_config_versions where kind = 'feature_flags'
   order by version desc limit 1;" >/dev/null
 AYAR=$("$PSQL" -d "$DB" -XAtc "select economy_flag('training_mode') || ',' || economy_flag('academy_v2') || ',' || economy_flag('arena_hub_v1') || ',' || economy_flag('bots_v1')")
-[ "$AYAR" = "true,false,true,true" ] || { echo "HATA: beklenmeyen ayarlar (antrenman,kısa akademi,V2,bot): $AYAR"; exit 1; }
-echo "   etkin ayarlar: antrenman açık, kısa akademi KAPALI, V2 ve bot açık"
+[ "$AYAR" = "true,$KISA,true,true" ] || { echo "HATA: beklenmeyen ayarlar (antrenman,kısa akademi,V2,bot): $AYAR"; exit 1; }
+echo "   etkin ayarlar: antrenman açık, academy_v2=$KISA, V2 ve bot açık"
 
 echo "== 3) API sunucusu (port $PORT)"
 (
@@ -113,7 +113,7 @@ if "$FLUTTER" drive \
     --driver=test_driver/integration_test.dart \
     --target=integration_test/uctan_uca_test.dart \
     "${CIHAZ[@]}" --browser-dimension="$BOYUT" \
-    --dart-define=API_BASE_URL="http://127.0.0.1:$PORT" 2>&1 | tee "$GUNLUK/test.txt" | grep -E "BEKLENEN|Adımlar|Ekran|Rota|All tests passed|Some tests failed|Error" ; then :; fi
+    --dart-define=E2E_SHORT="$KISA" --dart-define=API_BASE_URL="http://127.0.0.1:$PORT" 2>&1 | tee "$GUNLUK/test.txt" | grep -E "BEKLENEN|Adımlar|Ekran|Rota|All tests passed|Some tests failed|Error" ; then :; fi
 if grep -q "All tests passed" "$GUNLUK/test.txt"; then
   echo "   GEÇTİ"
   [ -f build/integration_response_data.json ] && cat build/integration_response_data.json

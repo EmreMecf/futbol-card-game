@@ -142,13 +142,21 @@ void main() {
     // 2) FTUE: all drills and sandbox guide actions, then home.
     await bekle(t, find.text('BAŞLAYALIM'), 'kayıt sonrası Kaptan Akademisi', saniye: 45);
     await bas(t, find.text('BAŞLAYALIM'), 'BAŞLAYALIM');
+    const short = bool.fromEnvironment('E2E_SHORT');
+    Finder player(AcademyCard c) => find.byWidgetPredicate((w) => w is V21PlayerCard && w.name == c.name.tr && w.onTap != null);
     for (var i = 0; i < AcademyLesson.lessons.length; i++) {
+      if (short && i == AcademyLesson.coreCount) {
+        await bekle(t, find.text('SERBEST HAMLE'), 'kısa akademi');
+        await bas(t, player(AcademyLesson.freeMove.hand.last), 'serbest seçim');
+        await bas(t, find.text('KARTI OYNA'), 'serbest hamle');
+        await bekle(t, find.text('BOTLA DENE'), 'bot seçeneği');
+        await bas(t, find.text('DERSLERE DEVAM ET'), 'kalan dersler');
+      }
       final lesson = AcademyLesson.lessons[i];
       await bekle(t, find.text(lesson.title.tr), 'akademi alıştırma ${i + 1}');
       if (lesson.choosePosition) {
         await bas(t, find.widgetWithText(ChoiceChip, lesson.position.label), 'mevki seç');
       }
-      Finder player(AcademyCard c) => find.byWidgetPredicate((w) => w is V21PlayerCard && w.name == c.name.tr && w.onTap != null);
       if (i == 0) {
         await bas(t, player(lesson.hand[1]), 'zayıf kart');
         await bas(t, find.text('KARTI OYNA'), 'yanlış hamle');
@@ -161,7 +169,7 @@ void main() {
         await bas(t, find.byKey(ValueKey('academy-${lesson.expectedTactic.code}')), 'taktik seç');
       }
       await bas(t, find.text('KARTI OYNA'), 'kartı oyna');
-      await bekle(t, find.text('HARİKA!'), 'doğru hamle');
+      await bekle(t, find.text(short ? 'TAMAMLANDI' : 'HARİKA!'), 'doğru hamle');
       await bas(t, find.text('SONRAKİ'), 'sonraki alıştırma');
     }
     for (final module in AcademyGuide.modules) {

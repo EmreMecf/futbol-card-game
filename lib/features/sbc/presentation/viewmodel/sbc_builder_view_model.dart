@@ -26,8 +26,15 @@ class SbcBuilderViewModel extends BaseViewModel {
 
   final OnceOperation _tekSefer;
 
-  SbcBuilderViewModel(this._repository, {required this.challenge, OnceOperation? once})
-      : _tekSefer = once ?? OnceOperation();
+  final bool Function() _ayniOturum;
+
+  SbcBuilderViewModel(
+    this._repository, {
+    required this.challenge,
+    OnceOperation? once,
+    bool Function()? isCurrentSession,
+  })  : _ayniOturum = isCurrentSession ?? (() => true),
+        _tekSefer = once ?? OnceOperation();
 
   // ------------------------------------------------------------------
   // DURUM
@@ -254,7 +261,7 @@ class SbcBuilderViewModel extends BaseViewModel {
   ///
   /// GERI ALINAMAZ. Arayuz bu cagriyi yapmadan once onay almali.
   Future<bool> submit() async {
-    if (!isComplete || _gonderiliyor) return false;
+    if (!_ayniOturum() || !isComplete || _gonderiliyor) return false;
 
     _gonderiliyor = true;
     safeNotify();
@@ -270,9 +277,11 @@ class SbcBuilderViewModel extends BaseViewModel {
         userCardIds: sirali,
         idempotencyKey: anahtar,
       ),
+      isCurrent: _ayniOturum,
     );
 
     _gonderiliyor = false;
+    if (!_ayniOturum()) return false;
 
     final hata = sonuc.errorOrNull;
     if (hata != null) {
