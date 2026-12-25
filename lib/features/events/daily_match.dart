@@ -14,9 +14,10 @@ class DailyMatchApi {
   Future<DailyMatchState> state() async => DailyMatchState.fromJson(await api.get('/daily-match'));
 
   /// Günün maçını arar; süren maç varsa onu döner. 120: önce gerçek rakip
-  /// aranır, cevap `queued` ise aynı [searchId] ile yinelenir.
-  Future<MatchFindResult> start(String searchId) async =>
-      MatchFindResult.fromJson(await api.post('/daily-match/start', govde: {'search_id': searchId}));
+  /// aranır, cevap `queued` ise aynı [searchId] ile yinelenir. 123: [day]
+  /// ekrandaki gündür; sunucuda gün değiştiyse cevap `cancelled` olur.
+  Future<MatchFindResult> start(String searchId, {String? day}) async =>
+      MatchFindResult.fromJson(await api.post('/daily-match/start', govde: {'search_id': searchId, 'day': ?day}));
 
   /// Aramayı bitirir. Maç o arada kurulduysa cevapta kimliği vardır.
   Future<MatchFindResult> cancel(String searchId) async =>
@@ -85,6 +86,9 @@ enum RewardStatus {
 
 class DailyMatchState {
   final bool open;
+
+  /// Sunucunun günü (İstanbul saati), `YYYY-AA-GG`
+  final String? day;
   final DailyMode? mode;
   final DateTime? endsAt;
   final DateTime? serverTime;
@@ -117,6 +121,7 @@ class DailyMatchState {
   const DailyMatchState({
     this.clock,
     this.open = false,
+    this.day,
     this.mode,
     this.endsAt,
     this.serverTime,
@@ -137,6 +142,7 @@ class DailyMatchState {
     return DailyMatchState(
       clock: ServerClock(DateTime.parse(j['server_time'] as String)),
       open: true,
+      day: j['day'] as String?,
       mode: mode,
       endsAt: DateTime.parse(j['ends_at'] as String),
       serverTime: DateTime.parse(j['server_time'] as String),

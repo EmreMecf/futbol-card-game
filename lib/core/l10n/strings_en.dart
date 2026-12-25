@@ -1665,6 +1665,7 @@ const Map<String, String> kEnStrings = {
   "{g} gün {s} saat": "{g} d {s} h",
   "{s} saat {d} dakika": "{s} h {d} min",
   "{d} dakika": "{d} min",
+  "Yeni gün başladı. Yeni kurala bakıp yeniden OYNA diyebilirsin.": "A new day has started. Check the new rule and tap PLAY again.",
   "Maç başlatılamadı. Bağlantını kontrol edip yeniden dene.": "The match could not start. Check your connection and try again.",
   "ETKİNLİK KAPALI": "EVENT CLOSED",
   "Hafta sonu etkinliği ilk maçından sonra açılır.": "The weekend event opens after your first match.",

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/core/auth/session_manager.dart';
@@ -81,6 +83,11 @@ class _Api implements ApiClient {
   final kimlikler = <String>{};
   final iptaller = <String>[];
   String? iptaldeMac;
+
+  /// 123: başlatma isteğindeki günler; [gunBitti] ise sunucu aramayı bitirir
+  final gunler = <String?>[];
+  bool gunBitti = false;
+  Completer<Map<String, dynamic>>? ilkCevap;
   Map<String, dynamic> bayrak = {'arena_hub_v1': true};
   bool kupaAcik = true;
 
@@ -90,6 +97,12 @@ class _Api implements ApiClient {
     if (i.memberName == #post && yol == '/daily-match/start') {
       baslatma++;
       kimlikler.add((i.namedArguments[#govde] as Map)['search_id'] as String);
+      gunler.add((i.namedArguments[#govde] as Map)['day'] as String?);
+      if (ilkCevap != null) return ilkCevap!.future;
+      if (gunBitti) {
+        gunBitti = false;
+        return Future.value(<String, dynamic>{'status': 'cancelled', 'match_id': null});
+      }
       if (hata == null && baslatma <= bekleme) return Future.value(<String, dynamic>{'status': 'queued', 'match_id': null});
       return hata != null ? Future<Map<String, dynamic>>.error(hata!) : Future.value(<String, dynamic>{'status': 'matched', 'match_id': 'm9', 'mode': 'training'});
     }
@@ -414,6 +427,48 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
       expect(oyna, findsOneWidget);
     });
+  });
+
+  testWidgets('ilk cevap gelmeden ekrandan çıkan ya da arka plana geçen oyuncunun araması biter', (t) async {
+    // Hata: iptal yalnız ilk "bekle" cevabından sonra gönderiliyordu
+    final cevap = api.ilkCevap = Completer<Map<String, dynamic>>();
+    await kur(t, telefon, const V21DailyMatchScreen());
+    await t.tap(find.byKey(const Key('gunun-maci-oyna')));
+    await t.pump();
+    expect(find.byKey(const Key('gunun-maci-vazgec')), findsOneWidget, reason: 'arama basınca başlar');
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await t.pump();
+    expect(api.iptaller, [api.kimlikler.single]);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump();
+    await t.tap(find.byKey(const Key('gunun-maci-oyna')));
+    await t.pump();
+    await t.pumpWidget(const SizedBox());
+    expect(api.iptaller, hasLength(2));
+    cevap.complete({'status': 'matched', 'match_id': 'm9'});
+    await t.pump(const Duration(seconds: 3));
+    expect(gidilen, isNull, reason: 'geç cevap maça sokmaz');
+  });
+
+  testWidgets('gece yarısı: arama biter, yeni gün ve bilgi gösterilir', (t) async {
+    api.bekleme = 99;
+    await kur(t, telefon, const V21DailyMatchScreen());
+    await t.tap(find.byKey(const Key('gunun-maci-oyna')));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(api.gunler, ['2027-01-04']);
+    api
+      ..gunBitti = true
+      ..gun = {..._gun(mode: 'full_energy'), 'day': '2027-01-05'};
+    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('Yeni gün başladı'), findsOneWidget);
+    expect(find.text('ENERJİ YAĞMURU'), findsOneWidget);
+    expect(gidilen, isNull);
+    await t.tap(find.byKey(const Key('gunun-maci-oyna')));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(api.gunler.last, '2027-01-05');
   });
 
   testWidgets('bağlantı hatası gösterilir; kural reddi durumu yeniler', (t) async {

@@ -3,14 +3,15 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/session_manager.dart';
 import '../../../core/di/injection.dart';
-import '../../../core/error/app_exception.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/period_ticker.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/events/daily_match.dart';
+import '../../../features/events/daily_match_search.dart';
 import '../../ui_v21.dart';
 import 'v21_event_card.dart';
 
@@ -30,32 +31,38 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
   DailyMatchState? _s;
   String? _error;
   String? _startError;
-  bool _busy = false;
-
-  /// 120: süren aramanın kimliği; vazgeçince değişir, eski cevap yok sayılır
-  String? _searchId;
-
-  /// Sunucu "bekle" dedi: rakip aranıyor paneli görünür
-  bool _searching = false;
-  Timer? _poll;
+  String? _notice;
+  late final DailyMatchSearch _search = DailyMatchSearch(
+    _api,
+    session: getIt.isRegistered<SessionManager>() ? getIt<SessionManager>() : null,
+    onMatch: (id) => context.go(AppRoutes.matchWithId(id)),
+    onEnd: _searchEnded,
+  );
   late final AppLifecycleListener _background;
 
   @override
   void initState() {
     super.initState();
-    // Arka plana geçen oyuncu maça çekilmesin
-    _background = AppLifecycleListener(onHide: () {
-      if (_searching) unawaited(_cancel());
-    });
+    _search.addListener(_refresh);
+    _background = AppLifecycleListener(
+      // Arka plana geçen oyuncu maça çekilmesin
+      onHide: _search.cancel,
+      // Vazgeçme ulaşmadan maç kurulduysa dönünce "MAÇA DÖN" görünür
+      onShow: () => unawaited(_load()),
+    );
     unawaited(_load());
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
     _background.dispose();
-    final id = _searchId;
-    if (id != null && _searching) unawaited(Result.guard(() => _api.cancel(id)));
+    _search
+      ..removeListener(_refresh)
+      ..dispose();
     super.dispose();
   }
 
@@ -64,7 +71,7 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
 
   @override
   Future<void> refreshPeriod() async {
-    if (!_busy) await _load();
+    if (!_search.active) await _load();
   }
 
   Future<void> _load() async {
@@ -76,61 +83,21 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
     });
   }
 
-  Future<void> _play() async {
-    if (_busy) return;
-    final search = ApiClient.newIdempotencyKey();
-    setState(() {
-      _busy = true;
-      _startError = null;
-      _searchId = search;
-    });
-    await _ask(search);
+  void _play() {
+    _startError = _notice = null;
+    _search.start(day: _s?.day);
   }
 
-  /// Aramayı sorar; rakip bekleniyorsa 2 saniye sonra yineler.
-  /// Bekleme süresini ve bota geçişi sunucu belirler.
-  Future<void> _ask(String search, {int failures = 0}) async {
-    final r = await Result.guard(() => _api.start(search));
-    if (!mounted || _searchId != search) return;
-    final found = r.dataOrNull;
-    if (found?.matchId case final id?) return _enter(id);
-    // Arama sırasında kısa bağlantı kopması aramayı bitirmez
-    final retry = _searching && r.errorOrNull?.type != AppErrorType.gameRule && found == null && failures < 2;
-    if (found?.isWaiting == true || retry) {
-      setState(() => _searching = true);
-      _poll = Timer(const Duration(seconds: 2), () => _ask(search, failures: retry ? failures + 1 : 0));
+  Future<void> _searchEnded(DailySearchEnd reason) async {
+    if (!mounted) return;
+    if (reason == DailySearchEnd.offline) {
+      setState(() => _startError = 'Maç başlatılamadı. Bağlantını kontrol edip yeniden dene.'.tr);
       return;
     }
-    if (_searching) unawaited(Result.guard(() => _api.cancel(search)));
-    _searchId = null;
-    _searching = false;
-    // Kural reddi (etkinlik kapandı): güncel durum gösterilir
-    final rule = r.errorOrNull?.type == AppErrorType.gameRule;
-    if (rule) await _load();
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (!rule) _startError = 'Maç başlatılamadı. Bağlantını kontrol edip yeniden dene.'.tr;
-    });
-  }
-
-  void _enter(String matchId) {
-    _searching = false;
-    context.go(AppRoutes.matchWithId(matchId));
-  }
-
-  Future<void> _cancel() async {
-    final id = _searchId;
-    if (id == null) return;
-    _poll?.cancel();
-    setState(() {
-      _searchId = null;
-      _searching = false;
-      _busy = false;
-    });
-    final r = await Result.guard(() => _api.cancel(id));
-    // Vazgeçerken rakip bulunduysa maç başlamıştır
-    if (r.dataOrNull?.matchId case final match? when mounted) _enter(match);
+    // Güncel gün ve kural gösterilir
+    await _load();
+    if (!mounted || reason != DailySearchEnd.dayChanged) return;
+    setState(() => _notice = 'Yeni gün başladı. Yeni kurala bakıp yeniden OYNA diyebilirsin.'.tr);
   }
 
   @override
@@ -174,7 +141,8 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
         onTap: null,
       ),
       SizedBox(height: 14 * k),
-      if (_searching) ...[
+      // Süren maça dönerken aranacak rakip yoktur
+      if (_search.active && s.matchId == null) ...[
         Semantics(
           key: const Key('gunun-maci-araniyor'),
           liveRegion: true,
@@ -197,7 +165,7 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
           label: 'VAZGEÇ'.tr,
           tone: V21ButtonTone.red,
           scale: k,
-          onPressed: _cancel,
+          onPressed: _search.cancel,
         ),
       ] else
       V21GameButton(
@@ -206,7 +174,7 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
         tone: s.matchId != null ? V21ButtonTone.green : V21ButtonTone.gold,
         size: V21ButtonSize.hero,
         scale: k,
-        status: _busy ? V21ButtonStatus.loading : V21ButtonStatus.normal,
+        status: _search.busy ? V21ButtonStatus.loading : V21ButtonStatus.normal,
         onPressed: _play,
       ),
       if (s.rewardCoins > 0)
@@ -234,12 +202,17 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
             ],
           ),
         ),
-      if (_startError != null)
+      if (_startError ?? _notice case final message?)
         Padding(
+          key: const Key('gunun-maci-mesaj'),
           padding: EdgeInsets.only(top: 8 * k),
           child: Semantics(
             liveRegion: true,
-            child: Text(_startError!, textAlign: TextAlign.center, style: small.copyWith(color: const Color(0xFFFF8A9B))),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: small.copyWith(color: _startError != null ? const Color(0xFFFF8A9B) : V21Colors.goldTop),
+            ),
           ),
         ),
       SizedBox(height: 14 * k),
