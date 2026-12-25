@@ -16,8 +16,25 @@ Sıra önemlidir. Bir adım bitmeden sonrakine geçme.
 **6. adım Apple'a göndermeden önce yapılır.** İnceleyen kişi yeni özellikleri görmelidir; incelemeden sonra açılan
 gizli özellik ret nedenidir (kural 2.3.1). Anahtarlar açıkken 1.0.1 uygulaması da çalışır; denendi.
 
-Sorun çıkarsa: `scripts/production-v2-kapat.sql`. Render'daki "Rollback" düğmesini kullanma
-([neden](V2_KABUL_RAPORU.md)).
+Sorun çıkarsa aşağıdaki betiklere bak. Render'daki "Rollback" düğmesini kullanma ([neden](V2_KABUL_RAPORU.md)).
+
+## Açma ve geri dönüş betikleri
+
+Hepsi elle çalıştırılır (Render → veritabanı → bağlantı komutu → `psql ... -f <betik>`), yeniden çalıştırılabilir, oyuncu
+verisine dokunmaz ve sonunda anahtarların son hâlini yazar. Sunucu yayımlamak gerekmez.
+
+| Durum | Betik | Sonuç |
+|---|---|---|
+| Yalnız Günün Maçı'ndaki gerçek rakip araması sorunlu | `scripts/production-gercek-rakip-kapat.sql` | Günün Maçı açık kalır, doğrudan botla başlar |
+| Arama yeniden açılacak | `scripts/production-gercek-rakip-ac.sql` | 20 saniye gerçek rakip, sonra bot |
+| V2'nin tamamı kapatılacak | `scripts/production-v2-kapat.sql` | `daily_match_pvp_v1` dahil 15 anahtar kapanır |
+| Sorun giderildi, önceki hâle dönülecek | `scripts/production-v2-geri-yukle.sql` | Kapatmadan önce açık olan açılır, kapalı olan kapalı kalır |
+| Yayın listesindeki her şey açılacak | `scripts/production-v2-ac.sql` | 11 anahtar açılır; bilerek kapatılmış olanı da açar |
+
+Kapatmadan sonra bir V2 anahtarı elle değiştirildiyse geri yükleme hiçbir şey yazmadan durur. Önce karar verilir, sonra
+açma betiği ya da elle ayar kullanılır. Kapatma süren maçı bitirmez; oyuncu maçını tamamlar.
+
+Beş betik `database/tests/v2_flag_scripts_test.sql` ile her CI çalışmasında boş bir veritabanında denenir.
 
 ## Güvenilirlik düzeltmeleri: 111-118 (25.12.2026)
 
@@ -33,7 +50,7 @@ Dal: `fix/v2-guvenilirlik`. V2 ve botlar açık kalır; hiçbir özellik anahtar
 Her adımdan önce Render → veritabanı → Export.
 
 **Göç 120 (Günün Maçı'nda gerçek rakip):** sunucuyla birlikte açık gelir, ama yalnız yeni mobil yapı gerçek rakip arar.
-Sunucu kodu geri alınırsa önce `daily_match_pvp_v1` kapatılır.
+Sunucu kodu geri alınırsa önce `scripts/production-gercek-rakip-kapat.sql` çalıştırılır.
 
 **Yalnız sunucuyla düzelen:** kart takası, iptalden sonra maça girme, bot hamle süresi ve havuzu, kaybolan etkinlik
 ödülünün görünmesi, kırılma anının enerji hesabı, yönetim paneli.
@@ -58,6 +75,13 @@ gönderilirse ikinci paket açılır ve ikinci kez altın harcanır. Bu 1.0.1'de
 | Botla geçen dereceli maç payı | Yönetim paneli | Beklenen değer yok; yalnız izlenir |
 
 `event_payout_retry` kendiliğinden çalışmaz. Eski ödenmemiş hakları ödemek proje sahibinin kararıdır.
+
+## Son düzeltmeler: 123 ve yeni mobil yapı
+
+Dal: `fix/v2-final-production-stability`. Ayrıntı: [V2_FINAL_PRODUCTION_AUDIT.md](V2_FINAL_PRODUCTION_AUDIT.md).
+
+1. Yedek, sonra **önce sunucu** yayımlanır (göç 123 ve `GET /api/packs/<slug>/order`). Eski uygulama bu sunucuyla çalışır.
+2. **Sonra** mobil yapı alınır. Yeni uygulama yarım kalan paket siparişini bu adresten sorar.
 
 ## Açılan ve kapalı kalan özellikler
 

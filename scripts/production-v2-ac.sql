@@ -5,8 +5,12 @@
 --   göndermeden ÖNCE (sıra: docs/V2_YAYIN_ADIMLARI.md). Elle çalıştırılır;
 --   kendiliğinden çalışmaz.
 -- Kapatmak için: production-v2-kapat.sql
+-- Kapatmadan önceki ayarlara dönmek için: production-v2-geri-yukle.sql
+--   (Bu betik ise listedekilerin HEPSİNİ açar.)
 --
 -- bots_v1: rakip bulunamayınca bot gelir (docs/BOT_RAKIP.md).
+-- daily_match_pvp_v1: Günün Maçı'nda önce gerçek rakip aranır; tek başına
+--   açıp kapatmak için production-gercek-rakip-ac.sql / -kapat.sql.
 --
 -- Bilerek KAPALI bırakılanlar (bu betik onlara dokunmaz):
 --   captain_daily_v1, tactic_tournament_v1: yerlerine Günün Maçı ve Maç Serisi geldi
@@ -29,7 +33,8 @@ BEGIN
 
   SELECT son.payload || jsonb_object_agg(k, true) INTO acik
   FROM unnest(ARRAY['academy_v2', 'turning_point_v1', 'weekend_cup_v1', 'albums_v1',
-    'friend_rematch_v1', 'clubs_v1', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1', 'bots_v1']) k
+    'friend_rematch_v1', 'clubs_v1', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1', 'bots_v1',
+    'daily_match_pvp_v1']) k
   WHERE coalesce(son.payload ->> k, 'false') <> 'true';
 
   IF acik IS NULL THEN
@@ -41,3 +46,8 @@ BEGIN
   RAISE NOTICE 'V2 anahtarlari acildi (ayar surumu %)', son.version + 1;
 END $$;
 COMMIT;
+
+-- Denetim: hepsi true olmalı
+SELECT k AS anahtar, coalesce(economy_config('feature_flags') ->> k, 'false') AS deger
+FROM unnest(ARRAY['academy_v2', 'turning_point_v1', 'weekend_cup_v1', 'albums_v1', 'friend_rematch_v1',
+  'clubs_v1', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1', 'bots_v1', 'daily_match_pvp_v1']) k ORDER BY 1;
