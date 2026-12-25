@@ -1,6 +1,6 @@
 # V2 (1.1.0) son üretim denetimi
 
-Tarih: 25.12.2026. Dal: `fix/v2-final-production-stability`. Taban: `main` `b08af97`. Dal gönderilmedi, birleştirilmedi,
+Tarih: 25.12.2026. Dal: `fix/v2-final-production-stability`. Taban: `main` `b08af97`. Proje sahibinin isteğiyle doğrudan `main`e alındı;
 hiçbir şey yayımlanmadı. Bütün denemeler bu bilgisayarda, geçici veritabanlarında yapıldı. Üretime yazılmadı; canlı
 anahtarların bugünkü değeri buradan okunamaz.
 
@@ -85,9 +85,9 @@ Tam liste: `git diff --stat b08af97..HEAD`.
 | Eş zamanlılık: ödeme ve reklam | 14 geçti, 0 kaldı | PASS |
 | Gerçek sunucuyla uçtan uca (`bot_e2e.mjs`), sunucu maç ortasında yeniden başlar | Hepsi geçti | PASS |
 | Web yayın derlemesi | Derlendi | PASS |
-| Android yayın derlemesi | Bu dal için çalışmadı | BLOCKED (SDK yok; PR'da CI yapar) |
-| iOS derlemesi | Bu dal için çalışmadı | BLOCKED (macOS gerekir; PR'da CI yapar) |
-| Tarayıcıda uçtan uca test | Bu dal için çalışmadı | BLOCKED (chromedriver yok; PR'da CI yapar) |
+| Android yayın derlemesi | Bu dal için çalışmadı | BLOCKED (SDK yok; `main` gönderilince CI yapar) |
+| iOS derlemesi | Bu dal için çalışmadı | BLOCKED (macOS gerekir; `main` gönderilince CI yapar) |
+| Tarayıcıda uçtan uca test | Bu dal için çalışmadı | BLOCKED (chromedriver yok; `main` gönderilince CI yapar) |
 
 **Kalan 29 test** görsel karşılaştırmadır: koleksiyon 7, envanter/profil/ayarlar 17, paket özeti 5. Aynı üç dosyada aynı
 sayılar bu çalışmadan önce de kalıyordu. Kayıtlı görseller yenilenmedi ve testler silinmedi. CI görsel karşılaştırmayı
@@ -226,7 +226,7 @@ kapanırsa oyuncu sonucu göremeyebilir, ama harcanan kartlar yeniden harcanamaz
 
 ## 18. Yayın sırası
 
-1. Dal gönderilir, PR açılır, bütün CI işleri yeşil olur. Birleştirmeye proje sahibi karar verir.
+1. `main` gönderilir, bütün CI işleri yeşil olur.
 2. Render → veritabanı → Export ile yedek alınır.
 3. **Önce sunucu:** Manual Deploy → Deploy latest commit. Günlükte `Hazir: 122 migration dogrulandi` görülür.
 4. Eski uygulamayla giriş ve bir maç denenir.
@@ -253,6 +253,6 @@ Hiçbir adım oyuncu verisi silmez.
 **CONDITIONAL GO.** Dokuz sorunun dokuzu düzeldi ve otomatik testleri geçti. Kritik açık hata bilinmiyor. Yayından önce üç koşul
 sağlanmalıdır:
 
-1. PR'da bütün CI işleri yeşil olmalı (Android, iOS ve tarayıcı işleri bu dalda henüz çalışmadı).
+1. `main`de bütün CI işleri yeşil olmalı (Android, iOS ve tarayıcı işleri bu dalda henüz çalışmadı).
 2. 17. bölümdeki ilk üç madde gerçek telefonda geçmeli.
 3. Sunucu mobil yapıdan önce yayımlanmalı.
