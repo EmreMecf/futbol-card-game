@@ -32,7 +32,7 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 
 - Alt menü: MAĞAZA · KARTLAR · ARENA · SEZON · SOSYAL. Kadro, KARTLAR sekmesinin ikinci yüzü oldu (KARTLARIM | KADROM).
 - SEZON sekmesinde ve GÖREVLER düğmesinde alınacak ödül sayısı kırmızı rozetle görünür.
-- Ana sayfa sadedir (25.12.2026): kahramanın yanında yalnız Görevler ve Takas; telefonda tek etkinlik afişi (yarım maç, sonra bitmemiş
+- Ana sayfa sadedir (25.12.2026): kahramanın yanında yalnız Görevler ve Envanter; telefonda tek etkinlik afişi (yarım maç, sonra bitmemiş
   etkinlik; sıra Günün Maçı, kupa, seri). Hepsi MODLAR listesinde. Öteki kısayollar profildedir.
 - MAÇA BAŞLA'nın solunda KADRO, sağında MODLAR. Mod listesi: dereceli, Günün Maçı, Bronz Kupası, arkadaş maçı.
 - Soru etkinlikleri yeni düzende hiç görünmez. Kodları ve kayıtları silinmedi.

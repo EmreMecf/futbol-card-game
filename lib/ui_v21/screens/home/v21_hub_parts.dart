@@ -359,7 +359,7 @@ class V21HubPlayRow extends StatelessWidget {
 
 /// Maskotun iki yanında birer kısayol. Ötekiler ana sayfayı doldurmasın diye
 /// kendi yerlerindedir: hepsi profilde; ayrıca Gelişim KARTLAR'da, Sıralama ve
-/// Davet Et SOSYAL'de, Envanter MAĞAZA'da.
+/// Davet Et SOSYAL'de, Takas MAĞAZA'da.
 class V21HubShortcuts extends StatelessWidget {
   final double scale;
   const V21HubShortcuts({super.key, required this.scale});
@@ -387,13 +387,13 @@ class V21HubShortcuts extends StatelessWidget {
             ),
           ),
           V21HubSquareButton(
-            key: const Key('kisayol-takas'),
-            label: 'TAKAS'.tr,
-            icon: Icons.swap_horiz_rounded,
-            top: const Color(0xFF6FE4FF),
-            bottom: const Color(0xFF1F55D8),
+            key: const Key('kisayol-envanter'),
+            label: 'ENVANTER'.tr,
+            icon: Icons.backpack_rounded,
+            top: const Color(0xFFFFB36B),
+            bottom: const Color(0xFFB4521A),
             scale: k,
-            onTap: () => context.push(AppRoutes.sbc),
+            onTap: () => context.push(AppRoutes.inventory),
           ),
         ],
       ),

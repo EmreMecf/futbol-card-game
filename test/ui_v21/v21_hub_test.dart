@@ -214,7 +214,7 @@ void main() {
 
   for (final (anahtar, rota) in [
     ('kisayol-kadro', AppRoutes.deck),
-    ('kisayol-takas', AppRoutes.sbc),
+    ('kisayol-envanter', AppRoutes.inventory),
     ('kisayol-gorevler', AppRoutes.season),
     ('etkinlik-gunun-maci', AppRoutes.dailyMatch),
   ]) {
