@@ -10,7 +10,7 @@ Oyuncu uygulamadan çıkınca telefon kendi hatırlatmalarını kurar; dönünce
 | Saha seni bekliyor | 3. gün 19:00 |
 | Takımın seni özledi | 7. gün 19:00; sonra susar |
 
-**Kurallar** (`reminder_plan.dart`): günde en fazla iki, arada en az üç saat, 22:00-10:00 arası sessiz. Metinlerde satış ve kaybetme korkusu yoktur.
+**Kurallar** (`reminder_plan.dart`): günde en fazla iki, arada en az üç saat, 22:00-10:00 arası sessiz. Metinlerde satış ve kaybetme korkusu yoktur. Sınırlar gösterilmiş bildirimleri de sayar: kurulan anlar hesaba özel saklanır, uygulama kaç kez açılırsa açılsın sayım sürer. Tercih de hesaba özeldir ve telefon izninden ayrıdır.
 
 **İzin:** varsayılan kapalı. İlk sandık sayacı başlayınca sorulur; "Şimdi değil" denirse yedi gün sonra bir kez daha. Ayarlar > BİLDİRİM'den açılıp kapanır. Hesaptan çıkınca hatırlatmalar silinir.
 
