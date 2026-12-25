@@ -92,6 +92,16 @@ void main() {
 
   UserModel oyuncu(String id) => UserModel.fromJson({'id': id, 'username': id, 'email': '$id@test.local', 'created_at': '2026-01-01T00:00:00Z'});
 
+  test('Dio sırasında bekleyen paket isteği yeni hesaba taşınmaz', () async {
+    yenilemeKodu = 200;
+    final istek = api.postIdempotent('/game/packs/standard/open', anahtar: ApiClient.newIdempotencyKey());
+    final sonuc = expectLater(istek, throwsA(anything));
+    await oturum.save(tokens: const AuthTokens(accessToken: 'yeni', refreshToken: 'b'), user: oyuncu('burak'));
+    await sonuc;
+    expect(basarili, 0);
+    expect(oturum.userId, 'burak');
+  });
+
   test('hesap değişince eski hesabın isteği yeni jetonla tekrarlanmaz', () async {
     await oturum.save(tokens: const AuthTokens(accessToken: 'eski', refreshToken: 'eski-r'), user: oyuncu('ayse'));
     yenilemeKodu = 200;

@@ -370,7 +370,13 @@ done
 kontrol "bot: 8 paralel adim mevkiyi ve karti bir kez secer" "$BOZUK" "0"
 
 # ---- 16) Odenmemis etkinlik odulu (115): paralel yeniden isleme bir kez oder ----
-sql "select surrender_match('$A', '$M'); update users set coins = 1000 where id = '$A';
+# İlk seri maçı Şimşek. Üç turda altı kart toplanırsa zaten bitmiştir.
+# Beklenmeyen bir bitişi, eksik maçı veya iptali başarılı sayma.
+kontrol "seri: uc tur sonrasi aktif veya kart hedefine ulasarak bitti" "$(sql "select m.status = 'active' or
+       (m.status = 'finished' and greatest(m.p1_captured_count, m.p2_captured_count) >= g.early_finish_cards)
+     from matches m join game_rule_versions g on g.version = m.rules_version where m.id = '$M'")" "t"
+sql "select surrender_match('$A', '$M') from matches where id = '$M' and status = 'active';
+     update users set coins = 1000 where id = '$A';
      create function _dur() returns trigger language plpgsql as 'begin raise exception ''deneme''; end';
      create trigger zz_dur before insert on economy_ledger for each row when (new.entry_type = 'daily_match') execute function _dur();" >/dev/null
 sql "select daily_match_start('$A')" >/dev/null; M=$(sql "select get_active_match_id('$A')")

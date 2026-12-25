@@ -394,15 +394,28 @@ void main() {
     });
 
     group('belirsiz sonuç (112)', () {
+      var ayniOturum = true;
       setUp(() async {
+        ayniOturum = true;
         vm = SbcBuilderViewModel(
           repo,
           challenge: gorev(const [SbcRequirement(type: SbcRequirementType.maxTier, tier: CardTier.bronze)]),
           once: OnceOperation(retryDelay: Duration.zero),
+          isCurrentSession: () => ayniOturum,
         );
         repo.envanter = envanter();
         await vm.load();
         vm.autoFill();
+      });
+
+      test('hesap değişirse takas tekrarlanmaz ve ödül gösterilmez', () async {
+        repo.kopma = 1;
+        final islem = vm.submit();
+        await Future<void>.microtask(() { ayniOturum = false; });
+        expect(await islem, isFalse);
+        expect(vm.result, isNull);
+        expect(await vm.submit(), isFalse);
+        expect(repo.anahtarlar, hasLength(1));
       });
 
       test('cevap kaybolunca AYNI anahtarla bir kez daha sorulur', () async {

@@ -21,18 +21,20 @@ class StoreViewModel extends BaseViewModel {
     Future<PackOpenResult> Function()? buyDailyOffer,
     OnceOperation? once,
   })  // ignore: prefer_initializing_formals
-      : _teklifSor = dailyOffer,
+      : _ayniOturum = _session.captureSession(),
+        _teklifSor = dailyOffer,
         // ignore: prefer_initializing_formals
         _teklifAl = buyDailyOffer,
         _tekSefer = once ?? OnceOperation();
 
   final OnceOperation _tekSefer;
+  final bool Function() _ayniOturum;
 
   // 044: GÜNÜN TEKLİFİ (kayıt yoksa ya da anahtar kapalıysa yok)
   final Future<DailyShopStatus?> Function()? _teklifSor;
   final Future<PackOpenResult> Function()? _teklifAl;
   DailyShopStatus? _teklif;
-  DailyShopStatus? get dailyOffer => (_teklif?.enabled ?? false) ? _teklif : null;
+  DailyShopStatus? get dailyOffer => _ayniOturum() && (_teklif?.enabled ?? false) ? _teklif : null;
   bool get canBuyDailyOffer {
     final t = dailyOffer;
     return t != null && !t.boughtToday && coins >= t.discountedPrice && _acilanPaket == null;
@@ -43,7 +45,7 @@ class StoreViewModel extends BaseViewModel {
 
   /// Acilan paketin sonucu (acilis animasyonu icin)
   PackOpenResult? _sonAcilis;
-  PackOpenResult? get lastOpening => _sonAcilis;
+  PackOpenResult? get lastOpening => _ayniOturum() ? _sonAcilis : null;
 
   /// Su an hangi paket aciliyor? (buton kilidi icin)
   String? _acilanPaket;
@@ -90,8 +92,10 @@ class StoreViewModel extends BaseViewModel {
 
   Future<void> loadDailyOffer() async {
     final sor = _teklifSor;
-    if (sor == null) return;
-    _teklif = await sor();
+    if (sor == null || !_ayniOturum()) return;
+    final teklif = await sor();
+    if (!_ayniOturum()) return;
+    _teklif = teklif;
     safeNotify();
   }
 
@@ -103,14 +107,19 @@ class StoreViewModel extends BaseViewModel {
     _sonAcilis = null;
     safeNotify();
     try {
-      _sonAcilis = await al();
+      if (!_ayniOturum()) return false;
+      final cevap = await al();
+      if (!_ayniOturum()) return false;
+      _sonAcilis = cevap;
     } catch (e) {
-      _acilanPaket = null;
+      if (!_ayniOturum()) return false;
       setError(AppException(message: 'Günün teklifi alınamadı. Tekrar dene.'.tr, technicalDetail: '$e', type: AppErrorType.gameRule));
-      safeNotify();
       return false;
+    } finally {
+      _acilanPaket = null;
+      safeNotify();
     }
-    _acilanPaket = null;
+    if (!_ayniOturum()) return false;
     GameAudio.sfx(Sfx.purchase);
     final kullanici = _session.user;
     final acilis = _sonAcilis;
@@ -118,13 +127,14 @@ class StoreViewModel extends BaseViewModel {
       await _session.updateUser(kullanici.copyWith(coins: acilis.coinsLeft));
     }
     await loadDailyOffer();
+    if (!_ayniOturum()) return false;
     safeNotify();
     return true;
   }
 
   /// Paketi acar. Basariliysa [lastOpening] doldurulur.
   Future<bool> openPack(PackType paket) async {
-    if (_acilanPaket != null) return false;
+    if (!_ayniOturum() || _acilanPaket != null) return false;
 
     // Sunucu zaten kontrol ediyor; burasi sadece gereksiz istek atmamak icin
     if (!canAfford(paket)) {
@@ -135,8 +145,13 @@ class StoreViewModel extends BaseViewModel {
     _sonAcilis = null;
     safeNotify();
 
-    final sonuc = await _tekSefer.run(paket.slug, (k) => _repository.openPack(paket.slug, idempotencyKey: k));
+    final sonuc = await _tekSefer.run(
+      paket.slug,
+      (k) => _repository.openPack(paket.slug, idempotencyKey: k),
+      isCurrent: _ayniOturum,
+    );
     _acilanPaket = null;
+    if (!_ayniOturum()) return false;
 
     final hata = sonuc.errorOrNull;
     if (hata != null) {
@@ -154,6 +169,7 @@ class StoreViewModel extends BaseViewModel {
       await _session.updateUser(kullanici.copyWith(coins: acilis.coinsLeft));
     }
 
+    if (!_ayniOturum()) return false;
     safeNotify();
     GameAudio.sfx(Sfx.purchase);
     return true;

@@ -327,7 +327,11 @@ Future<void> configureDependencies() async {
     )
     // Gorev kadrosu kurma ekrani hangi gorev icin acildigini bilmeli
     ..registerFactoryParam<SbcBuilderViewModel, SbcChallenge, void>(
-      (gorev, _) => SbcBuilderViewModel(getIt<SbcRepository>(), challenge: gorev),
+      (gorev, _) => SbcBuilderViewModel(
+        getIt<SbcRepository>(),
+        challenge: gorev,
+        isCurrentSession: getIt<SessionManager>().captureSession(),
+      ),
     )
     ..registerFactory<LeagueTiersViewModel>(
       () => LeagueTiersViewModel(

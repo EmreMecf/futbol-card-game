@@ -51,6 +51,11 @@ class ApiClient {
   // ISTEK ONCESI: Jetonu ekle
   // ------------------------------------------------------------------
   void _onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    // Dio araya girenleri daha sonra çalıştırabilir. Sırada bekleyen harcama
+    // bu arada giriş yapan oyuncunun jetonuyla sunucuya hiç gitmemeli.
+    if (_hesapDegisti(options)) {
+      return handler.reject(DioException(requestOptions: options, type: DioExceptionType.cancel));
+    }
     final token = _session.accessToken;
     if (token != null && !_isAuthEndpoint(options.path)) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -68,9 +73,12 @@ class ApiClient {
   }
 
   static const _istekSahibi = '__user';
+  static const _istekOturumu = '__sessionGeneration';
 
   /// Istek gonderildikten sonra cikis yapildi ya da baska hesaba girildi mi?
   bool _hesapDegisti(RequestOptions istek) {
+    final oturum = istek.extra[_istekOturumu];
+    if (oturum != null && oturum != _session.generation) return true;
     final sahip = istek.extra[_istekSahibi];
     return sahip != null && sahip != _session.userId;
   }
@@ -265,7 +273,10 @@ class ApiClient {
       yol,
       data: govde ?? const <String, dynamic>{},
       cancelToken: iptal,
-      options: Options(headers: {'Idempotency-Key': anahtar}),
+      options: Options(
+        headers: {'Idempotency-Key': anahtar},
+        extra: {_istekOturumu: _session.generation},
+      ),
     );
     return _mapCevap(cevap);
   }

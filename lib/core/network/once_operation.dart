@@ -25,15 +25,27 @@ class OnceOperation {
 
   void reset() => _niyet = _anahtar = null;
 
-  Future<Result<T>> run<T>(String intent, Future<Result<T>> Function(String key) call) async {
+  Future<Result<T>> run<T>(
+    String intent,
+    Future<Result<T>> Function(String key) call, {
+    required bool Function() isCurrent,
+  }) async {
+    if (!isCurrent()) return Failure<T>(AppException.unauthorized());
     if (_niyet != intent) reset();
     _niyet = intent;
     final anahtar = _anahtar ??= ApiClient.newIdempotencyKey();
 
+    // İlk istek ile ağ hatası sonrası tekrar ayrı HTTP istekleridir.
+    // İkinci isteği yeni oturuma taşımamak için tekrar öncesi de denetle.
+    bool gecerli() => _anahtar == anahtar && isCurrent();
     var sonuc = await call(anahtar);
-    if (_belirsiz(sonuc)) {
+    if (gecerli() && _belirsiz(sonuc)) {
       await Future<void>.delayed(retryDelay);
-      sonuc = await call(anahtar);
+      if (gecerli()) sonuc = await call(anahtar);
+    }
+    if (!gecerli()) {
+      if (_anahtar == anahtar) reset();
+      return Failure<T>(AppException.unauthorized());
     }
     if (!_belirsiz(sonuc)) reset();
     return sonuc;

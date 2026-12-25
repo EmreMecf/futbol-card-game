@@ -22,6 +22,16 @@ class SessionManager extends ChangeNotifier {
 
   SessionManager(this._storage);
 
+  // Giriş/çıkış oturumu değiştirir. Profil ve erişim jetonu yenilemesi değiştirmez.
+  int _generation = 0;
+  int get generation => _generation;
+
+  /// Uzun süren işlemi başlatan oturum hâlâ açık mı?
+  bool Function() captureSession() {
+    final start = _generation;
+    return () => _generation == start;
+  }
+
   /// Uygulama acilisinda cihazdaki oturum okundu mu?
   bool get isReady => _hazir;
 
@@ -69,6 +79,7 @@ class SessionManager extends ChangeNotifier {
 
   /// Giris/kayit sonrasi cagrilir.
   Future<void> save({required AuthTokens tokens, UserModel? user}) async {
+    _generation++;
     _tokens = tokens;
     _cikildi = false;
     if (user != null) _user = user;
@@ -106,6 +117,7 @@ class SessionManager extends ChangeNotifier {
 
   /// Cikis / oturum gecersiz oldugunda.
   Future<void> clear() async {
+    _generation++;
     _tokens = null;
     _user = null;
     _cikildi = true;

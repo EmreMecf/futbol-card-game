@@ -397,6 +397,59 @@ void main() {
       expect(repo.anahtarlar.toSet(), hasLength(2));
     });
 
+    Future<void> hesapDegistir() => session.save(
+          tokens: const AuthTokens(accessToken: 'b', refreshToken: 'rb'),
+          user: const UserModel(id: 'u2', username: 'test2', coins: 1750),
+        );
+
+    test('tekrar beklerken hesap değişirse yeni hesaptan altın harcanmaz', () async {
+      final yeni = StoreViewModel(repo, session, once: OnceOperation(retryDelay: Duration.zero));
+      repo.kopma = 1;
+      final islem = yeni.openPack(standart);
+      await Future<void>.microtask(hesapDegistir);
+      expect(await islem, isFalse);
+      expect(repo.anahtarlar, hasLength(1));
+      expect(yeni.lastOpening, isNull);
+      expect(session.user?.coins, 1750);
+      expect(await yeni.openPack(standart), isFalse);
+      expect(repo.anahtarlar, hasLength(1));
+    });
+
+    test('paket yanıtından önce hesap değişirse bakiye korunur', () async {
+      final islem = vm.openPack(standart);
+      await hesapDegistir();
+      expect(await islem, isFalse);
+      expect(vm.lastOpening, isNull);
+      expect(session.user?.coins, 1750);
+    });
+
+    test('günün teklifinin eski sonucu yeni oyuncuya yazılmaz', () async {
+      final yeni = StoreViewModel(
+        repo,
+        session,
+        dailyOffer: () async => const DailyShopStatus(enabled: true, packSlug: 'standard', discountedPrice: 375),
+        buyDailyOffer: () async {
+          await hesapDegistir();
+          return const PackOpenResult(packSlug: 'standard', packName: 'S', coinsLeft: 625);
+        },
+      );
+      await yeni.load();
+      expect(await yeni.buyDailyOffer(), isFalse);
+      expect(yeni.lastOpening, isNull);
+      expect(yeni.canBuyDailyOffer, isFalse);
+      expect(session.user?.coins, 1750);
+    });
+
+    test('jeton yenilenirse aynı işlem anahtarı ile devam eder', () async {
+      final yeni = StoreViewModel(repo, session, once: OnceOperation(retryDelay: Duration.zero));
+      repo.kopma = 1;
+      final islem = yeni.openPack(standart);
+      await session.updateTokens(const AuthTokens(accessToken: 't2', refreshToken: 'r2'));
+      expect(await islem, isTrue);
+      expect(repo.anahtarlar, hasLength(2));
+      expect(repo.anahtarlar.toSet(), hasLength(1));
+    });
+
     test('nadir kart cikisi isaretlenir', () async {
       repo.paketler = [standart];
       repo.sonuc = const PackOpenResult(
