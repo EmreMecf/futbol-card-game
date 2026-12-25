@@ -19,14 +19,14 @@ gizli özellik ret nedenidir (kural 2.3.1). Anahtarlar açıkken 1.0.1 uygulamas
 Sorun çıkarsa: `scripts/production-v2-kapat.sql`. Render'daki "Rollback" düğmesini kullanma
 ([neden](V2_KABUL_RAPORU.md)).
 
-## Güvenilirlik düzeltmeleri: 111-117 (25.12.2026)
+## Güvenilirlik düzeltmeleri: 111-118 (25.12.2026)
 
 Dal: `fix/v2-guvenilirlik`. V2 ve botlar açık kalır; hiçbir özellik anahtarı değişmez.
 
 | Sıra | Paket | İçerik | Bitti sayılması için | Geri dönüş |
 |---|---|---|---|---|
 | 1 | Kart takası (tek başına) | Göç 111 ve 112, sunucu | Günlükte `Hazir: 111 migration dogrulandi`; maçta oynanmış kartla bir takas tamamlandı | Önceki sunucu kodu, göçler yerinde |
-| 2 | Sunucunun kalanı | Göç 113-117, sunucu, yönetim paneli | Günlükte `Hazir: 116 migration dogrulandi`; dereceli arama, bir bot maçı, Günün Maçı ödülü; panelde yeni oyuncu yolu | Önceki sunucu kodu, göçler yerinde |
+| 2 | Sunucunun kalanı | Göç 113-118, sunucu, yönetim paneli | Günlükte `Hazir: 117 migration dogrulandi`; dereceli arama, bir bot maçı, Günün Maçı ödülü; panelde yeni oyuncu yolu | Önceki sunucu kodu, göçler yerinde |
 | 3 | Mobil 1.1.0 yeni yapı | Aşağıdaki istemci düzeltmeleri | TestFlight ve iç testte giriş, arama, iptal, hesap değiştirme | Mağazada önceki yapı; sunucu ikisini de destekler |
 
 1. adımı ayrı yayımlamak için `main`'e önce yalnız `097abdb` gönderilir, yayımlanır ve denenir; sonra dalın kalanı.

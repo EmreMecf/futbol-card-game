@@ -214,6 +214,7 @@ class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with Period
                 switch (s.rewardStatus) {
                   RewardStatus.paid => '{n} altın hesabına eklendi'.trArgs({'n': s.rewardCoins}),
                   RewardStatus.pending => 'Ödülün işleniyor: {n} altın'.trArgs({'n': s.rewardCoins}),
+                  RewardStatus.forfeited => 'On maçı da bıraktın: altın verilmedi'.tr,
                   RewardStatus.open => 'On maçı da oynayana {n} altın'.trArgs({'n': s.rewardCoins}),
                 },
                 style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
@@ -241,7 +242,7 @@ class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with Period
       ..._rankingSection(s, k, small),
       SizedBox(height: 14 * k),
       Text(
-        'Rakibin bot; maçlar ve kartlar bu hafta herkeste aynı. Seri; kartlarını, kupanı ve enerjini değiştirmez.'.tr,
+        'Rakibin bot; maçlar ve kartlar bu hafta herkeste aynı. Seri; kartlarını, kupanı ve enerjini değiştirmez. On maçı da bırakan altın alamaz.'.tr,
         textAlign: TextAlign.center,
         style: small,
       ),

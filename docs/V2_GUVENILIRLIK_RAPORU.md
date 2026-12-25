@@ -10,7 +10,7 @@ Bütün denemeler bu bilgisayarda, geçici veritabanlarında yapıldı. Canlı v
 |---|---|---|---|---|
 | 1 | Maçta oynanmış kart takasta hata veriyor; aynı istek iki kez işlenebiliyor | Takas açılmıyor; cevap kaybolursa iki kez ödeme riski | P0 | Düzeltildi (112) |
 | 2 | İptal edilen arama geç cevapla maça sokuyor | İstenmeyen maç, enerji ve puan kaybı | P1 | Düzeltildi (113) |
-| 3 | Günün Maçı/Seri ödülü ödenemezse galibiyet de siliniyor, ekran yine "aldın" diyor | Kaybolan 50 ya da 100 altın | P1 | Düzeltildi (115). Geçmiş kayıplar karar bekliyor |
+| 3 | Günün Maçı/Seri ödülü ödenemezse galibiyet de siliniyor, ekran yine "aldın" diyor | Kaybolan 50 ya da 100 altın | P1 | Düzeltildi (115). Geçmiş kayıplar ödenmeyecek (karar) |
 | 4 | Bot mevkiyi süresinde seçemiyor, süre aşımına düşüyor | Rakip donmuş gibi görünüyor | P1 | Düzeltildi (114) |
 | 5 | Hesap değişince eski hesabın isteği yeni hesabın jetonuyla tekrarlanabiliyor | Yeni hesaptan harcama, yanlış bakiye ve avatar | P1 | Düzeltildi; yeni mobil yapı gerekir |
 
@@ -52,18 +52,25 @@ Bütün denemeler bu bilgisayarda, geçici veritabanlarında yapıldı. Canlı v
 - V2 ekranlarının tarayıcıda uçtan uca akışı: `chromedriver` bu bilgisayarda yok. Uzun akademi tarayıcı testi CI'da koşar.
 - Uygulamanın beklediği süre ve sürümü sunucuda saklanmaz; panelde "veri yok" yazar.
 
-### Karar bekleyen
+### Verilen kararlar (25.12.2026, göç 118)
 
-1. Geçmişte ödenmemiş etkinlik ödülleri ödensin mi? (`event_payout_problems()` listeler; hiçbir şey ödenmedi.)
-2. On teslimle biten seri 100 altın veriyor. Kural değiştirilmedi.
-3. Kulüp katkısına Günün Maçı, seri, kupa ve antrenman da sayılıyor. Kural değiştirilmedi.
-4. Adaptif eşleştirme 30/60 saniyede puan sınırını kaldırıyor.
-5. +1 bot, enerjisini saklayan oyuncuya karşı %68 kazanıyor.
-6. "Geri dönen oyuncu" sınırı üç gün.
+1. Geçmişte ödenmemiş etkinlik ödülleri ödenmez. Hiçbir ödeme çalıştırılmadı.
+2. Serinin on maçını da bırakan (teslim olan ya da oyunu terk eden) oyuncu 100 altın almaz. Bir maçı bile oynayan alır.
+3. Kulüp katkısına yalnız dereceli maç sayılır. Kazanılmış katkı kalır.
+4. Eşleştirmede puan farkı en çok 400 (sentetik ölçümde en büyük 712'den 386'ya indi).
+5. +1 bot aynı kalır.
+6. "Geri dönen oyuncu" sınırı üç gün, öneri Günün Maçı olarak kalır.
+
+Doğrulama (118 kuruluyken): veritabanı testleri, yarış (55), yükseltme (110), uçtan uca (26) ve sunucu (136) geçti; Flutter
+2035 geçti, aynı 29 görsel kaldı. Eski kurala göre yazılmış 046, 048, 104, 108, 113, 115 ve 118 testleri yeni karara göre
+güncellendi. Seri ekranının üç görseli eklenen cümle yüzünden, gözle bakıldıktan sonra yenilendi. `042_tutorial_test.sql` arada bir
+rastgele kalıyor (118 öncesi şemada 220 denemede 3, sonrasında 1): öğretici botun kadrosu bazen beklenen kadar zayıf çıkmıyor.
+
+Eski uygulamada kulüp sayfası "Dereceli ve antrenman maçları sayılır" yazmaya devam eder; metin yeni mobil yapıyla düzelir.
 
 ## 3. Kod, göç ve testler
 
-Göçler: 112 takas, 113 eşleştirme, 114 bot, 115 ödül, 116 kırılma anı, 117 yeni oyuncu yolu. Hepsi ileri yönlü; 001-111
+Göçler: 112 takas, 113 eşleştirme, 114 bot, 115 ödül, 116 kırılma anı, 117 yeni oyuncu yolu, 118 verilen kararlar. Hepsi ileri yönlü; 001-111
 değişmedi.
 
 | Komut | Sonuç |
@@ -100,5 +107,5 @@ geri dönüşü ve izlenecek göstergeler oradadır. V2 ve botlar açık kalır.
 | Parça | Karar | Gerekçe |
 |---|---|---|
 | 1. adım: kart takası (111 ve 112) | **Koşullu** | Bütün yerel testler geçti. Koşul: CI yeşil, yayından önce yedek |
-| 2. adım: sunucunun kalanı (113-117) | **Koşullu** | Aynı koşullar; 1. adım canlıda denenmiş olmalı |
+| 2. adım: sunucunun kalanı (113-118) | **Koşullu** | Aynı koşullar; 1. adım canlıda denenmiş olmalı |
 | 3. adım: mobil yapı | **Yayına uygun değil** | Gerçek iPhone ve Android'de henüz denenmedi. TestFlight ve iç test sonrası yeniden değerlendirilir |

@@ -64,7 +64,8 @@ Bekleme (sentetik kuyruk, `tool/ekonomi/kuyruk_olcum.sql`), saniye:
 
 | Eşleştirme | Seyrek p50/p95, bot | Orta p50/p95, bot | Yoğun p50/p95, bot | En büyük insan puan farkı |
 |---|---|---|---|---|
-| adaptive (canlı) | 12/20, %54 | 2/13, %6 | 1/8, %1 | 712 |
+| adaptive, 118 öncesi | 12/20, %54 | 2/13, %6 | 1/8, %1 | 712 |
+| adaptive, 118 | 12/20, %55 | 2/16, %12 | 1/9, %2 | 386 |
 | combined | 16/32, %69 | 9/32, %25 | 2/32, %8 | 349 |
 
 Gerçek oran için bir hafta sonra:
@@ -76,11 +77,14 @@ from match_bot_level l join matches m on m.id = l.match_id left join users w on 
 where m.status = 'finished' group by 1 order by 1;
 ```
 
+## Verilen kararlar (25.12.2026)
+
+- Puan farkı beklemeyle en çok 400'e açılır (118). Uygun kişi yoksa bot gelir. Bot kapatılırsa 400'den uzak iki oyuncu eşleşmez.
+- +1 seviyesi yumuşatılmaz: enerjisini saklayan oyuncunun %32 kazanması kabul edildi.
+
 ## Ürün kararı bekleyenler
 
-- +1 seviyesinde enerjisini saklayan oyuncu %32 kazanıyor. Değer değiştirilmedi.
 - Üç galibiyetlik seri, son on maçı kötü olan oyuncuyu da zor seviyeye çıkarır mı?
-- 30 ve 60 saniyede puan sınırının tamamen kalkması 712 puan farkına izin veriyor.
 
 ## Metin kuralı
 

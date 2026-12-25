@@ -142,7 +142,7 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
                   switch (s.rewardStatus) {
                     RewardStatus.paid => '{n} altın hesabına eklendi'.trArgs({'n': s.rewardCoins}),
                     RewardStatus.pending => 'Ödülün işleniyor: {n} altın'.trArgs({'n': s.rewardCoins}),
-                    RewardStatus.open => 'Bugünün ilk galibiyeti: {n} altın'.trArgs({'n': s.rewardCoins}),
+                    RewardStatus.open || RewardStatus.forfeited => 'Bugünün ilk galibiyeti: {n} altın'.trArgs({'n': s.rewardCoins}),
                   },
                   style: V21Type.label(13 * k, weight: FontWeight.w900, color: V21Colors.goldTop),
                 ),

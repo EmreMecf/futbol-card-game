@@ -300,7 +300,7 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
           (s.seriesCoins ?? 0) > 0
               ? 'On maçı da oynadın: +{n} altın!'.trArgs({'n': s.seriesCoins!})
               : s.seriesSlot == 10
-              ? 'On maçı da oynadın. Ödülün işleniyor.'.tr
+              ? 'Seri bitti. Ödülünün durumu Maç Serisi sayfasında.'.tr
               : (s.seriesPoints ?? 0) > 0
               ? 'Seri puanın: +{n}'.trArgs({'n': s.seriesPoints!})
               : 'Bu maçtan puan çıkmadı. Seri devam ediyor.'.tr,

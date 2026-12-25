@@ -282,6 +282,12 @@ void main() {
     api.seri = _seri(List.filled(10, 0), odul: 'paid');
     await kur(t, telefon, const V21MatchSeriesScreen());
     expect(find.text('100 altın hesabına eklendi'), findsOneWidget);
+    // 118: on maçı da bırakana altın yok; "işleniyor" denmez
+    await t.pumpWidget(const SizedBox());
+    api.seri = _seri(List.filled(10, 0), odul: 'forfeited');
+    await kur(t, telefon, const V21MatchSeriesScreen());
+    expect(find.text('On maçı da bıraktın: altın verilmedi'), findsOneWidget);
+    expect(find.textContaining('işleniyor'), findsNothing);
     // Hak edildi ama ödeme doğrulanmadı; durum göndermeyen eski sunucu da böyle
     for (final odul in ['pending', null]) {
       await t.pumpWidget(const SizedBox());

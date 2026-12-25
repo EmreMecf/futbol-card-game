@@ -59,7 +59,9 @@ begin
   perform pg_temp.ok('10. saniyede bot yok', r ->> 'status' = 'queued');
   insert into matchmaking_queue (user_id, deck_id, protected_card_ids, mmr, status)
   select h2, d.id, '{}', 9000, 'searching' from decks d where d.owner_id = h2 and d.is_active;
-  perform pg_temp.ok('başka arayan varsa 32 sn beklenir', _rival_wait_seconds(h, now()) = 32);
+  perform pg_temp.ok('uzak puanlı arayan beklemeyi uzatmaz (118)', _rival_wait_seconds(h, now()) between 11 and 18);
+  update matchmaking_queue set mmr = (select mmr from users where id = h) where user_id = h2;
+  perform pg_temp.ok('denk arayan varsa 32 sn beklenir', _rival_wait_seconds(h, now()) = 32);
   delete from matchmaking_queue where user_id = h2;
   perform pg_temp.ok('kimse yoksa 11-18 sn', _rival_wait_seconds(h, now()) between 11 and 18);
   r := pg_temp.ara(h, 18);

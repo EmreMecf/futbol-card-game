@@ -101,18 +101,16 @@ begin
     perform pg_temp.ok('eşik ' || i || ': bot geldi', r ->> 'status' = 'matched');
   end loop;
 
-  -- uzak puan: 'combined' ve 'mmr' süre dolunca zorla eşleştirmez, 32. saniyede bot gelir
+  -- uzak puan: hiçbir kip süre dolunca zorla eşleştirmez; uzak rakip bot beklemesini de uzatmaz (118)
   perform pg_temp.bitir();
-  if matchmaking_mode() = 'combined' then
-    update users set mmr = 3000 where id = b;
-    r := find_match_or_bot(b, pg_temp.deste(b), '{}');
-    r := find_match_or_bot(a, pg_temp.deste(a), '{}'); perform pg_temp.bekledi(a, 31.5);
-    r := find_match_or_bot(a, pg_temp.deste(a), '{}');
-    perform pg_temp.ok('uzak rakiple 31. saniyede zorla eşleşme yok', r ->> 'status' = 'queued');
-    perform pg_temp.bekledi(a, 32.5);
-    r := find_match_or_bot(a, pg_temp.deste(a), '{}');
-    perform pg_temp.ok('32. saniyede bot', (select exists (select 1 from match_bot_level where match_id = (r ->> 'match_id')::uuid)));
-  end if;
+  update users set mmr = 3000 where id = b;
+  r := find_match_or_bot(b, pg_temp.deste(b), '{}');
+  r := find_match_or_bot(a, pg_temp.deste(a), '{}'); perform pg_temp.bekledi(a, 10.5);
+  r := find_match_or_bot(a, pg_temp.deste(a), '{}');
+  perform pg_temp.ok('uzak rakiple zorla eşleşme yok', r ->> 'status' = 'queued');
+  perform pg_temp.bekledi(a, 18.5);
+  r := find_match_or_bot(a, pg_temp.deste(a), '{}');
+  perform pg_temp.ok('en geç 18. saniyede bot', (select exists (select 1 from match_bot_level where match_id = (r ->> 'match_id')::uuid)));
 
   -- kart transferli kurallarda bot yok
   perform pg_temp.bitir();

@@ -25,10 +25,10 @@ begin
   update matchmaking_settings set mode='adaptive' where id=1;
   if matchmaking_mode() <> 'adaptive' then raise exception '048: adaptive sürüm 5te de geçerli olmalı'; end if;
 
-  -- Büyük puan farkı + 35 sn: adaptive eşleştirir
+  -- 400 puan fark + 35 sn: adaptive eşleştirir (118: en çok 400)
   delete from matchmaking_queue;
   update users set mmr=1000 where id=a;
-  update users set mmr=1900 where id=b;
+  update users set mmr=1400 where id=b;
   perform find_match(a,da);
   update matchmaking_queue set created_at=now()-interval '35 seconds', updated_at=now() where user_id=a;
   j := find_match(b,dbb);

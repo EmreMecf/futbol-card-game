@@ -80,7 +80,7 @@ BEGIN
   IF (select count(*) from club_contributions) <> 2 THEN RAISE EXCEPTION 'BASARISIZ iki kez yazıldı'; END IF;
   perform pg_temp.mac(a, e, t, 2); perform pg_temp.mac(a, e, t, 3, 'friendly'); perform pg_temp.mac(a, e, t, 3, 'ranked', true);
   IF (select count(*) from club_contributions) <> 2 THEN RAISE EXCEPTION 'BASARISIZ uygunsuz maç sayıldı'; END IF;
-  perform pg_temp.mac(e, a, t, 3, 'training', true);   -- rakip teslim oldu: sayılır
+  perform pg_temp.mac(e, a, t, 3, 'ranked', true);   -- rakip teslim oldu: sayılır
   IF club_state(a, t) #>> '{club,mine}' <> '2' THEN RAISE EXCEPTION 'BASARISIZ rakip teslimi'; END IF;
 
   -- Hedef: 4 kişi olunca 20; üye çıkarmak düşürmez

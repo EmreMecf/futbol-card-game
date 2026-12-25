@@ -41,6 +41,10 @@ begin
   v := find_match(bb,dbb);
   if v->>'status'<>'queued' then raise exception 'Large gap should not instantly match'; end if;
   update matchmaking_queue set created_at=now()-interval '20 seconds', updated_at=now() where user_id=a;
+  -- 118: 750 puan fark beklemeyle de eslesmez; aralik 400'e kadar acilir
+  v := find_match(bb,dbb);
+  if v->>'status'<>'queued' then raise exception '750 gap must never match, got %',v; end if;
+  update users set mmr=1400 where id=bb;
   v := find_match(bb,dbb);
   if v->>'status'<>'matched' then
     raise exception 'Low population must widen MMR gap by 20s; got %',v;

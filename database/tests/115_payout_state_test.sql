@@ -58,7 +58,9 @@ begin
     if i = 10 then perform set_config('test.ariza', 'acik', true); end if;
     perform pg_temp.ok('seri sürerken open', match_series_state(a, g) ->> 'reward_status' = 'open');
     m := (match_series_start(a, g) ->> 'match_id')::uuid;
-    perform surrender_match(a, m);
+    -- 118: onunu da bırakan ödül alamaz; ilk maçı rakip bırakır
+    select case when player1_id = a then player2_id else player1_id end into bot from matches where id = m;
+    perform surrender_match(case when i = 1 then bot else a end, m);
   end loop;
   s := match_series_state(a, g);
   perform pg_temp.ok('on maç bitti, ödül işleniyor', s ->> 'reward_status' = 'pending' and (select points from match_series_plays where match_id = m) = 0

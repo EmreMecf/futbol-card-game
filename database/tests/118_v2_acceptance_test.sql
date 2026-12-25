@@ -66,11 +66,11 @@ begin
   perform pg_temp.ok('kupada tekrar aynı bölüm', (select stage from weekend_cup_matches where match_id = v) = 1);
   perform surrender_match(a, v);
 
-  -- Kulüp katkısı: bugünkü kapsam. Özel etkinliklerin sayılması ÜRÜN KARARIDIR; değişirse bu tablo değişir.
+  -- Kulüp katkısı: yalnız dereceli maç (118, proje sahibinin kararı)
   insert into clubs (id, name_first, name_second, captain_id) values (gen_random_uuid(), 'red', 'wolves', a) returning id into k;
   insert into club_members (club_id, user_id) values (k, a);
-  for r in select * from (values ('dereceli insan', b, 'ranked', 3, null, 1), ('dereceli bot', v_bot, 'ranked', 3, null, 1), ('antrenman', v_bot, 'training', 3, null, 1),
-      ('günün maçı', v_bot, 'training', 3, 'daily', 1), ('seri', v_bot, 'training', 3, 'series', 1), ('kupa', v_bot, 'training', 3, 'cup', 1),
+  for r in select * from (values ('dereceli insan', b, 'ranked', 3, null, 1), ('dereceli bot', v_bot, 'ranked', 3, null, 1), ('antrenman', v_bot, 'training', 3, null, 0),
+      ('günün maçı', v_bot, 'training', 3, 'daily', 0), ('seri', v_bot, 'training', 3, 'series', 0), ('kupa', v_bot, 'training', 3, 'cup', 0),
       ('dostluk', b, 'friendly', 3, null, 0), ('iki turluk', b, 'ranked', 2, null, 0)) t(ad, rakip, mode, tur, etkinlik, beklenen) loop
     v := pg_temp.mac(a, r.rakip, r.mode, r.tur, r.etkinlik);
     perform pg_temp.ok('kulüp katkısı: ' || r.ad, (select count(*) from club_contributions where match_id = v and user_id = a) = r.beklenen);

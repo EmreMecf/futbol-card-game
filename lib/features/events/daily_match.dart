@@ -66,7 +66,10 @@ enum RewardStatus {
   pending,
 
   /// Altın hesapta
-  paid;
+  paid,
+
+  /// 118: serinin on maçını da bıraktı; altın verilmez
+  forfeited;
 
   /// [earned]: durum göndermeyen eski sunucuda hak edilmişse "işleniyor" denir;
   /// doğrulanmadan "aldın" gösterilmez.

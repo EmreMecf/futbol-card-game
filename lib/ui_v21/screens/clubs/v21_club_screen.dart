@@ -133,7 +133,7 @@ class _V21ClubScreenState extends State<V21ClubScreen> with PeriodTicker {
         if (s.club case final c?) ..._club(s, c, k) else ..._noClub(s, k),
         SizedBox(height: 14 * k),
         Text(
-          'Dereceli ve antrenman maçları sayılır. Teslim olduğun ve üç turdan kısa süren maçlar sayılmaz. Hafta pazartesi başlar.'.tr,
+          'Yalnız dereceli maçlar sayılır. Teslim olduğun ve üç turdan kısa süren maçlar sayılmaz. Hafta pazartesi başlar.'.tr,
           textAlign: TextAlign.center,
           style: _text(k, color: V21Colors.textMuted, size: 12),
         ),

@@ -202,7 +202,8 @@ olmaması, oyunun çalışması için zaten tutulan maç kaydına dayanır; ayd�
   Son üye ayrılınca kulüp kapanır.
 - Haftalık hedef (pazartesi 00:00, Türkiye saati): o hafta kulüpte bulunan kişi başına 5 maç, en az 3 kişilik. Üye çıkarmak hedefi
   düşürmez; hedefe ulaşıldıktan sonra katılan üye hedefi geri açmaz.
-- Uygun maç: dereceli ya da antrenman (kupa maçı dahil), en az 3 tur. Teslim olunan, otomatik oynanan ve dostluk maçı sayılmaz.
+- Uygun maç: yalnız dereceli, en az 3 tur (118, 25.12.2026; önceden antrenman ve etkinlik maçları da sayılıyordu). Teslim olunan ve
+  otomatik oynanan maç sayılmaz.
   Katkı maç ve oyuncu başına tek satırdır, kazanıldığı kulüpte kalır.
 - Ödül: hedefe ulaşan kulüpte o hafta en az 3 maçı sayılan oyuncuya 200 altın. Oyuncu başına haftada bir kez; kulüp değiştirmek
   ikinci ödülü açmaz, çıkarılan üye hakkını kaybetmez. Bu ve önceki haftanın ödülü alınabilir. Miktarı proje sahibi onayladı (24.12.2026).
