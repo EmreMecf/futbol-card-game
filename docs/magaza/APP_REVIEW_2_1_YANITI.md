@@ -79,8 +79,8 @@ Kayda uygulamayı **kapalıyken** başlat; tek parça, sesli anlatım gerekmez.
 > **2. Purpose and audience**
 > Futbol Card Arena is a real-time, two-player football (soccer) card strategy
 > game with fictional players, leagues and clubs. Players build a squad from
-> collectible cards, then play short turn-based duels against other players,
-> friends or a practice bot. The game offers quick, skill-based matches and a
+> collectible cards, then play short turn-based duels against other players or
+> friends. When no suitable player is available, the opponent is a bot. The game offers quick, skill-based matches and a
 > collection to grow. It is intended for general audiences aged [13]+ who
 > enjoy football and card games.
 >
@@ -90,7 +90,12 @@ Kayda uygulamayı **kapalıyken** başlat; tek parça, sesli anlatım gerekmez.
 > between two players or the friend system). You can also create an account
 > with email or Sign in with Apple.
 > - Play: Home > Arena > Training plays a match against a bot immediately
->   (no opponent needed, no rewards). Ranked matchmaking pairs two players.
+>   (no opponent needed, no rewards).
+> - Ranked and Match of the Day look for another player first. If no suitable
+>   player is available, a computer-controlled opponent (bot) is assigned, so
+>   both can be reviewed with one device. This normally takes up to 20 seconds
+>   (up to about 35 seconds in Ranked when others are searching). Match Series
+>   and the weekend Bronze Cup are always played against bots.
 > - Collection and squad: Home > Collection / Squad.
 > - Chests and odds: Home > Chests; the "Odds" button and the "Content odds"
 >   button in each chest dialog show every possible reward and its chance.

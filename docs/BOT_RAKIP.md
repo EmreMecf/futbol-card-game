@@ -9,7 +9,7 @@ açar. Yalnız sunucu özelliğidir; yayındaki 1.0.1 uygulamasıyla da çalış
 | Konu | Kural |
 |---|---|
 | Ne zaman gelir | Aramada başka oyuncu yoksa 11-18 saniyede. Başka biri arıyorsa 32 saniye beklenir |
-| İnsan önceliği | Uygun gerçek oyuncu her aramada önce denenir. Adaptif eşleştirmede beşten az arayan varsa puan farkı sınırı 30 saniyede kalkar; beş ve üstünde 60 saniyede kalkar, yani bot daha önce gelebilir |
+| İnsan önceliği | Uygun gerçek oyuncu her aramada önce denenir. Adaptif eşleştirmede puan farkı sınırı bekledikçe genişler ama kalkmaz; en çok 400 puandır (118) |
 | İptal | Her aramanın kimliği vardır. İptalden sonra gelen eski istek kuyruğa girmez, bot başlatmaz |
 | Enerji | Enerjisi biten oyuncu kuyruktan çıkarılır; rakip olarak seçilmez |
 | Kimlik | Kendi adı ve avatarı olan kalıcı hesaplar. Son sekiz rakip tekrar gelmez |

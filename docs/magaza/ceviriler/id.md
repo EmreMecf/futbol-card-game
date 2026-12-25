@@ -12,7 +12,7 @@ Uygulama adı her dilde aynı: **Futbol Card Arena** (marka adı çevrilmez).
 Pilih kartumu, sembunyikan taktikmu, dan menangkan duel sepak bola langsung!
 ```
 
-**Tam açıklama** (1403/4000)
+**Tam açıklama** (1429/4000)
 
 ```text
 Futbol Card Arena adalah duel kartu sepak bola secara real-time. Dua pemain, satu lapangan, dan setiap ronde ditentukan oleh pilihan rahasia.
@@ -28,11 +28,11 @@ Pressing, Serangan Balik, dan Tembok saling mengalahkan dalam satu siklus. Gunak
 
 BANGUN TIMMU
 • Kumpulkan pemain fiktif orisinal dalam lima tingkat kelangkaan: Perunggu, Perak, Emas, Berlian, dan Legenda.
-• Susun formasi 4-4-2, manfaatkan chemistry, dan lindungi kartu terbaikmu.
+• Susun formasi 4-4-2 dan manfaatkan chemistry.
 • Buka pak dan peti, lalu tingkatkan pemainmu.
 
 MAIN SESUKAMU
-• Pertandingan peringkat dengan pencocokan adil berdasarkan kekuatan tim.
+• Pertandingan peringkat dengan pencocokan adil berdasarkan kekuatan tim. Jika tidak ada pemain yang sesuai, kamu melawan bot.
 • Ajak teman bertanding persahabatan, apa pun ponselnya.
 • Berlatih melawan bot dan pelajari dasar-dasarnya di Akademi Kapten.
 • Naiki season pass dan kumpulkan hadiah.

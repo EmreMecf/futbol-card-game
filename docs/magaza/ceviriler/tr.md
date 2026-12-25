@@ -12,7 +12,7 @@ Uygulama adı her dilde aynı: **Futbol Card Arena** (marka adı çevrilmez).
 Kartını seç, taktiğini gizle, 2 dakikalık canlı futbol düellolarını kazan!
 ```
 
-**Tam açıklama** (1200/4000)
+**Tam açıklama** (1218/4000)
 
 ```text
 Futbol Card Arena, gerçek zamanlı bir futbol kart düellosu. İki oyuncu, tek saha; her turu gizli bir seçim belirler.
@@ -28,11 +28,11 @@ Pres, Kontra Atak ve Savunma Duvarı birbirini döngü içinde yener. Enerjini d
 
 KADRONU KUR
 • Bronz, Gümüş, Altın, Elmas ve Efsane: beş nadirlikte özgün, kurgusal futbolcular topla.
-• 4-4-2 dizilişini kur, kimyayı yakala, en iyi kartlarını korumaya al.
+• 4-4-2 dizilişini kur ve kimyayı yakala.
 • Paket ve sandık aç, oyuncularını geliştir.
 
 İSTEDİĞİN GİBİ OYNA
-• Kadro gücüne göre adil eşleşmeyle dereceli maçlar.
+• Kadro gücüne göre adil eşleşmeyle dereceli maçlar. Uygun bir oyuncu bulunamazsa rakibin bot olur.
 • Arkadaşını dostluk maçına davet et; telefonu ne olursa olsun birlikte oynayın.
 • Botlara karşı antrenman yap, temel kuralları Kaptan Akademisi'nde öğren.
 • Sezon yolunda ilerle, ödülleri topla.

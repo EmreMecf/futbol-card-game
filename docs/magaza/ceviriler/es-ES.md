@@ -12,7 +12,7 @@ Uygulama adı her dilde aynı: **Futbol Card Arena** (marka adı çevrilmez).
 ¡Elige tu carta, oculta tu táctica y gana duelos de fútbol en directo!
 ```
 
-**Tam açıklama** (1384/4000)
+**Tam açıklama** (1409/4000)
 
 ```text
 Futbol Card Arena es un duelo de cartas de fútbol en tiempo real. Dos jugadores, un campo y cada ronda decidida por una elección secreta.
@@ -28,11 +28,11 @@ Presión, Contraataque y Muralla se vencen entre sí en un ciclo. Gestiona tu en
 
 CREA TU EQUIPO
 • Colecciona jugadores ficticios y originales en cinco rarezas: Bronce, Plata, Oro, Diamante y Leyenda.
-• Monta tu 4-4-2, aprovecha la química y protege tus mejores cartas.
+• Monta tu 4-4-2 y aprovecha la química.
 • Abre sobres y cofres, y mejora a tus jugadores.
 
 JUEGA A TU MANERA
-• Partidos clasificatorios con emparejamiento justo según la fuerza del equipo.
+• Partidos clasificatorios con emparejamiento justo según la fuerza del equipo. Si no hay un jugador adecuado, juegas contra un bot.
 • Invita a un amigo a un amistoso, tenga el móvil que tenga.
 • Entrena contra bots y aprende lo básico en la Academia del Capitán.
 • Avanza en el pase de temporada y consigue recompensas.

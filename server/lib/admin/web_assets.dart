@@ -908,7 +908,8 @@ const VIEWS = {
         kart("Satış", o.config.iap_enabled ? "AÇIK" : "kapalı"), kart("Reklam", o.config.rewarded_ads_enabled ? "AÇIK" : "kapalı")),
       grafik("Günlük aktif oyuncu", a.daily.map((d) => [d.day, d.dau])),
       grafik("Günlük yeni oyuncu", a.daily.map((d) => [d.day, d.new_users])),
-      el("h2", {text: "Elde tutma"}),
+      el("h2", {text: "Elde tutma (kayıttan N gün sonra maç başlatan)"}),
+      el("p", {class: "muted", text: "Uygulamayı açıp maç başlatmayan sayılmaz; öğretici ve bot maçı sayılır. Gün, veritabanının saat dilimine göredir. Oyuncu yolu sayfası Türkiye gününü kullanır ve ekip hesaplarını çıkarır; bu yüzden iki sayfa farklı oran gösterebilir."}),
       el("div", {class: "cards"}, a.retention.map((r) => kart("D" + r.day, yuzde(r.rate), r.returned + " / " + r.cohort + " oyuncu"))),
     ];
   },
@@ -1032,7 +1033,7 @@ const VIEWS = {
       try {
         const r = await api(M + "/experiments/" + encodeURIComponent(key));
         rapor.replaceChildren(el("h2", {text: "Rapor: " + key}),
-          basitTablo(r.variants, [["variant", "Grup"], ["players", "Oyuncu"], ["d1_rate", "D1", (x) => yuzde(x.d1_rate)], ["d7_rate", "D7", (x) => yuzde(x.d7_rate)], ["ad_rewards_per_player", "Reklam/oyuncu"], ["payers", "Ödeyen"], ["revenue_per_player_micros", "Tahmini gelir/oyuncu (mikro)"]]),
+          basitTablo(r.variants, [["variant", "Grup"], ["players", "Oyuncu"], ["d1_rate", "D1 (maç)", (x) => yuzde(x.d1_rate)], ["d7_rate", "D7 (maç)", (x) => yuzde(x.d7_rate)], ["ad_rewards_per_player", "Reklam/oyuncu"], ["payers", "Ödeyen"], ["revenue_per_player_micros", "Tahmini gelir/oyuncu (mikro)"]]),
           basitTablo(r.verdicts || [], [["variant", "Grup"], ["verdict", "Karar"]]),
           el("p", {class: "muted", text: (r.note || "") + " En küçük kohort: " + r.min_cohort}));
       } catch (e) { rapor.replaceChildren(el("div", {class: "error-box", text: e.message})); }

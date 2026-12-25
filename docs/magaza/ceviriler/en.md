@@ -12,7 +12,7 @@ Uygulama adı her dilde aynı: **Futbol Card Arena** (marka adı çevrilmez).
 Pick your card, hide your tactic and win 2-minute live football card duels!
 ```
 
-**Tam açıklama** (1294/4000)
+**Tam açıklama** (1329/4000)
 
 ```text
 Futbol Card Arena is a real-time football card duel. Two players, one pitch, and every round decided by a secret pick.
@@ -28,11 +28,11 @@ Press, Counter Attack and Defensive Wall beat each other in a cycle. Spend your 
 
 BUILD YOUR SQUAD
 • Collect original, fictional players in five rarities: Bronze, Silver, Gold, Diamond and Legend.
-• Set up your 4-4-2, build chemistry and protect your best cards.
+• Set up your 4-4-2 and build chemistry.
 • Open packs and chests and level up your players.
 
 PLAY YOUR WAY
-• Ranked matches with fair matchmaking based on squad strength.
+• Ranked matches with fair matchmaking based on squad strength. If no suitable player is available, you play against a bot.
 • Invite a friend to a friendly match, whatever phone they use.
 • Practise against bots and learn the basics in the Captain Academy.
 • Climb the season road and collect rewards.
