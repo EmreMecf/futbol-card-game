@@ -17,8 +17,18 @@ import 'reminder_plan.dart';
 /// Bilgiler ekranların zaten çektiği cevaplardan toplanır; ek istek atılmaz.
 /// Cihazda saklanır: uygulama açılıp ağ gelmeden kapatılırsa sandık haberi
 /// kaybolmaz. Hesap değişince önceki oyuncunun bilgisi silinir.
+///
+/// GEÇMİŞ: telefon hangi bildirimin gösterildiğini güvenilir biçimde söylemez.
+/// Bu yüzden kurulan anlar oyuncuya özel saklanır; dönüşte vakti gelmiş olan
+/// GÖSTERİLMİŞ sayılır, gelmemiş olan iptal edilmiştir ve sayılmaz. Günde iki
+/// sınırı böylece uygulama her açıldığında baştan başlamaz.
+///
+/// Oyuncunun tercihi ile telefonun izni ayrıdır: izin kapanınca bildirim
+/// kurulmaz ama tercih durur; izin geri gelince kendiliğinden sürer.
 class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   static const _keyEnabled = 'hatirlatma_acik';
+  static const _keyHistory = 'hatirlatma_gecmis';
+  static const _historyAge = Duration(days: 2);
   static const _keyFacts = 'hatirlatma_bilgi';
   static const _keyOffers = 'hatirlatma_soru_sayisi';
   static const _keyLastOffer = 'hatirlatma_son_soru';
@@ -33,13 +43,16 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   SharedPreferences? _store;
   ReminderFacts _facts = const ReminderFacts();
   String? _userId;
-  bool _enabled = false;
+
+  /// Oyuncunun tercihi ve telefonun izni
+  bool _wanted = false;
+  bool _allowed = true;
 
   /// Bildirim kurma ve silme sırayla yapılır (hızlı çık-gir)
   Future<void> _queue = Future.value();
 
   bool get isSupported => _gateway.isSupported;
-  bool get enabled => _enabled;
+  bool get enabled => _wanted && _allowed;
 
   /// Oturum yüklendikten sonra bir kez çağrılır
   Future<void> start() async {
@@ -55,17 +68,25 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
         // Bozuk kayıt: boş başlanır, ekranlar yeniden doldurur
       }
     }
-    _enabled = store.getBool(_keyEnabled) ?? false;
+    // Tercih eskiden hesaptan bağımsızdı: açık olan hesaba bir kez aktarılır
+    final legacy = store.getBool(_keyEnabled);
+    if (legacy != null && _userId != null) {
+      await store.setBool('$_keyEnabled:$_userId', legacy);
+      await store.remove(_keyEnabled);
+    }
+    _loadWanted();
     WidgetsBinding.instance.addObserver(this);
     _session.addListener(_onSession);
     _energy.addListener(_onEnergy);
-    if (_enabled) await _onReturn();
+    if (_wanted) await _onReturn();
   }
+
+  void _loadWanted() => _wanted = _userId != null && (_store?.getBool('$_keyEnabled:$_userId') ?? false);
 
   /// Oyuncuya sorulsun mu? En çok iki kez, aralarında en az yedi gün.
   bool get shouldOffer {
     final store = _store;
-    if (!isSupported || store == null || _enabled) return false;
+    if (!isSupported || store == null || _wanted) return false;
     if ((store.getInt(_keyOffers) ?? 0) >= _maxOffers) return false;
     final last = DateTime.tryParse(store.getString(_keyLastOffer) ?? '');
     return last == null || clock.now().difference(last) >= const Duration(days: 7);
@@ -86,10 +107,11 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
         return false;
       }
     }
-    _enabled = on;
+    _wanted = on;
+    if (on) _allowed = true;
     notifyListeners();
-    await _store?.setBool(_keyEnabled, on);
-    if (!on) await _replace(const []);
+    if (_userId != null) await _store?.setBool('$_keyEnabled:$_userId', on);
+    if (!on) await _clear(_userId);
     return true;
   }
 
@@ -134,32 +156,75 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
 
   void _onSession() {
     if (_session.userId == _userId) return;
+    // Kurulu bildirimler silinir; gösterilmiş olanlar eski hesabın kaydında kalır
+    _clear(_userId).ignore();
     _userId = _session.userId;
     _facts = const ReminderFacts();
     _store?.remove(_keyFacts).ignore();
-    _replace(const []).ignore();
+    _loadWanted();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------
+  // GEÇMİŞ (oyuncuya özel): {"shown": [an...], "planned": [an...]}
+  // ------------------------------------------------------------------
+  /// Vakti gelmiş planı gösterilmişe çevirir, gerisini iptal sayar
+  List<DateTime> _settle(String? user) {
+    final store = _store;
+    if (store == null || user == null) return const [];
+    final now = clock.now();
+    List<DateTime> shown = const [];
+    try {
+      final j = jsonDecode(store.getString('$_keyHistory:$user') ?? '{}') as Map<String, dynamic>;
+      shown = [
+        for (final k in ['shown', 'planned'])
+          for (final t in j[k] as List? ?? const [])
+            if (DateTime.tryParse('$t') case final at? when !at.isAfter(now) && now.difference(at) < _historyAge) at,
+      ];
+    } catch (_) {
+      // Bozuk kayıt: boş geçmişle sürer
+    }
+    _saveHistory(user, shown, const []);
+    return shown;
+  }
+
+  void _saveHistory(String user, List<DateTime> shown, List<Reminder> planned) {
+    String iso(DateTime t) => t.toUtc().toIso8601String();
+    _store
+        ?.setString('$_keyHistory:$user', jsonEncode({'shown': [...shown.map(iso)], 'planned': [...planned.map((r) => iso(r.at))]}))
+        .ignore();
+  }
+
+  Future<void> _clear(String? user) {
+    _settle(user);
+    return _replace(const []);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_enabled) return;
-    if (state == AppLifecycleState.paused && _session.isSignedIn) {
-      _replace(planReminders(_facts, clock.now())).ignore();
+    if (!_wanted) return;
+    final user = _userId;
+    if (state == AppLifecycleState.paused && _session.isSignedIn && _allowed && user != null) {
+      final shown = _settle(user);
+      final plan = planReminders(_facts, clock.now(), past: shown);
+      _saveHistory(user, shown, plan);
+      _replace(plan).ignore();
     } else if (state == AppLifecycleState.resumed) {
       _onReturn().ignore();
     }
   }
 
-  /// Oyuncu izni telefonun ayarlarından kapattıysa düğme açık görünmesin
+  /// Oyuncu izni telefonun ayarlarından kapattıysa düğme açık görünmez;
+  /// tercihi silinmez, izin geri verilince düğme yeniden açılır
   Future<void> _onReturn() async {
-    await _replace(const []);
+    await _clear(_userId);
     try {
-      if (await _gateway.isAllowed()) return;
+      final allowed = await _gateway.isAllowed();
+      if (allowed == _allowed) return;
+      _allowed = allowed;
     } catch (_) {
       return;
     }
-    _enabled = false;
-    await _store?.setBool(_keyEnabled, false);
     notifyListeners();
   }
 

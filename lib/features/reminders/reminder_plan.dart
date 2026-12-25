@@ -51,8 +51,10 @@ DateTime _outOfQuietHours(DateTime t) {
   return t;
 }
 
-/// [now] cihazın yerel saatidir. Sonuç zamana göre sıralıdır.
-List<Reminder> planReminders(ReminderFacts facts, DateTime now) {
+/// [now] cihazın yerel saatidir. [past]: bu oyuncuya zaten gösterilmiş
+/// bildirimlerin anları; günlük sınıra ve üç saatlik araya onlar da sayılır.
+/// Sonuç zamana göre sıralıdır.
+List<Reminder> planReminders(ReminderFacts facts, DateTime now, {List<DateTime> past = const []}) {
   DateTime evening(int days) => DateTime(now.year, now.month, now.day + days, _eveningHour);
 
   final candidates = <Reminder>[
@@ -75,11 +77,13 @@ List<Reminder> planReminders(ReminderFacts facts, DateTime now) {
   ];
 
   final accepted = <Reminder>[];
+  final taken = [for (final p in past) p.toLocal()];
   for (final c in candidates) {
     final at = _outOfQuietHours(c.at);
-    final sameDay = accepted.where((a) => a.at.year == at.year && a.at.month == at.month && a.at.day == at.day);
+    final sameDay = taken.where((t) => t.year == at.year && t.month == at.month && t.day == at.day);
     if (sameDay.length >= kReminderDailyLimit) continue;
-    if (accepted.any((a) => a.at.difference(at).abs() < kReminderGap)) continue;
+    if (taken.any((t) => t.difference(at).abs() < kReminderGap)) continue;
+    taken.add(at);
     accepted.add(Reminder(at, c.title, c.body));
   }
   return accepted..sort((a, b) => a.at.compareTo(b.at));

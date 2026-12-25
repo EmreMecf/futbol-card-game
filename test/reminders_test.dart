@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -237,6 +239,140 @@ void main() {
       s.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await bekle();
       expect(s.enabled, isFalse);
+    });
+
+    test('izin geri verilince oyuncunun tercihi durur; izinsiz bildirim kurulmaz', () async {
+      await s.setEnabled(true);
+      telefon.izin = false;
+      s.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await bekle();
+      s.didChangeAppLifecycleState(AppLifecycleState.paused);
+      await bekle();
+      expect(telefon.kurulu, isEmpty);
+      expect(s.shouldOffer, isFalse, reason: 'tercihi belli olan oyuncuya yeniden sorulmaz');
+      telefon.izin = true;
+      s.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await bekle();
+      expect(s.enabled, isTrue);
+      s.didChangeAppLifecycleState(AppLifecycleState.paused);
+      await bekle();
+      expect(telefon.kurulu, isNotEmpty);
+    });
+
+    /// Oyuncu [gun] boyunca rastgele girip çıkar; gerçekten gösterilen anlar döner
+    Future<List<DateTime>> yasa(int gun, int tohum, {bool yenidenBaslat = false}) async {
+      final zar = Random(tohum);
+      final gosterilen = <DateTime>[];
+      var now = DateTime(2027, 1, 4, 9);
+      final son = now.add(Duration(days: gun));
+      await withClock(Clock(() => now), () async {
+        await s.setEnabled(true);
+        while (now.isBefore(son)) {
+          s
+            ..onDaily(const DailyStatus(enabled: true))
+            ..onChests(ChestInventory(
+              enabled: true,
+              energy: RewardEnergy(energy: 0, max: 5, serverTime: now),
+              serverTime: now,
+              slots: [
+                Chest(
+                  id: 'c', chestType: 'gold', status: ChestStatus.unlocking, location: 'slot', sourceType: 'match',
+                  sourceId: 'm', createdAt: now, unlockReadyAt: now.add(Duration(minutes: 10 + zar.nextInt(240))),
+                ),
+              ],
+            ));
+          enerji.yenile(MatchEnergy(enabled: true, energy: 9, max: 10, serverTime: now));
+          s.didChangeAppLifecycleState(AppLifecycleState.paused);
+          await bekle();
+          final cikis = now;
+          now = now.add(Duration(minutes: 5 + zar.nextInt(300)));
+          gosterilen.addAll([
+            for (final r in telefon.kurulu)
+              if (r.at.isAfter(cikis) && !r.at.isAfter(now)) r.at,
+          ]);
+          if (yenidenBaslat) {
+            s.dispose();
+            await kur();
+          } else {
+            s.didChangeAppLifecycleState(AppLifecycleState.resumed);
+          }
+          await bekle();
+          now = now.add(Duration(minutes: 1 + zar.nextInt(20)));
+        }
+      });
+      return gosterilen;
+    }
+
+    for (final yeniden in [false, true]) {
+      test('sık girip çıkan oyuncu (${yeniden ? 'uygulama her seferinde kapanır' : 'arka plan'}): günde en çok iki, arada üç saat', () async {
+        // Hata: her açılışta sınır baştan başlıyordu
+        for (var tohum = 0; tohum < 10; tohum++) {
+          final anlar = await yasa(10, tohum, yenidenBaslat: yeniden);
+          expect(anlar, isNotEmpty);
+          final gunler = <int, int>{};
+          for (final (i, t) in anlar.indexed) {
+            gunler.update(t.day, (n) => n + 1, ifAbsent: () => 1);
+            expect(t.hour, inInclusiveRange(10, 21));
+            if (i > 0) expect(t.difference(anlar[i - 1]), greaterThanOrEqualTo(kReminderGap));
+          }
+          expect(gunler.values.every((n) => n <= kReminderDailyLimit), isTrue, reason: '$gunler');
+        }
+      });
+    }
+
+    test('iptal edilen bildirim sınırdan düşmez, gösterilen düşer', () async {
+      var now = oglen;
+      await withClock(Clock(() => now), () async {
+        await s.setEnabled(true);
+        s.onChests(envanter()); // 16:00
+        s.didChangeAppLifecycleState(AppLifecycleState.paused);
+        now = DateTime(2027, 1, 4, 15);
+        s.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        s.didChangeAppLifecycleState(AppLifecycleState.paused);
+        await bekle();
+        expect(telefon.kurulu.first.at, DateTime(2027, 1, 4, 16), reason: 'iptal edilen yeniden kurulur');
+        now = DateTime(2027, 1, 4, 16, 5);
+        s
+          ..didChangeAppLifecycleState(AppLifecycleState.resumed)
+          ..onDaily(const DailyStatus(enabled: true));
+        enerji.yenile(MatchEnergy(enabled: true, energy: 9, max: 10, serverTime: now));
+        s.didChangeAppLifecycleState(AppLifecycleState.paused);
+        await bekle();
+        // Enerji 16:15'te dolar ama 16:00 bildiriminden üç saat geçmedi
+        expect(telefon.kurulu.first.at, DateTime(2027, 1, 4, 19));
+      });
+    });
+
+    test('hesapların tercihi ve geçmişi ayrıdır', () async {
+      var now = oglen;
+      await withClock(Clock(() => now), () async {
+        await s.setEnabled(true);
+        s.onChests(envanter());
+        s.didChangeAppLifecycleState(AppLifecycleState.paused);
+        await bekle();
+        now = DateTime(2027, 1, 4, 16, 30);
+        oturum.degistir('u2');
+        await bekle();
+        expect(s.enabled, isFalse, reason: 'öteki oyuncu izin vermedi');
+        await s.setEnabled(true);
+        enerji.yenile(MatchEnergy(enabled: true, energy: 9, max: 10, serverTime: now));
+        s.didChangeAppLifecycleState(AppLifecycleState.paused);
+        await bekle();
+        expect(telefon.kurulu.first.at, DateTime(2027, 1, 4, 16, 40));
+        oturum.degistir('u1');
+        await bekle();
+        expect(s.enabled, isTrue);
+        s.didChangeAppLifecycleState(AppLifecycleState.paused);
+        await bekle();
+        expect(telefon.kurulu.any((r) => r.at.isBefore(DateTime(2027, 1, 4, 19))), isFalse, reason: 'kendi 16:00 bildirimi sayılır');
+      });
+    });
+
+    test('eski sürümün tercihi korunur', () async {
+      s.dispose();
+      SharedPreferences.setMockInitialValues({'hatirlatma_acik': true});
+      await kur();
+      expect(s.enabled, isTrue);
     });
 
     test('soru en çok iki kez, yedi gün arayla sorulur', () async {
