@@ -393,6 +393,47 @@ void main() {
       await vm.cancelSearch();
     });
 
+    test('ilk cevap gelmeden uygulama küçültülürse arama hemen iptal edilir', () async {
+      await vm.initialize();
+      final yavas = repo.bulBekle = Completer<void>();
+      final arama = vm.startSearch();
+      await vm.onHidden();
+      expect(repo.iptalKimlikleri, [repo.kimlikler.single], reason: 'cevap beklenmez');
+      expect(vm.stage, MatchmakingStage.preparing);
+      yavas.complete();
+      await arama;
+      vm.onResumed();
+      await pumpEventQueue();
+      expect(vm.stage, MatchmakingStage.preparing);
+      expect(repo.bulIstegi, 1, reason: 'geç cevap aramayı yeniden başlatmaz');
+    });
+
+    test('küçültürken maç kurulmuşsa oyuncu dönünce maça girer', () async {
+      await vm.initialize();
+      await vm.startSearch();
+      repo.iptalSonucu = const MatchFindResult(status: MatchmakingStatus.inMatch, matchId: 'kurulmus');
+      await vm.onHidden();
+      expect(vm.foundMatchId, 'kurulmus');
+    });
+
+    test('yirmi kez hızlı ara ve bırak: her arama kendi kimliğiyle iptal edilir', () async {
+      await vm.initialize();
+      for (var i = 0; i < 20; i++) {
+        final arama = vm.startSearch();
+        await vm.onHidden();
+        await arama;
+      }
+      expect(repo.kimlikler.toSet(), hasLength(20));
+      expect(repo.iptalKimlikleri, repo.kimlikler);
+      expect(vm.stage, MatchmakingStage.preparing);
+    });
+
+    test('arama yokken uygulama küçültülürse iptal gönderilmez', () async {
+      await vm.initialize();
+      await vm.onHidden();
+      expect(repo.iptalKimlikleri, isEmpty);
+    });
+
     // Sunucu eşiği (11-18 sn, 32 sn) ekranda 4 sn'lik yoklamaya yuvarlanır
     for (final (esik, ekran) in [
       (11, 12), (12, 12), (13, 16), (14, 16), (15, 16), (16, 16), (17, 20), (18, 20), (32, 32),

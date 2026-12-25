@@ -80,7 +80,7 @@ gönderilirse ikinci paket açılır ve ikinci kez altın harcanır. Bu 1.0.1'de
 
 Dal: `fix/v2-final-production-stability`. Ayrıntı: [V2_FINAL_PRODUCTION_AUDIT.md](V2_FINAL_PRODUCTION_AUDIT.md).
 
-1. Yedek, sonra **önce sunucu** yayımlanır (göç 123 ve `GET /api/packs/<slug>/order`). Eski uygulama bu sunucuyla çalışır.
+1. Yedek, sonra **önce sunucu** yayımlanır (göç 123 ve `GET /api/game/packs/<slug>/order`). Eski uygulama bu sunucuyla çalışır.
 2. **Sonra** mobil yapı alınır. Yeni uygulama yarım kalan paket siparişini bu adresten sorar.
 
 ## Açılan ve kapalı kalan özellikler

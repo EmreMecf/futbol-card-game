@@ -103,7 +103,9 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) context.read<MatchmakingViewModel>().onResumed();
+    final vm = context.read<MatchmakingViewModel>();
+    if (state == AppLifecycleState.resumed) vm.onResumed();
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) unawaited(vm.onHidden());
   }
 
   @override

@@ -441,6 +441,26 @@ class MatchmakingViewModel extends BaseViewModel {
     });
   }
 
+  /// Uygulama arka plana geçti: oyuncu başında değilken dereceli maç
+  /// kurulmasın. Cevabı beklenen ilk istek varken de hemen iptal gönderilir;
+  /// sunucu iptal edilmiş arama kimliğini kuyruğa yeniden almaz. O sırada maç
+  /// kurulduysa oyuncu dönünce maça girer.
+  Future<void> onHidden() async {
+    if (_asama != MatchmakingStage.searching) return;
+    if (_cikiliyor) {
+      // İptal yoldaki cevabı bekliyor; arka planda o bekleyiş uyuyabilir
+      unawaited(_repository.cancelMatchmaking(searchId: _aramaId));
+      return;
+    }
+    _cikiliyor = true;
+    _yoklamaZamanlayici?.cancel();
+    try {
+      await _iptal();
+    } finally {
+      _cikiliyor = false;
+    }
+  }
+
   /// Uygulama öne geldi: zamanlayıcılar durmuş, bildirim kaçmış olabilir
   void onResumed() => _yokla();
 
