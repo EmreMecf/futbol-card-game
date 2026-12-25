@@ -69,7 +69,7 @@ değişmedi.
 | Komut | Sonuç |
 |---|---|
 | `flutter analyze` | Sorun yok |
-| `flutter test` | 2035 geçti, 54 atlandı, 29 kaldı. Kalanların hepsi görsel karşılaştırma (`v21_collection` 7, `v21_inner` 17, `v21_rewards` 5); V2'den önce de bu bilgisayarda aynıları kalıyordu, CI'da geçiyor. Görseller yeniden kaydedilmedi |
+| `flutter test` | 2035 geçti, 54 atlandı, 29 kaldı. Kalanların hepsi görsel karşılaştırma (`v21_collection` 7, `v21_inner` 17, `v21_rewards` 5); V2'den önce de bu bilgisayarda aynıları kalıyordu. CI bu karşılaştırmaları atlar (yazı çizimi Linux'ta farklı). Görseller yeniden kaydedilmedi |
 | `cd server && dart analyze && dart test` | Sorun yok; 136 geçti |
 | `packages/shared_models` | Sorun yok; 53 geçti |
 | `packages/content_pipeline`, `tactics_prototype` | Sorun yok; 30 ve 37 geçti |
