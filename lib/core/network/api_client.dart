@@ -260,8 +260,16 @@ class ApiClient {
     String yol, {
     Object? govde,
     CancelToken? iptal,
+
+    /// İstek sırada beklerken hesap değişirse yeni hesabın jetonuyla gitmez
+    bool oturumaBagli = false,
   }) async {
-    final cevap = await _dio.post<dynamic>(yol, data: govde, cancelToken: iptal);
+    final cevap = await _dio.post<dynamic>(
+      yol,
+      data: govde,
+      cancelToken: iptal,
+      options: oturumaBagli ? Options(extra: {_istekOturumu: _session.generation}) : null,
+    );
     return _mapCevap(cevap);
   }
 

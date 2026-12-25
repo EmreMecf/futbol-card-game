@@ -66,6 +66,7 @@ class PurchaseApi {
 
   Future<Map<String, dynamic>> verify(StorePurchase p) => api.post(
     '/purchases/verify',
+    oturumaBagli: true,
     govde: {
       'platform': purchasePlatform,
       'app_version': kAppVersion,
@@ -88,6 +89,9 @@ enum PurchaseFlowState { idle, loading, purchasing, pending, verifying, success,
 ///     yarıda kapansa da işlem açılışta yeniden gelir ve kurtarılır.
 ///   * Bekleyen ödeme (ör. operatör faturası) ödül vermez; tamamlanınca
 ///     mağaza yeniden bildirir.
+///   * Her bekleyişten (await) sonra oturum yeniden denetlenir: A→B→A geçişinde
+///     bile önceki oturumun sonucu, bakiyesi ve mesajı yeni oturuma yazılmaz.
+///     Ödemenin mağazada kapatılması oturuma bağlı değildir; teslim kaybolmaz.
 ///   * Uygulama boyunca TEK ÖRNEKTİR: [start] ile açılıştan itibaren dinler.
 ///     Ekranlar yalnız durumunu gösterir, kapatmaz (dispose etmez).
 class PurchaseController extends ChangeNotifier {
@@ -120,6 +124,12 @@ class PurchaseController extends ChangeNotifier {
   bool _bitti = false;
   String? _hesap;
   String? get _aktifHesap => (_session?.isSignedIn ?? false) ? _session!.user?.id : null;
+
+  /// Bu oturum hâlâ sürüyor mu? Aynı oyuncu çıkıp yeniden girse de false olur.
+  bool Function() _oturumuIzle() => _session?.captureSession() ?? () => true;
+
+  /// Mağaza ürünü → satın almayı başlatan oyuncu (mağaza olayı hesabı söylemez)
+  final Map<String, String> _alici = {};
 
   /// Açılışta bir kez çağrılır: oturum açık olduğu sürece ödemeleri dinler,
   /// her hesap girişinde yarım kalan ödemeleri tamamlar (mağaza ekranı
@@ -160,11 +170,11 @@ class PurchaseController extends ChangeNotifier {
     _mesaj = null;
     // Ekran kurulurken (initState) çağrılabilir: dinleyiciler çizim bitince haber alır
     scheduleMicrotask(notifyListeners);
-    final hesap = _aktifHesap;
+    final ayni = _oturumuIzle();
     final k = (await Result.guard(_api.catalog)).dataOrNull;
     final hazir = await _store.isAvailable();
     // Bu sırada hesap değiştiyse katalog eskidir; yeni hesap kendisi yükler
-    if (_aktifHesap != hesap) return;
+    if (!ayni()) return;
     if (k == null || k['enabled'] != true || !hazir) {
       _acik = false;
       _urunler = const [];
@@ -175,7 +185,7 @@ class PurchaseController extends ChangeNotifier {
     }
     final ham = [for (final p in k['products'] as List? ?? const []) Map<String, dynamic>.from(p as Map)];
     final fiyatlar = await _store.prices({for (final p in ham) p['store_product_id'].toString()});
-    if (_aktifHesap != hesap) return;
+    if (!ayni()) return;
     _urunler = [
       for (final p in ham)
         if (fiyatlar.containsKey(p['store_product_id'])) ShopProduct.fromJson(p, fiyatlar[p['store_product_id']]),
@@ -221,7 +231,7 @@ class PurchaseController extends ChangeNotifier {
           }
         }
       }
-      if (kalan.isNotEmpty) await _guncellemeler([...kalan.values]);
+      if (kalan.isNotEmpty && _aktifHesap == hesap) await _guncellemeler([...kalan.values], kurtarma: true);
     } finally {
       _kurtariliyor = false;
     }
@@ -243,10 +253,17 @@ class PurchaseController extends ChangeNotifier {
   Future<void> buy(ShopProduct p) async {
     final kullanici = _session?.user;
     if (!p.purchasable || _islenen != null || kullanici == null) return;
+    final ayni = _oturumuIzle();
     _islenen = p.id;
+    _alici[p.storeProductId] = kullanici.id;
     _git(PurchaseFlowState.purchasing);
-    final basladi = await _store.buy(p.storeProductId, consumable: p.consumable, accountId: kullanici.id);
-    if (!basladi) {
+    final basladi =
+        (await Result.guard(
+          () => _store.buy(p.storeProductId, consumable: p.consumable, accountId: kullanici.id),
+        )).dataOrNull ??
+        false;
+    if (!basladi) _alici.remove(p.storeProductId);
+    if (!basladi && ayni()) {
       _islenen = null;
       _git(PurchaseFlowState.failed, 'Satın alma başlatılamadı.'.tr);
     }
@@ -255,44 +272,64 @@ class PurchaseController extends ChangeNotifier {
 
   Future<void> restore() => _store.restore();
 
-  Future<void> _guncellemeler(List<StorePurchase> liste) async {
+  /// [kurtarma]: mağazadan sorulan yarım işlemler. Onların sahibini yalnız
+  /// sunucu bilir; canlı olaylarda satın almayı başlatan hesap bellidir.
+  Future<void> _guncellemeler(List<StorePurchase> liste, {bool kurtarma = false}) async {
     for (final p in liste) {
+      final sahip = kurtarma ? null : _alici[p.storeProductId];
+      final baskasinin = _session != null && sahip != null && sahip != _aktifHesap;
+      // İptal ve hata, yalnız bu oturumda satın alma sürüyorsa oyuncuya söylenir
+      final goster = _session == null || (!baskasinin && _islenen != null);
       switch (p.status) {
         case StorePurchaseStatus.pending:
+          if (baskasinin) continue;
           _git(PurchaseFlowState.pending, 'Ödeme onay bekliyor. Onaylanınca elmasların hesabına geçecek.'.tr);
         case StorePurchaseStatus.canceled:
-          _islenen = null;
-          _git(PurchaseFlowState.cancelled, 'Satın alma iptal edildi.'.tr);
+          _alici.remove(p.storeProductId);
+          if (goster) {
+            _islenen = null;
+            _git(PurchaseFlowState.cancelled, 'Satın alma iptal edildi.'.tr);
+          }
           await _store.complete(p);
         case StorePurchaseStatus.error:
-          _islenen = null;
-          _git(PurchaseFlowState.failed, 'Satın alma tamamlanamadı. Ücret alınmadıysa tekrar deneyebilirsin.'.tr);
+          _alici.remove(p.storeProductId);
+          if (goster) {
+            _islenen = null;
+            _git(PurchaseFlowState.failed, 'Satın alma tamamlanamadı. Ücret alınmadıysa tekrar deneyebilirsin.'.tr);
+          }
           await _store.complete(p);
         case StorePurchaseStatus.purchased:
         case StorePurchaseStatus.restored:
-          await _dogrula(p);
+          if (baskasinin) {
+            // Sahibi dönünce doğrulanır; bu oyuncuya sorulmaz ve gösterilmez
+            _ertelenen[_anahtar(p)] = (p, _aktifHesap);
+            continue;
+          }
+          await _dogrula(p, kurtarma: kurtarma);
       }
     }
   }
 
-  Future<void> _dogrula(StorePurchase p) async {
+  Future<void> _dogrula(StorePurchase p, {bool kurtarma = false}) async {
     final hesap = _aktifHesap;
     // Oturum kapalıyken gelen ödeme saklanır, hesap açılınca doğrulanır
     if (_session != null && hesap == null) {
       _ertelenen[_anahtar(p)] = (p, null);
       return;
     }
+    final ayni = _oturumuIzle();
     _git(PurchaseFlowState.verifying, 'Satın alma doğrulanıyor…'.tr);
     final r = await Result.guard(() => _api.verify(p));
     final cevap = r.dataOrNull;
     final hata = r.errorOrNull;
     // Cevap gelene kadar hesap değiştiyse sonuç ve bakiye yeni oyuncuya yazılmaz
-    final ayniHesap = _aktifHesap == hesap;
+    final ayniOturum = ayni();
     if (cevap != null) {
       _ertelenen.remove(_anahtar(p));
+      if (cevap['status'] != 'pending' && _alici[p.storeProductId] == hesap) _alici.remove(p.storeProductId);
       final durum = cevap['status'];
       if (durum == 'pending') {
-        if (!ayniHesap) return;
+        if (!ayniOturum) return;
         _islenen = null;
         _git(PurchaseFlowState.pending, 'Ödeme onay bekliyor. Onaylanınca elmasların hesabına geçecek.'.tr);
         return;
@@ -300,7 +337,7 @@ class PurchaseController extends ChangeNotifier {
       // Sunucu ödülü verdi (ya da zaten vermişti): artık mağazaya "tamam" de.
       // Elmas paketi ancak şimdi tüketilir (yeniden satın alınabilsin).
       await _store.complete(p, consume: _tuketilir(p, cevap));
-      if (_aktifHesap != hesap) return;
+      if (!ayni()) return;
       _islenen = null;
       final elmas = (cevap['wallet_gems'] as num?)?.toInt();
       final paid = ((cevap['wallet_paid_gems'] ?? cevap['paid_gems']) as num?)?.toInt();
@@ -310,7 +347,9 @@ class PurchaseController extends ChangeNotifier {
       }
       // Önce kataloğu yenile (sahiplik), sonra sonucu yaz: load() durumu
       // sıfırladığı için ters sırada başarı mesajı hemen kayboluyordu.
+      if (!ayni()) return;
       await load();
+      if (!ayni()) return;
       if (durum == 'failed') {
         _git(PurchaseFlowState.failed, 'Bu ürün zaten alınmış; ücret iadesi için destekle iletişime geç.'.tr);
       } else {
@@ -333,7 +372,9 @@ class PurchaseController extends ChangeNotifier {
     } else {
       _ertelenen[_anahtar(p)] = (p, baskaHesap ? hesap : null);
     }
-    if (!ayniHesap) return;
+    if (!ayni()) return;
+    // Açılışta bulunan ödeme başkasının: bu oyuncunun bir işlemi yok
+    if (baskaHesap && kurtarma) return _git(PurchaseFlowState.idle);
     _islenen = null;
     _git(
       PurchaseFlowState.failed,

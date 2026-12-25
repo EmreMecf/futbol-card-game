@@ -27,8 +27,15 @@ class FakePurchaseApi extends PurchaseApi {
   int verifyCalls = 0;
   Completer<void>? verifyGate;
 
+  Completer<void>? catalogGate;
+
   @override
-  Future<Map<String, dynamic>> catalog() async => {
+  Future<Map<String, dynamic>> catalog() async {
+    await catalogGate?.future;
+    return _katalog();
+  }
+
+  Map<String, dynamic> _katalog() => {
     'enabled': enabled,
     'products': [
       {
@@ -73,7 +80,8 @@ class FakeStore implements StoreClient {
     if (ids.contains('gems_100')) 'gems_100': const StorePrice('₺39,99', 39.99, 'TRY'),
   };
   @override
-  Future<bool> buy(String id, {required bool consumable, required String accountId}) async => true;
+  Future<bool> buy(String id, {required bool consumable, required String accountId}) => buyGate?.future ?? Future.value(true);
+  Completer<bool>? buyGate;
   @override
   Stream<List<StorePurchase>> get updates => _c.stream;
   void bildir(List<StorePurchase> l) => _c.add(l);
@@ -320,6 +328,84 @@ void main() {
       expect(oturum.user!.gems, isNot(999));
       expect(c.state, isNot(PurchaseFlowState.success));
       expect(store.completed, hasLength(1), reason: 'ödeme yine de teslim edildi');
+    });
+
+    test('A→B→A: ilk oturumun cevabı ikinci A oturumuna mesaj ve bakiye yazmaz', () async {
+      c.start();
+      await pumpEventQueue();
+      final kapi = api.verifyGate = Completer<void>();
+      api.verifyResult = {'status': 'granted', 'consumable': true, 'wallet_gems': 999};
+      store.bildir([_alindi]);
+      await pumpEventQueue();
+      await girisYap('u2');
+      await girisYap('u1');
+      kapi.complete();
+      await pumpEventQueue();
+      expect(oturum.user!.gems, isNot(999), reason: 'bakiye yeni oturumda sunucudan gelir');
+      expect(c.state, PurchaseFlowState.idle);
+      expect(c.message, isNull);
+      expect(store.completed, hasLength(1));
+    });
+
+    test('ödeme sonrası katalog yüklenirken hesap değişirse başarı mesajı yeni oyuncuya çıkmaz', () async {
+      c.start();
+      await pumpEventQueue();
+      store.bildir([_alindi]);
+      final kapi = api.catalogGate = Completer<void>();
+      await pumpEventQueue();
+      api.catalogGate = null;
+      await girisYap('u2');
+      await pumpEventQueue();
+      kapi.complete();
+      await pumpEventQueue();
+      expect(c.state, PurchaseFlowState.idle);
+      expect(c.message, isNull);
+    });
+
+    for (final durum in [StorePurchaseStatus.canceled, StorePurchaseStatus.error, StorePurchaseStatus.pending]) {
+      test('A\'nın mağaza olayı ($durum) B\'nin ekranına yazılmaz', () async {
+        c.start();
+        await pumpEventQueue();
+        await c.buy(c.products.single);
+        expect(c.busyProduct, isNotNull);
+        await girisYap('u2');
+        await pumpEventQueue();
+        store.bildir([StorePurchase(storeProductId: 'gems_100', status: durum)]);
+        await pumpEventQueue();
+        expect(c.state, PurchaseFlowState.idle);
+        expect(c.message, isNull);
+      });
+    }
+
+    test('A\'nın ödemesi B açıkken gelir: B adına sorulmaz, A dönünce teslim edilir', () async {
+      c.start();
+      await pumpEventQueue();
+      await c.buy(c.products.single);
+      await girisYap('u2');
+      await pumpEventQueue();
+      store.bildir([_alindi]);
+      await pumpEventQueue();
+      expect(api.verifyCalls, 0);
+      expect(store.completed, isEmpty);
+      expect(c.message, isNull);
+      await girisYap('u1');
+      await pumpEventQueue();
+      expect(api.verifyCalls, 1);
+      expect(store.completed, hasLength(1));
+    });
+
+    test('satın alma başlatılırken hesap değişirse B kilitlenmez ve hata görmez', () async {
+      c.start();
+      await pumpEventQueue();
+      final kapi = store.buyGate = Completer<bool>();
+      final islem = c.buy(c.products.single);
+      await girisYap('u2');
+      await pumpEventQueue();
+      kapi.complete(false);
+      await islem;
+      expect(c.message, isNull);
+      expect(c.busyProduct, isNull);
+      expect(c.state, PurchaseFlowState.idle);
     });
 
     test('gecikmiş profil cevabı hesabı değiştirmez', () async {
