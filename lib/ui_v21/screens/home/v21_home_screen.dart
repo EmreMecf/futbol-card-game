@@ -13,6 +13,7 @@ import '../../../features/chests/presentation/viewmodel/chests_view_model.dart';
 import '../../../features/chests/domain/chest_texts.dart';
 import '../../../features/home/presentation/viewmodel/home_view_model.dart';
 import '../../../features/hub/arena_hub.dart';
+import '../../../features/hub/hub_play.dart';
 import '../../../features/season/presentation/viewmodel/season_view_model.dart';
 import '../../ui_v21.dart';
 import 'v21_captain_strip.dart';
@@ -138,7 +139,7 @@ class _HomeContent extends StatelessWidget {
   /// Yeni düzende [KADRO][MAÇA BAŞLA][MODLAR], eskide yalnız düğme
   Widget _play(double k) => switch (hub) {
     null => _PlayButton(scale: k),
-    final h => V21HubPlayRow(play: _PlayButton(scale: k), events: h, scale: k),
+    final h => V21HubPlayRow(play: _HubPlayButton(events: h, scale: k), events: h, scale: k),
   };
 
   @override
@@ -435,6 +436,73 @@ class _PlayButton extends StatelessWidget {
       onPressed: () => context.go(AppRoutes.matchmaking),
     );
   }
+}
+
+/// Yeni düzen: düğme oyuncunun durumuna göre tek bir iş önerir; nedeni üstünde
+/// yazar. Dereceli maç MODLAR listesinde her zaman durur.
+class _HubPlayButton extends StatelessWidget {
+  final HubEvents events;
+  final double scale;
+  const _HubPlayButton({required this.events, required this.scale});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: matchEnergyController() ?? kAlwaysDismissedAnimation,
+    builder: (context, _) {
+      final k = scale;
+      if (_maybeWatch<AuthViewModel>(context)?.activeMatchId != null) return _PlayButton(scale: k);
+      final home = context.watch<HomeViewModel>();
+      final play = HubPlay.of(
+        hasMatches: events.loading ? null : home.hasMatches,
+        lastMatchAt: home.lastMatchAt,
+        energyEmpty: matchEnergyController()?.value?.isEmpty,
+        daily: events.daily,
+        series: events.series,
+        now: DateTime.now(),
+      );
+      final daily = events.daily.open;
+      final (label, hint, route) = switch (play) {
+        HubPlay.ranked => ('MAÇA BAŞLA'.tr, null, AppRoutes.matchmaking),
+        HubPlay.firstMatch => ('İLK MAÇINA BAŞLA'.tr, null, AppRoutes.matchmaking),
+        HubPlay.returning => ('GÜNÜN MAÇI'.tr, 'Tekrar hoş geldin! Hazır kartlarla ısın, puanın değişmez.'.tr, AppRoutes.dailyMatch),
+        HubPlay.freeEvent => (
+          daily ? 'GÜNÜN MAÇI'.tr : 'MAÇ SERİSİ'.tr,
+          'Enerjin bitti. Bu maç enerji istemez.'.tr,
+          daily ? AppRoutes.dailyMatch : AppRoutes.matchSeries,
+        ),
+        HubPlay.noEnergy => ('MAÇA BAŞLA'.tr, 'Enerjin bitti. Antrenman ve arkadaş maçı enerji istemez.'.tr, AppRoutes.matchmaking),
+      };
+      final button = V21GameButton(
+        label: label,
+        size: V21ButtonSize.hero,
+        scale: k,
+        semanticsLabel: hint == null ? null : '$label. $hint',
+        onPressed: () async {
+          if (route == AppRoutes.matchmaking) return context.go(route);
+          await context.push(route);
+          await events.reload();
+        },
+      );
+      if (hint == null) return button;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Text(
+              hint,
+              key: const Key('ana-dugme-neden'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: V21Type.label(12 * k, weight: FontWeight.w800, shadows: V21Type.inkShadow(k * 0.5)),
+            ),
+          ),
+          SizedBox(height: 4 * k),
+          button,
+        ],
+      );
+    },
+  );
 }
 
 // ====================================================================

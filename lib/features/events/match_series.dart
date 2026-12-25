@@ -40,7 +40,10 @@ class MatchSeriesState {
   /// Sıradaki maçın hazır kadrosu; hafta tamamlandıysa boş
   final List<CupCard> cards;
 
+  final ServerClock? clock;
+
   const MatchSeriesState({
+    this.clock,
     this.open = false,
     this.serverTime,
     this.endsAt,
@@ -54,6 +57,7 @@ class MatchSeriesState {
   factory MatchSeriesState.fromJson(Map<String, dynamic> j) {
     if (j['open'] != true) return const MatchSeriesState();
     return MatchSeriesState(
+      clock: ServerClock(DateTime.parse(j['server_time'] as String)),
       open: true,
       serverTime: DateTime.parse(j['server_time'] as String),
       endsAt: DateTime.parse(j['ends_at'] as String),
@@ -84,7 +88,8 @@ class MatchSeriesState {
   SeriesMatch? get next => matches.where((m) => !m.played).firstOrNull;
   bool get completed => next == null && matchId == null;
 
-  String get timeLeft => timeLeftText(endsAt!.difference(serverTime!));
+  Duration? get periodLeft => clock?.until(endsAt!);
+  String get timeLeft => timeLeftText(periodLeft ?? Duration.zero);
 
   /// Afişte gösterilen en güçlü üç kart
   List<CupCard> get topCards => ([...cards]..sort((a, b) => b.power.compareTo(a.power))).take(3).toList();

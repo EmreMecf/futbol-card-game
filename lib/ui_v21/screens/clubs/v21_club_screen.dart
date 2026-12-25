@@ -7,6 +7,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/utils/period_ticker.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/clubs/club_api.dart';
 import '../../../features/social/social_api.dart';
@@ -23,7 +24,7 @@ class V21ClubScreen extends StatefulWidget {
   State<V21ClubScreen> createState() => _V21ClubScreenState();
 }
 
-class _V21ClubScreenState extends State<V21ClubScreen> {
+class _V21ClubScreenState extends State<V21ClubScreen> with PeriodTicker {
   late final ClubApi _api = widget.debugApi ?? ClubApi(getIt<ApiClient>());
   ClubState? _s;
   String? _error;
@@ -37,6 +38,14 @@ class _V21ClubScreenState extends State<V21ClubScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  @override
+  Duration? get periodLeft => _s?.periodLeft;
+
+  @override
+  Future<void> refreshPeriod() async {
+    if (!_busy) await _load();
   }
 
   Future<void> _load() async {

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
 
@@ -18,6 +19,7 @@ import '../../components/v21_framed.dart';
 import '../../ui_v21.dart';
 import '../match/v21_match_energy.dart';
 import 'v21_match_panels.dart';
+import 'v21_next_goal.dart';
 import 'v21_rematch.dart';
 import 'v21_turning_point.dart';
 import '../../../core/l10n/app_language.dart';
@@ -405,6 +407,9 @@ class _V21MatchResultViewState extends State<V21MatchResultView> with SingleTick
           ],
         ],
       ),
+      // Dostlukta rövanş, kupada sıradaki bölüm zaten hedeftir
+      if (s.mode != 'tutorial' && s.mode != 'friendly' && s.cupStage == null && s.seriesSlot == null)
+        V21NextGoal(scale: k, onOpen: (route) => _leaveTo(() => context.go(route))),
       // 097: tek kritik tur (öğreticide senaryo sabit olduğu için yok)
       if (s.mode != 'tutorial') V21TurningPointPanel(matchId: s.matchId, scale: k),
       // Ekonomi V2: maç sandığı ve sezon XP'si yalnız dereceli maçta

@@ -44,6 +44,8 @@ dependencies:
   json_annotation: ^4.12.0
   flutter_dotenv: ^6.0.1
   shared_preferences: ^2.5.5
+  # Geri sayım: testte ilerletilebilen süre ölçer
+  clock: ^1.1.1
   intl: ^0.20.2
 
   # Sunucu ile ORTAK kullanilan veri modelleri.

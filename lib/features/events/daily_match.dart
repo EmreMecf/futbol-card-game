@@ -100,7 +100,10 @@ class DailyMatchState {
   /// Bugünün hazır kadrosu (iki tarafta aynı)
   final List<CupCard> cards;
 
+  final ServerClock? clock;
+
   const DailyMatchState({
+    this.clock,
     this.open = false,
     this.mode,
     this.endsAt,
@@ -119,6 +122,7 @@ class DailyMatchState {
     final mode = DailyMode.of(j['mode'] as String?);
     if (j['open'] != true || mode == null) return const DailyMatchState();
     return DailyMatchState(
+      clock: ServerClock(DateTime.parse(j['server_time'] as String)),
       open: true,
       mode: mode,
       endsAt: DateTime.parse(j['ends_at'] as String),
@@ -134,7 +138,8 @@ class DailyMatchState {
     );
   }
 
-  String get timeLeft => timeLeftText(endsAt!.difference(serverTime!));
+  Duration? get periodLeft => clock?.until(endsAt!);
+  String get timeLeft => timeLeftText(periodLeft ?? Duration.zero);
 
   /// Afişte gösterilen en güçlü üç kart
   List<CupCard> get topCards => ([...cards]..sort((a, b) => b.power.compareTo(a.power))).take(3).toList();

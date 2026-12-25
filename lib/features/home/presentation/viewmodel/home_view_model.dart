@@ -63,6 +63,14 @@ class HomeViewModel extends BaseViewModel {
   List<MatchHistoryEntry> get recentMatches =>
       _gecmis.take(recentMatchCount).toList();
 
+  bool _gecmisGeldi = false;
+
+  /// Oyuncunun biten dereceli maçı var mı? Geçmiş okunamadıysa null.
+  bool? get hasMatches => _gecmisGeldi ? _gecmis.isNotEmpty : null;
+
+  /// Son dereceli maçın bitişi
+  DateTime? get lastMatchAt => _gecmis.firstOrNull?.finishedAt;
+
   bool _yuklendi = false;
 
   /// İlk yükleme bitti mi? (iskelet yerine gerçek içerik göstermek için)
@@ -120,6 +128,9 @@ class HomeViewModel extends BaseViewModel {
       () => _matchRepository.fetchMatchHistoryList(limit: _seriPenceresi),
       showLoading: false,
     );
-    if (sonuc != null) _gecmis = sonuc;
+    if (sonuc != null) {
+      _gecmis = sonuc;
+      _gecmisGeldi = true;
+    }
   }
 }

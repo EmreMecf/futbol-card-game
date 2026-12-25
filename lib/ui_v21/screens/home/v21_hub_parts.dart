@@ -8,6 +8,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/utils/period_ticker.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/cup/weekend_cup.dart';
 import '../../../features/events/daily_match.dart';
@@ -23,7 +24,17 @@ import '../season/v21_season_screen.dart' show V21MissionRow;
 /// 106: yeni düzenin ana sayfa parçaları (`arena_hub_v1`).
 
 /// Oynanabilir etkinlikler ve onları yenileyen işlev
-typedef HubEvents = ({DailyMatchState daily, MatchSeriesState series, CupState cup, Future<void> Function() reload});
+/// [loading]: ilk cevabı beklenen var. [failed]: hiç okunamayan var; kapalı
+/// etkinlik bu ikisinden de farklıdır ve yer kaplamaz.
+typedef HubEvents = ({
+  DailyMatchState daily,
+  MatchSeriesState series,
+  CupState cup,
+  bool loading,
+  bool failed,
+  Future<void> Function() reload,
+  Future<void> Function() retry,
+});
 
 /// Oynanabilir etkinliklerin durumunu okur; ana sayfaya her dönüşte yeniler.
 class V21HubEvents extends StatefulWidget {
@@ -34,44 +45,64 @@ class V21HubEvents extends StatefulWidget {
   State<V21HubEvents> createState() => _V21HubEventsState();
 }
 
-class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver {
+class _V21HubEventsState extends State<V21HubEvents> with PeriodTicker {
   DailyMatchState _daily = const DailyMatchState();
   CupState _cup = const CupState();
   MatchSeriesState _series = const MatchSeriesState();
 
+  /// İlk cevabı beklenen, hiç okunamayan ve en az bir kez okunan etkinlikler
+  late final Set<String> _waiting = getIt.isRegistered<ApiClient>() ? {'daily', 'cup', 'series'} : {};
+  final Set<String> _failed = {};
+  final Set<String> _known = {};
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
+  Duration? get periodLeft => [_daily.periodLeft, _series.periodLeft, _cup.periodLeft].nonNulls.fold<Duration?>(null, (a, b) => a == null || b < a ? b : a);
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_load());
-  }
+  Future<void> refreshPeriod() => _load();
 
+  /// Her etkinlik kendi cevabı gelince çizilir: biri gecikirse ötekiler beklemez.
   Future<void> _load() async {
     unawaited(_loadRequests());
     if (!getIt.isRegistered<ApiClient>()) return;
     final api = getIt<ApiClient>();
-    final (d, c, s) = await (
-      Result.guard(DailyMatchApi(api).state),
-      Result.guard(CupApi(api).state),
-      Result.guard(MatchSeriesApi(api).state),
-    ).wait;
-    if (!mounted) return;
+    Future<void> one<T>(String name, Future<T> Function() read, void Function(T) save) async {
+      final r = await Result.guard(read);
+      if (!mounted) return;
+      setState(() {
+        _waiting.remove(name);
+        final v = r.dataOrNull;
+        // Bir kez okunan durum, sonraki hatada ekranda kalır
+        if (v == null) {
+          if (!_known.contains(name)) _failed.add(name);
+          return;
+        }
+        _known.add(name);
+        _failed.remove(name);
+        save(v);
+      });
+    }
+
+    await Future.wait([
+      one('daily', DailyMatchApi(api).state, (v) => _daily = v),
+      one('cup', CupApi(api).state, (v) => _cup = v),
+      one('series', MatchSeriesApi(api).state, (v) => _series = v),
+    ]);
+  }
+
+  /// Hata satırından yeniden deneme: beklerken satır yerine iskelet görünür
+  Future<void> _retry() {
     setState(() {
-      _daily = d.dataOrNull ?? _daily;
-      _cup = c.dataOrNull ?? _cup;
-      _series = s.dataOrNull ?? _series;
+      _waiting.addAll(_failed);
+      _failed.clear();
     });
+    return _load();
   }
 
   /// SOSYAL sekmesinin rozeti
@@ -82,12 +113,21 @@ class _V21HubEventsState extends State<V21HubEvents> with WidgetsBindingObserver
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, (daily: _daily, series: _series, cup: _cup, reload: _load));
+  Widget build(BuildContext context) => widget.builder(context, (
+    daily: _daily,
+    series: _series,
+    cup: _cup,
+    loading: _waiting.isNotEmpty,
+    failed: _failed.isNotEmpty,
+    reload: _load,
+    retry: _retry,
+  ));
 }
 
 /// Bugün oynanabilecek etkinlikler: bir tane geniş, iki tane yan yana,
 /// üç tane yana kaydırılır (üçüncünün ucu görünür).
-/// Hiçbiri açık değilse yer kaplamaz.
+/// Hiçbiri açık değilse yer kaplamaz; okunurken iskelet, okunamazsa yeniden
+/// deneme satırı görünür.
 class V21HubEventRow extends StatelessWidget {
   final HubEvents events;
   final double scale;
@@ -99,7 +139,7 @@ class V21HubEventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = scale;
-    final (:daily, :series, :cup, :reload) = events;
+    final (:daily, :series, :cup, :loading, :failed, :reload, :retry) = events;
     Future<void> open(String route) async {
       await context.push(route);
       await reload();
@@ -107,7 +147,8 @@ class V21HubEventRow extends StatelessWidget {
 
     final cupVisible = cup.open && (cup.live || cup.matchId != null);
     final three = !stacked && daily.open && series.open && cupVisible;
-    final double height = stacked ? 78 : 66;
+    // Dar afişte satır iki sıraya iner: 66'da yazı dörtte bir küçülüyordu
+    final double height = stacked ? 78 : (three ? 84 : 66);
     final cards = [
       if (daily.open)
         V21EventCard(
@@ -148,37 +189,190 @@ class V21HubEventRow extends StatelessWidget {
           onTap: () => open(AppRoutes.weekendCup),
         ),
     ];
-    if (cards.isEmpty) return const SizedBox.shrink();
+    final retryRow = failed ? _EventsFailed(scale: k, onRetry: retry) : null;
+    if (cards.isEmpty) {
+      if (retryRow != null) return Padding(padding: EdgeInsets.symmetric(vertical: 8 * k), child: retryRow);
+      return loading ? _EventsSkeleton(scale: k, height: height) : const SizedBox.shrink();
+    }
     if (stacked) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final c in cards) ...[c, SizedBox(height: 10 * k)],
+          for (final c in [...cards, ?retryRow]) ...[c, SizedBox(height: 10 * k)],
         ],
       );
     }
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8 * k),
-      child: !three
-          ? Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (cards.length < 3)
+            Row(
               children: [
                 for (final (i, c) in cards.indexed) ...[if (i > 0) SizedBox(width: 8 * k), Expanded(child: c)],
               ],
             )
-          : LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                key: const Key('etkinlik-seridi'),
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final (i, c) in cards.indexed) ...[
-                      if (i > 0) SizedBox(width: 8 * k),
-                      SizedBox(width: box.maxWidth * 0.44, child: c),
-                    ],
-                  ],
+          else
+            V21EventStrip(scale: k, children: cards),
+          if (retryRow != null) ...[SizedBox(height: 6 * k), retryRow],
+        ],
+      ),
+    );
+  }
+}
+
+/// Üç ve daha fazla afiş: yana kaydırılır. Görünmeyen afişin olduğu kenarda
+/// ok durur; dokununca ya da klavyeyle o yana kayar.
+class V21EventStrip extends StatefulWidget {
+  final double scale;
+  final List<Widget> children;
+  const V21EventStrip({super.key, required this.scale, required this.children});
+
+  @override
+  State<V21EventStrip> createState() => _V21EventStripState();
+}
+
+class _V21EventStripState extends State<V21EventStrip> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _move(double by) {
+    final to = (_scroll.offset + by).clamp(0.0, _scroll.position.maxScrollExtent);
+    V21Motion.reduced(context)
+        ? _scroll.jumpTo(to)
+        : unawaited(_scroll.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = widget.scale;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth * 0.44;
+        final step = w + 8 * k;
+        final extent = widget.children.length * step - 8 * k - box.maxWidth;
+        Widget arrow(bool right) => Positioned(
+          right: right ? 0 : null,
+          left: right ? null : 0,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: Semantics(
+              button: true,
+              label: right ? 'Sonraki etkinlikler'.tr : 'Önceki etkinlikler'.tr,
+              child: V21Tap(
+                key: Key(right ? 'etkinlik-ileri' : 'etkinlik-geri'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _move(right ? step : -step),
+                child: Container(
+                  width: 30 * k,
+                  height: 48 * k,
+                  decoration: BoxDecoration(
+                    color: const Color(0xE61B0E3A),
+                    borderRadius: BorderRadius.circular(10 * k),
+                    border: Border.all(color: V21Colors.goldTop, width: 2 * k),
+                  ),
+                  child: Icon(right ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, size: 24 * k, color: Colors.white),
                 ),
               ),
             ),
+          ),
+        );
+        return Stack(
+          children: [
+            SingleChildScrollView(
+              key: const Key('etkinlik-seridi'),
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (i, c) in widget.children.indexed) ...[if (i > 0) SizedBox(width: 8 * k), SizedBox(width: w, child: c)],
+                ],
+              ),
+            ),
+            Positioned.fill(
+              child: ListenableBuilder(
+                listenable: _scroll,
+                builder: (context, _) {
+                  final at = _scroll.hasClients ? _scroll.offset : 0.0;
+                  return Stack(children: [if (at > 4) arrow(false), if (at < extent - 4) arrow(true)]);
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Etkinliklerin ilk cevabı beklenirken
+class _EventsSkeleton extends StatelessWidget {
+  final double scale;
+  final double height;
+  const _EventsSkeleton({required this.scale, required this.height});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Etkinlikler yükleniyor'.tr,
+    child: Container(
+      key: const Key('etkinlik-yukleniyor'),
+      margin: EdgeInsets.symmetric(vertical: 8 * scale),
+      height: height * scale,
+      decoration: BoxDecoration(
+        color: const Color(0x331B0E3A),
+        borderRadius: BorderRadius.circular(14 * scale),
+        border: Border.all(color: const Color(0x55FFFFFF), width: 1.5 * scale),
+      ),
+    ),
+  );
+}
+
+/// Etkinlikler okunamadı: kapalı sanılmasın, yeniden denenebilsin
+class _EventsFailed extends StatelessWidget {
+  final double scale;
+  final VoidCallback onRetry;
+  const _EventsFailed({required this.scale, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = scale;
+    return Semantics(
+      button: true,
+      child: V21Tap(
+        key: const Key('etkinlik-hata'),
+        onTap: onRetry,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          constraints: BoxConstraints(minHeight: 44 * k),
+          padding: EdgeInsets.symmetric(horizontal: 12 * k, vertical: 6 * k),
+          decoration: BoxDecoration(
+            color: const Color(0xCC1B0E3A),
+            borderRadius: BorderRadius.circular(12 * k),
+            border: Border.all(color: V21Colors.navLine, width: 2 * k),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.refresh_rounded, size: 20 * k, color: V21Colors.goldTop),
+              SizedBox(width: 8 * k),
+              Expanded(
+                child: Text(
+                  'Bazı etkinlikler yüklenemedi. Yeniden denemek için dokun.'.tr,
+                  maxLines: 2,
+                  style: V21Type.label(12 * k, weight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

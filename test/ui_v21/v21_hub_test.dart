@@ -91,6 +91,7 @@ class _Api implements ApiClient {
         'open': true, 'badge': false, 'live': true, 'starts_at': '2027-01-08T21:00:00Z', 'ends_at': '2027-01-10T21:00:00Z',
         'server_time': '2027-01-09T10:00:00Z', 'stage_won': 1, 'stages': 3, 'match_id': null, 'cards': _kartlar,
       }),
+      '/match-series' => Future.value(<String, dynamic>{'open': false}),
       _ => throw StateError('beklenmeyen istek: $yol'),
     };
   }

@@ -44,7 +44,10 @@ class TournamentState {
   /// Yanlış: bu soruya daha önce (başka cihazdan) farklı bir yanıt verilmiş
   final bool recorded;
 
+  final ServerClock? clock;
+
   const TournamentState({
+    this.clock,
     this.open = false,
     this.week = '',
     this.serverTime,
@@ -62,6 +65,7 @@ class TournamentState {
     if (j['open'] != true) return const TournamentState();
     final q = j['question'];
     return TournamentState(
+      clock: ServerClock(DateTime.parse(j['server_time'] as String)),
       open: true,
       week: j['week'] as String,
       serverTime: DateTime.parse(j['server_time'] as String),
@@ -79,7 +83,8 @@ class TournamentState {
   bool get finished => answered >= total;
 
   /// Haftanın bitişine kalan süre, sunucu saatiyle
-  String get timeLeft => timeLeftText(endsAt!.difference(serverTime!));
+  Duration? get periodLeft => clock?.until(endsAt!);
+  String get timeLeft => timeLeftText(periodLeft ?? Duration.zero);
 }
 
 class TournamentRow {

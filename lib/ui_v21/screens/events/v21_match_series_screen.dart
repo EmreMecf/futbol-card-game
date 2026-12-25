@@ -8,6 +8,7 @@ import '../../../core/error/app_exception.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/utils/period_ticker.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/events/daily_match.dart' show RewardStatus;
 import '../../../features/events/match_series.dart';
@@ -47,7 +48,7 @@ class V21MatchSeriesScreen extends StatefulWidget {
   State<V21MatchSeriesScreen> createState() => _V21MatchSeriesScreenState();
 }
 
-class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with WidgetsBindingObserver {
+class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with PeriodTicker {
   late final MatchSeriesApi _api = MatchSeriesApi(getIt<ApiClient>());
   MatchSeriesState? _s;
   String? _error;
@@ -61,20 +62,15 @@ class _V21MatchSeriesScreenState extends State<V21MatchSeriesScreen> with Widget
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
+  Duration? get periodLeft => _s?.periodLeft;
 
-  /// Uygulama yeni haftada arka plandan dönebilir: seri yenilenmiş olur.
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_busy) unawaited(_load());
+  Future<void> refreshPeriod() async {
+    if (!_busy) await _load();
   }
 
   Future<void> _load() async {

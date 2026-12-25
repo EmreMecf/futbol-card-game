@@ -181,7 +181,10 @@ class ClubState {
   final int? coinsAfter;
   final int coinsAdded;
 
+  final ServerClock? clock;
+
   const ClubState({
+    this.clock,
     this.open = false,
     this.serverTime,
     this.maxMembers = 20,
@@ -199,6 +202,7 @@ class ClubState {
     if (j['open'] != true) return const ClubState();
     final k = j['rules'] as Map<String, dynamic>;
     return ClubState(
+      clock: ServerClock(DateTime.parse(j['server_time'] as String)),
       open: true,
       serverTime: DateTime.parse(j['server_time'] as String),
       maxMembers: (k['max_members'] as num).toInt(),
@@ -217,7 +221,8 @@ class ClubState {
   }
 
   /// Haftanın bitişine kalan süre, sunucu saatiyle
-  String get timeLeft => timeLeftText(club!.endsAt.difference(serverTime!));
+  Duration? get periodLeft => club == null ? null : clock?.until(club!.endsAt);
+  String get timeLeft => timeLeftText(periodLeft ?? Duration.zero);
 }
 
 List<Map<String, dynamic>> _list(Object? ham) => (ham as List? ?? const []).cast<Map<String, dynamic>>();

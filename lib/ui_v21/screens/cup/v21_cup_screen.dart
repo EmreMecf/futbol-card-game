@@ -8,6 +8,7 @@ import '../../../core/error/app_exception.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/utils/period_ticker.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/cup/weekend_cup.dart';
 import '../../ui_v21.dart';
@@ -23,7 +24,7 @@ class V21CupScreen extends StatefulWidget {
   State<V21CupScreen> createState() => _V21CupScreenState();
 }
 
-class _V21CupScreenState extends State<V21CupScreen> with WidgetsBindingObserver {
+class _V21CupScreenState extends State<V21CupScreen> with PeriodTicker {
   late final CupApi _api = widget.debugApi ?? CupApi(getIt<ApiClient>());
   CupState? _s;
   String? _error;
@@ -33,19 +34,15 @@ class _V21CupScreenState extends State<V21CupScreen> with WidgetsBindingObserver
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
+  Duration? get periodLeft => _s?.periodLeft;
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_busy) unawaited(_load());
+  Future<void> refreshPeriod() async {
+    if (!_busy) await _load();
   }
 
   Future<void> _load() async {

@@ -8,6 +8,7 @@ import '../../../core/error/app_exception.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/utils/period_ticker.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/events/daily_match.dart';
 import '../../ui_v21.dart';
@@ -24,7 +25,7 @@ class V21DailyMatchScreen extends StatefulWidget {
   State<V21DailyMatchScreen> createState() => _V21DailyMatchScreenState();
 }
 
-class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with WidgetsBindingObserver {
+class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTicker {
   late final DailyMatchApi _api = widget.debugApi ?? DailyMatchApi(getIt<ApiClient>());
   DailyMatchState? _s;
   String? _error;
@@ -34,20 +35,15 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with WidgetsB
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
+  Duration? get periodLeft => _s?.periodLeft;
 
-  /// Uygulama ertesi gün arka plandan dönebilir: kural değişmiş olur.
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_busy) unawaited(_load());
+  Future<void> refreshPeriod() async {
+    if (!_busy) await _load();
   }
 
   Future<void> _load() async {

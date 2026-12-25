@@ -50,7 +50,10 @@ class CupState {
   /// Sıradaki bölümün hazır kadrosu (iki tarafta aynı)
   final List<CupCard> cards;
 
+  final ServerClock? clock;
+
   const CupState({
+    this.clock,
     this.open = false,
     this.badge = false,
     this.live = false,
@@ -66,6 +69,7 @@ class CupState {
   factory CupState.fromJson(Map<String, dynamic> j) {
     if (j['open'] != true) return CupState(badge: j['badge'] == true);
     return CupState(
+      clock: ServerClock(DateTime.parse(j['server_time'] as String)),
       open: true,
       badge: j['badge'] == true,
       live: j['live'] == true,
@@ -82,5 +86,6 @@ class CupState {
   bool get completed => stageWon >= stages;
 
   /// Bitişe (etkinlik açıkken) ya da başlangıca kalan süre, sunucu saatiyle
-  String get timeLeft => timeLeftText((live ? endsAt! : startsAt!).difference(serverTime!));
+  Duration? get periodLeft => clock?.until(live ? endsAt! : startsAt!);
+  String get timeLeft => timeLeftText(periodLeft ?? Duration.zero);
 }
