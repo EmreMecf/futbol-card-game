@@ -50,7 +50,13 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 | Cumartesi | Efsaneler Gecesi | Efsane ve elmas kartlar |
 | Pazar | Mahalle Maçı | Bronz kartlarla kısa maç |
 
-- Rakip bottur; iki tarafta aynı hazır kartlar vardır. Kartlar her gün değişir, o gün herkeste aynıdır.
+- **Rakip** (`daily_match_pvp_v1`, açık; göç `120_daily_match_rivals.sql`, proje sahibi onayladı 25.12.2026): önce gerçek
+  oyuncu aranır, 10 saniyede çıkmazsa bot gelir. Aynı anda arayan ilk uygun iki kişi eşleşir; engellenenler eşleşmez.
+  Eller eşit olduğu için puan farkına bakılmaz. Gerçek rakibin adı görünür, bot "Bot" yazar. Eski uygulama hemen botla oynar.
+- Kapatmak: `daily_match_pvp_v1` = false. Herkes beklemeden botla oynar. Sunucu kodu geri alınacaksa **önce** bu anahtar
+  kapatılır: eski kod, iki oyunculu günün maçının durumunu ve sonucunu okuyamaz.
+- Ölçüm: `feature_counters` içinde `daily_match` / `vs_human` ve `vs_bot`.
+- İki tarafta aynı hazır kartlar vardır. Kartlar her gün değişir, o gün herkeste aynıdır.
 - İstendiği kadar oynanır. İlk galibiyet günü tamamlar; sayfada haftanın yedi günü görünür.
 - **Ödül:** günün ilk galibiyetine 50 altın (proje sahibi onayladı, 24.12.2026). Aynı gün sonraki galibiyetler altın vermez.
   Kart, puan, enerji ve sandık değişmez.

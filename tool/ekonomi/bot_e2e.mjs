@@ -11,7 +11,8 @@
 // Senaryolar: geçerli ayarlar · kısa akademi olayları · iki gerçek oyuncu
 // birbirini bulur (bot değil) ve tam maç oynar · iptal kesindir · tek oyuncuya
 // bot gelir, sunucu maç ortasında yeniden başlar, maç biter · yarım yanıt
-// sonrası aynı anahtarla paket · Günün Maçı ve seri · yeni oyuncu yolu raporu.
+// sonrası aynı anahtarla paket · Günün Maçı ve seri · Günün Maçı'nda iki gerçek
+// oyuncu, iptal ve 10 sn sonra bot.
 //
 // PSQL: psql yolu. E2E_PORT: sunucu portu (varsayılan 8097).
 import { execFileSync, spawn } from 'node:child_process';
@@ -96,7 +97,7 @@ async function oyuncu(ad) {
   o.deste = (await o.get('/game/decks')).decks.find((d) => d.is_active).id;
   return o;
 }
-// Sırası gelen oyuncunun bir hamlesi: mevki ya da en güçlü kart
+// Sırası gelen oyuncunun bir hamlesi: mevki ya da en güçlü kart ([zayif]: en zayıf)
 async function hamle(o, id) {
   const s = await o.get(`/match/${id}/state`);
   if (s.status !== 'active') return s;
@@ -106,7 +107,7 @@ async function hamle(o, id) {
   if (s.phase === 'position') {
     for (const p of new Set(el.map((k) => k.position))) if ((await o.post(`/match/${id}/position`, { position: p })).durum === 200) break;
   } else {
-    const k = el.filter((x) => x.position === s.required_position).sort((a, b) => b.power - a.power)[0];
+    const k = el.filter((x) => x.position === s.required_position).sort((a, b) => (b.power - a.power) * (o.zayif ? -1 : 1))[0];
     if (k) await o.post(`/match/${id}/play`, { user_card_id: k.user_card_id });
   }
   return s;
@@ -161,7 +162,7 @@ try {
   // ---- 1. Geçerli ayarlar: yanlış profil üzerinde koşmasın ----
   const A = await oyuncu('v2e_ayse');
   const bayrak = (await A.get('/economy/config')).flags;
-  const acik = ['bots_v1', 'academy_v2', 'arena_hub_v1', 'daily_match_v1', 'match_series_v1', 'weekend_cup_v1', 'clubs_v1', 'albums_v1', 'friend_rematch_v1', 'turning_point_v1'];
+  const acik = ['bots_v1', 'academy_v2', 'arena_hub_v1', 'daily_match_v1', 'daily_match_pvp_v1', 'match_series_v1', 'weekend_cup_v1', 'clubs_v1', 'albums_v1', 'friend_rematch_v1', 'turning_point_v1'];
   const kapali = acik.filter((b) => bayrak[b] !== true);
   kontrol('V2 ve bot anahtarları açık', kapali.length === 0, kapali.join(','));
   if (kapali.length) throw new Error('yanlış profil');
@@ -254,6 +255,40 @@ try {
   }
   kontrol('günün maçı ödül durumu "paid"', (await C.get('/daily-match')).reward_status === 'paid');
   kontrol('puan, kart, sandık ve maç enerjisi değişmedi', varlik(C) === v0);
+
+  // ---- 7b. Günün Maçı'nda gerçek rakip (120) ----
+  const gun = async (o, k) => {
+    const c = await o.post('/daily-match/start', { search_id: k });
+    if (c.durum !== 200) throw new Error(`günün maçı ${c.durum}: ${JSON.stringify(c.veri)}`);
+    return c.veri;
+  };
+  const [vA, vB, aA, aB] = [varlik(A), varlik(B), altin(A), altin(B)];
+  sA = aramaId();
+  kontrol('günün maçı: ilk arayan bekler', (await gun(A, sA)).status === 'queued');
+  await A.post('/daily-match/cancel', { search_id: sA });
+  kontrol('günün maçı: iptalden sonra geç istek sıraya girmedi', (await gun(A, sA)).status === 'cancelled' && sql('select count(*) from daily_match_queue') === '0');
+  sA = aramaId();
+  sB = aramaId();
+  await gun(A, sA);
+  r = await gun(B, sB);
+  kontrol('günün maçı: iki gerçek oyuncu eşleşti', !!r.match_id && (await gun(A, sA)).match_id === r.match_id);
+  const gercek = r.match_id;
+  const [dA, dB] = [await A.get(`/match/${gercek}/state`), await B.get(`/match/${gercek}/state`)];
+  kontrol('günün maçı: iki taraf birbirinin adını görür', dA.opponent.username === 'v2e_burak' && dB.opponent.username === 'v2e_ayse' && !!dA.event_mode, `${dA.opponent.username} / ${dB.opponent.username}`);
+  B.zayif = true;   // eller aynı: ikisi de en güçlüyü oynarsa her tur berabere biter
+  s = await bitir([A, B], gercek);
+  const kazanan = sql(`select winner_id from matches where id = '${gercek}'`);
+  const [oA, oB] = [await A.get(`/match/${gercek}/result`), await B.get(`/match/${gercek}/result`)];
+  const pay = (o) => (kazanan === o.id ? 50 : 0);
+  kontrol('günün maçı: tam oynandı, 50 altın yalnız kazanana', kazanan === A.id && s.status === 'finished' && altin(A) - aA === pay(A) && altin(B) - aB === pay(B)
+    && (oA.event_coins ?? 0) === pay(A) && (oB.event_coins ?? 0) === pay(B), `${dA.event_mode}, ${s.my_score}-${s.opponent_score}, +${altin(A) - aA} / +${altin(B) - aB}`);
+  kontrol('günün maçı: puan, kart, sandık ve maç enerjisi değişmedi', varlik(A) === vA && varlik(B) === vB);
+  sA = aramaId();
+  const t2 = Date.now();
+  do { r = await gun(A, sA); if (!r.match_id) await bekle(2000); } while (!r.match_id && Date.now() - t2 < 30000);
+  const gunSure = Math.round((Date.now() - t2) / 1000);
+  kontrol('günün maçı: rakip yokken bot 10-13 sn içinde geldi', !!r.match_id && gunSure >= 9 && gunSure <= 14 && (await A.get(`/match/${r.match_id}/state`)).opponent.username === 'Bot', `${gunSure} sn`);
+  await A.post(`/match/${r.match_id}/surrender`);
 
   // ---- 8. Kayıtlar ----
   kontrol('sunucu hata kaydı yok', sql('select count(*) from economy_errors') === '0', sql(`select coalesce(string_agg(distinct context || ': ' || error, ' | '), '') from economy_errors`));

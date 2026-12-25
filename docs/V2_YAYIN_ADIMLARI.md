@@ -32,6 +32,9 @@ Dal: `fix/v2-guvenilirlik`. V2 ve botlar açık kalır; hiçbir özellik anahtar
 1. adımı ayrı yayımlamak için `main`'e önce yalnız `097abdb` gönderilir, yayımlanır ve denenir; sonra dalın kalanı.
 Her adımdan önce Render → veritabanı → Export.
 
+**Göç 120 (Günün Maçı'nda gerçek rakip):** sunucuyla birlikte açık gelir, ama yalnız yeni mobil yapı gerçek rakip arar.
+Sunucu kodu geri alınırsa önce `daily_match_pvp_v1` kapatılır.
+
 **Yalnız sunucuyla düzelen:** kart takası, iptalden sonra maça girme, bot hamle süresi ve havuzu, kaybolan etkinlik
 ödülünün görünmesi, kırılma anının enerji hesabı, yönetim paneli.
 

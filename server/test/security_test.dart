@@ -223,6 +223,7 @@ void main() {
       expect(opponentNameHidden('training'), isTrue);
       expect(opponentNameHidden('tutorial'), isTrue);
       expect(opponentNameHidden('friendly'), isFalse);
+      expect(opponentNameHidden('training', humanRival: true), isFalse);
       expect(opponentNameHidden('ranked'), isFalse);
     });
 

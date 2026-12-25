@@ -75,6 +75,12 @@ class _Api implements ApiClient {
   Map<String, dynamic> gun = _gun();
   AppException? hata;
   int baslatma = 0;
+
+  /// 120: bu kadar başlatma "rakip bekleniyor" döner
+  int bekleme = 0;
+  final kimlikler = <String>{};
+  final iptaller = <String>[];
+  String? iptaldeMac;
   Map<String, dynamic> bayrak = {'arena_hub_v1': true};
   bool kupaAcik = true;
 
@@ -83,7 +89,13 @@ class _Api implements ApiClient {
     final yol = i.positionalArguments.first as String;
     if (i.memberName == #post && yol == '/daily-match/start') {
       baslatma++;
+      kimlikler.add((i.namedArguments[#govde] as Map)['search_id'] as String);
+      if (hata == null && baslatma <= bekleme) return Future.value(<String, dynamic>{'status': 'queued', 'match_id': null});
       return hata != null ? Future<Map<String, dynamic>>.error(hata!) : Future.value(<String, dynamic>{'status': 'matched', 'match_id': 'm9', 'mode': 'training'});
+    }
+    if (i.memberName == #post && yol == '/daily-match/cancel') {
+      iptaller.add((i.namedArguments[#govde] as Map)['search_id'] as String);
+      return Future.value(<String, dynamic>{'status': iptaldeMac == null ? 'cancelled' : 'matched', 'match_id': iptaldeMac});
     }
     return switch (yol) {
       '/daily-match' => Future.value(gun),
@@ -323,6 +335,85 @@ void main() {
     }
     expect(find.text('GÜNÜN MAÇI EKRANI'), findsNothing, reason: 'geri tek adımda ana sayfaya döner');
     expect(find.byKey(const Key('etkinlik-gunun-maci')), findsOneWidget);
+  });
+
+  group('gerçek rakip araması', () {
+    final oyna = find.byKey(const Key('gunun-maci-oyna'));
+    final araniyor = find.byKey(const Key('gunun-maci-araniyor'));
+    final vazgec = find.byKey(const Key('gunun-maci-vazgec'));
+
+    testWidgets('bekler, aynı kimlikle yineler, maç kurulunca girer', (t) async {
+      api
+        ..bekleme = 2
+        ..gun = {..._gun(), 'live_rivals': true};
+      await kur(t, telefon, const V21DailyMatchScreen());
+      expect(find.textContaining('Önce gerçek rakip aranır'), findsOneWidget);
+      await t.tap(oyna);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(araniyor, findsOneWidget);
+      expect(oyna, findsNothing);
+      expect(t.takeException(), isNull);
+      await t.pump(const Duration(seconds: 2));
+      expect(gidilen, isNull);
+      // Kısa kopma aramayı bitirmez
+      api.hata = const AppException(message: 'ağ', type: AppErrorType.network);
+      await t.pump(const Duration(seconds: 2));
+      await t.pump();
+      expect(araniyor, findsOneWidget);
+      api.hata = null;
+      await t.pump(const Duration(seconds: 2));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(gidilen, AppRoutes.matchWithId('m9'));
+      expect(api.kimlikler, hasLength(1));
+      expect(api.iptaller, isEmpty);
+    });
+
+    testWidgets('vazgeçince arama biter, yeni arama yeni kimlik alır', (t) async {
+      api.bekleme = 99;
+      await kur(t, telefon, const V21DailyMatchScreen());
+      await t.tap(oyna);
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(vazgec);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(oyna, findsOneWidget);
+      expect(api.iptaller, [api.kimlikler.single]);
+      final once = api.baslatma;
+      await t.pump(const Duration(seconds: 5));
+      expect(api.baslatma, once, reason: 'vazgeçtikten sonra istek yok');
+      await t.tap(oyna);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(api.kimlikler, hasLength(2));
+      // Ekrandan çıkınca da biter
+      await t.pumpWidget(const SizedBox());
+      expect(api.iptaller, hasLength(2));
+    });
+
+    testWidgets('vazgeçerken maç kurulduysa maça girer', (t) async {
+      api
+        ..bekleme = 99
+        ..iptaldeMac = 'm7';
+      await kur(t, telefon, const V21DailyMatchScreen());
+      await t.tap(oyna);
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(vazgec);
+      await t.pump(const Duration(milliseconds: 400));
+      expect(gidilen, AppRoutes.matchWithId('m7'));
+    });
+
+    testWidgets('arka plana geçince arama biter', (t) async {
+      api.bekleme = 99;
+      await kur(t, telefon, const V21DailyMatchScreen());
+      await t.tap(oyna);
+      await t.pump(const Duration(milliseconds: 100));
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await t.pump();
+      expect(api.iptaller, hasLength(1));
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(oyna, findsOneWidget);
+    });
   });
 
   testWidgets('bağlantı hatası gösterilir; kural reddi durumu yeniler', (t) async {

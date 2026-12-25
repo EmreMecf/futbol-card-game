@@ -10,7 +10,7 @@ import '../utils/rule_errors.dart';
 import '../utils/row_mappers.dart';
 
 /// 113: istemcinin aramaya verdigi kimlik (32 onaltilik hane). Yoksa null.
-String? _aramaKimligi(Map<String, dynamic> body) {
+String? searchIdFrom(Map<String, dynamic> body) {
   final v = body['search_id'];
   if (v == null) return null;
   if (v is! String || !RegExp(r'^[0-9a-f]{32}$').hasMatch(v)) {
@@ -48,7 +48,7 @@ Router matchRoutes(Database db) {
     final korunanlar = ham is List ? ham.map((e) => e.toString()).toList() : <String>[];
 
     // 113: iptal edilmis aramanin gec gelen istegi kuyruga giremez
-    final arama = _aramaKimligi(body);
+    final arama = searchIdFrom(body);
 
     // DIKKAT: p_user_id istemciden DEGIL, JWT'den geliyor.
     // 092: enerji bittiyse 409 no_match_energy
@@ -168,7 +168,7 @@ Router matchRoutes(Database db) {
   router.post('/cancel', (Request request) async {
     final userId = requireUserId(request);
     // Eski istemci govde gondermez
-    final arama = _aramaKimligi(await readJsonBody(request));
+    final arama = searchIdFrom(await readJsonBody(request));
     final sonuc = await db.scalar(
       arama == null ? 'select cancel_matchmaking(@userId::uuid)' : 'select matchmaking_cancel(@userId::uuid, @search::uuid)',
       params: {'userId': userId, 'search': ?arama},
@@ -245,7 +245,7 @@ Router matchRoutes(Database db) {
 
     // Modelden gecirerek dogruluyoruz: eksik ya da yanlis adlandirilmis
     // bir alan olsaydi burada hemen fark ederdik.
-    final harita = await _macModuEkle(db, matchId, RowMappers.asMap(durum));
+    final harita = await _macModuEkle(db, userId, matchId, RowMappers.asMap(durum));
     return jsonOk(MatchState.fromJson(harita).toJson());
   });
 
@@ -363,7 +363,7 @@ Router matchRoutes(Database db) {
     );
 
     final ozet = RowMappers.matchResult(
-      await _macModuEkle(db, matchId, RowMappers.asMap(sonuc)),
+      await _macModuEkle(db, userId, matchId, RowMappers.asMap(sonuc)),
     );
     return jsonOk(
       ozet
@@ -540,6 +540,7 @@ bool validAcademyEvent(Object? e) {
 /// kararı); dereceli bottaki rastgele ad olduğu gibi kalır.
 Future<Map<String, dynamic>> _macModuEkle(
   Database db,
+  String userId,
   String matchId,
   Map<String, dynamic> harita,
 ) async {
@@ -547,14 +548,16 @@ Future<Map<String, dynamic>> _macModuEkle(
     'select m.mode, m.tutorial_step, g.card_transfer, '
     '(select c.stage from weekend_cup_matches c where c.match_id = m.id) as cup_stage, '
     '(select g2.code from daily_match_plays d join daily_match_modes g2 on g2.weekday = extract(isodow from d.day)::int '
-    'where d.match_id = m.id) as event_mode, '
-    '(select d.coins from daily_match_plays d where d.match_id = m.id) as event_coins, '
+    'where d.match_id = m.id limit 1) as event_mode, '
+    '(select d.coins from daily_match_plays d where d.match_id = m.id and d.user_id = @userId::uuid) as event_coins, '
+    // 120: günün maçında rakip gerçek oyuncu olabilir
+    'not exists (select 1 from users u where u.id in (m.player1_id, m.player2_id) and u.is_bot) as human_rival, '
     '(select p.slot from match_series_plays p where p.match_id = m.id) as series_slot, '
     '(select p.points from match_series_plays p where p.match_id = m.id) as series_points, '
     '(select p.coins from match_series_plays p where p.match_id = m.id) as series_coins '
     'from matches m left join game_rule_versions g on g.version = m.rules_version '
     'where m.id = @matchId::uuid',
-    params: {'matchId': matchId},
+    params: {'matchId': matchId, 'userId': userId},
   );
   final sonuc = Map<String, dynamic>.from(harita);
   sonuc['mode'] = satir?['mode']?.toString() ?? 'ranked';
@@ -567,7 +570,7 @@ Future<Map<String, dynamic>> _macModuEkle(
   sonuc['series_coins'] = satir?['series_coins']; // 107
   // Maçın kural sürümünde kart el değiştirir mi? (sonuç ekranı metni için)
   sonuc['card_transfer'] = satir?['card_transfer'];
-  if (opponentNameHidden(sonuc['mode'].toString()) && sonuc['opponent'] is Map) {
+  if (opponentNameHidden(sonuc['mode'].toString(), humanRival: satir?['human_rival'] == true) && sonuc['opponent'] is Map) {
     final rakip = Map<String, dynamic>.from(sonuc['opponent'] as Map);
     rakip['username'] = 'Bot';
     rakip['avatar_url'] = null;
@@ -578,4 +581,6 @@ Future<Map<String, dynamic>> _macModuEkle(
 
 /// Rakibin adı gizlenip "Bot" mu yazılır? Antrenman ve öğreticide rakip
 /// gerçekten bottur; dereceli ve arkadaş maçında gerçek ad görünür.
-bool opponentNameHidden(String mode) => mode == 'training' || mode == 'tutorial';
+/// 120: Günün Maçı'nda rakip gerçek oyuncuysa adı görünür.
+bool opponentNameHidden(String mode, {bool humanRival = false}) =>
+    !humanRival && (mode == 'training' || mode == 'tutorial');

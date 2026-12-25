@@ -7,6 +7,7 @@ import '../db/database.dart';
 import '../utils/api_response.dart';
 import '../utils/row_mappers.dart';
 import '../utils/rule_errors.dart';
+import 'match_routes.dart' show searchIdFrom;
 
 /// 106 — GÜNÜN MAÇI
 ///
@@ -15,6 +16,9 @@ import '../utils/rule_errors.dart';
 ///
 ///   GET  `/api/daily-match`        durum (hiçbir şey yazmaz)
 ///   POST `/api/daily-match/start`  günün maçını kurar ya da süren maçı döner
+///     Gövdede `search_id` varsa (120) önce gerçek rakip aranır: cevap
+///     `queued` ise istemci aynı kimlikle yineler. Yoksa hemen bot gelir.
+///   POST `/api/daily-match/cancel` aramayı bitirir (`search_id` zorunlu)
 ///
 /// Hata kodu: daily_match_closed
 Router dailyMatchRoutes(Database db) {
@@ -23,12 +27,23 @@ Router dailyMatchRoutes(Database db) {
   router.get('/', (Request r) async => jsonOk(
         RowMappers.asMap(await db.scalar('select daily_match_state(@u::uuid)', params: {'u': requireUserId(r)})),
       ));
-  router.post('/start', (Request r) {
+  router.post('/start', (Request r) async {
     final userId = requireUserId(r);
+    final search = searchIdFrom(await readJsonBody(r));
     return withRuleCodes(() async {
-      final sonuc = await db.scalar('select daily_match_start(@u::uuid)', params: {'u': userId});
+      final sonuc = await db.scalar(
+        search == null ? 'select daily_match_start(@u::uuid)' : 'select daily_match_search(@u::uuid, @s::uuid)',
+        params: {'u': userId, 's': ?search},
+      );
       return jsonOk(MatchFindResult.fromJson(RowMappers.asMap(sonuc)).toJson());
     });
+  });
+  router.post('/cancel', (Request r) async {
+    final userId = requireUserId(r);
+    final search = searchIdFrom(await readJsonBody(r));
+    if (search == null) throw const ApiException('Istek islenemedi.', code: 'bad_request');
+    final sonuc = await db.scalar('select daily_match_cancel(@u::uuid, @s::uuid)', params: {'u': userId, 's': search});
+    return jsonOk(MatchFindResult.fromJson(RowMappers.asMap(sonuc)).toJson());
   });
 
   return router;

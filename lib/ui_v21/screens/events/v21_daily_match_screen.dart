@@ -32,10 +32,31 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
   String? _startError;
   bool _busy = false;
 
+  /// 120: süren aramanın kimliği; vazgeçince değişir, eski cevap yok sayılır
+  String? _searchId;
+
+  /// Sunucu "bekle" dedi: rakip aranıyor paneli görünür
+  bool _searching = false;
+  Timer? _poll;
+  late final AppLifecycleListener _background;
+
   @override
   void initState() {
     super.initState();
+    // Arka plana geçen oyuncu maça çekilmesin
+    _background = AppLifecycleListener(onHide: () {
+      if (_searching) unawaited(_cancel());
+    });
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _background.dispose();
+    final id = _searchId;
+    if (id != null && _searching) unawaited(Result.guard(() => _api.cancel(id)));
+    super.dispose();
   }
 
   @override
@@ -57,14 +78,32 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
 
   Future<void> _play() async {
     if (_busy) return;
+    final search = ApiClient.newIdempotencyKey();
     setState(() {
       _busy = true;
       _startError = null;
+      _searchId = search;
     });
-    final r = await Result.guard(_api.start);
-    if (!mounted) return;
-    final id = r.dataOrNull?.matchId;
-    if (id != null) return context.go(AppRoutes.matchWithId(id));
+    await _ask(search);
+  }
+
+  /// Aramayı sorar; rakip bekleniyorsa 2 saniye sonra yineler.
+  /// Bekleme süresini ve bota geçişi sunucu belirler.
+  Future<void> _ask(String search, {int failures = 0}) async {
+    final r = await Result.guard(() => _api.start(search));
+    if (!mounted || _searchId != search) return;
+    final found = r.dataOrNull;
+    if (found?.matchId case final id?) return _enter(id);
+    // Arama sırasında kısa bağlantı kopması aramayı bitirmez
+    final retry = _searching && r.errorOrNull?.type != AppErrorType.gameRule && found == null && failures < 2;
+    if (found?.isWaiting == true || retry) {
+      setState(() => _searching = true);
+      _poll = Timer(const Duration(seconds: 2), () => _ask(search, failures: retry ? failures + 1 : 0));
+      return;
+    }
+    if (_searching) unawaited(Result.guard(() => _api.cancel(search)));
+    _searchId = null;
+    _searching = false;
     // Kural reddi (etkinlik kapandı): güncel durum gösterilir
     final rule = r.errorOrNull?.type == AppErrorType.gameRule;
     if (rule) await _load();
@@ -73,6 +112,25 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
       _busy = false;
       if (!rule) _startError = 'Maç başlatılamadı. Bağlantını kontrol edip yeniden dene.'.tr;
     });
+  }
+
+  void _enter(String matchId) {
+    _searching = false;
+    context.go(AppRoutes.matchWithId(matchId));
+  }
+
+  Future<void> _cancel() async {
+    final id = _searchId;
+    if (id == null) return;
+    _poll?.cancel();
+    setState(() {
+      _searchId = null;
+      _searching = false;
+      _busy = false;
+    });
+    final r = await Result.guard(() => _api.cancel(id));
+    // Vazgeçerken rakip bulunduysa maç başlamıştır
+    if (r.dataOrNull?.matchId case final match? when mounted) _enter(match);
   }
 
   @override
@@ -116,6 +174,32 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
         onTap: null,
       ),
       SizedBox(height: 14 * k),
+      if (_searching) ...[
+        Semantics(
+          key: const Key('gunun-maci-araniyor'),
+          liveRegion: true,
+          child: Column(
+            children: [
+              SizedBox.square(
+                dimension: 30 * k,
+                child: CircularProgressIndicator(color: V21Colors.goldTop, strokeWidth: 3.5 * k),
+              ),
+              SizedBox(height: 8 * k),
+              Text('RAKİP ARANIYOR'.tr, style: V21Type.title(22 * k, shadows: V21Type.inkShadow(k))),
+              SizedBox(height: 4 * k),
+              Text('Birkaç saniyede rakip çıkmazsa botla oynarsın.'.tr, textAlign: TextAlign.center, style: small),
+            ],
+          ),
+        ),
+        SizedBox(height: 10 * k),
+        V21GameButton(
+          key: const Key('gunun-maci-vazgec'),
+          label: 'VAZGEÇ'.tr,
+          tone: V21ButtonTone.red,
+          scale: k,
+          onPressed: _cancel,
+        ),
+      ] else
       V21GameButton(
         key: const Key('gunun-maci-oyna'),
         label: s.matchId != null ? 'MAÇA DÖN'.tr : (s.wonToday ? 'TEKRAR OYNA'.tr : 'OYNA'.tr),
@@ -185,7 +269,9 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
       ),
       SizedBox(height: 14 * k),
       Text(
-        'Rakibin bot. Hazır kartlar yalnız bu maç içindir; koleksiyonun, puanın ve enerjin değişmez. İstediğin kadar oynayabilirsin.'.tr,
+        s.liveRivals
+            ? 'Önce gerçek rakip aranır; bulunamazsa bot gelir. Hazır kartlar yalnız bu maç içindir; koleksiyonun, puanın ve enerjin değişmez. İstediğin kadar oynayabilirsin.'.tr
+            : 'Rakibin bot. Hazır kartlar yalnız bu maç içindir; koleksiyonun, puanın ve enerjin değişmez. İstediğin kadar oynayabilirsin.'.tr,
         textAlign: TextAlign.center,
         style: small,
       ),

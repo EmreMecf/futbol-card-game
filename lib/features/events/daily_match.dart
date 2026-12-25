@@ -13,8 +13,14 @@ class DailyMatchApi {
 
   Future<DailyMatchState> state() async => DailyMatchState.fromJson(await api.get('/daily-match'));
 
-  /// Günün maçını kurar; süren maç varsa onu döner.
-  Future<MatchFindResult> start() async => MatchFindResult.fromJson(await api.post('/daily-match/start'));
+  /// Günün maçını arar; süren maç varsa onu döner. 120: önce gerçek rakip
+  /// aranır, cevap `queued` ise aynı [searchId] ile yinelenir.
+  Future<MatchFindResult> start(String searchId) async =>
+      MatchFindResult.fromJson(await api.post('/daily-match/start', govde: {'search_id': searchId}));
+
+  /// Aramayı bitirir. Maç o arada kurulduysa cevapta kimliği vardır.
+  Future<MatchFindResult> cancel(String searchId) async =>
+      MatchFindResult.fromJson(await api.post('/daily-match/cancel', govde: {'search_id': searchId}));
 }
 
 /// Günün kuralı: adı, tek cümlelik açıklaması ve rengi. Kuralın kendisi sunucudadır.
@@ -97,6 +103,9 @@ class DailyMatchState {
   final int rewardCoins;
   final RewardStatus rewardStatus;
 
+  /// 120: önce gerçek rakip aranıyor mu? Eski sunucuda yok (yalnız bot)
+  final bool liveRivals;
+
   /// Yarım kalan günün maçı
   final String? matchId;
 
@@ -117,6 +126,7 @@ class DailyMatchState {
     this.weekday = 1,
     this.rewardCoins = 0,
     this.rewardStatus = RewardStatus.open,
+    this.liveRivals = false,
     this.matchId,
     this.cards = const [],
   });
@@ -136,6 +146,7 @@ class DailyMatchState {
       weekday: DateTime.parse(j['day'] as String).weekday,
       rewardCoins: (j['reward_coins'] as num?)?.toInt() ?? 0,
       rewardStatus: RewardStatus.of(j['reward_status'], earned: j['won_today'] == true),
+      liveRivals: j['live_rivals'] == true,
       matchId: j['match_id'] as String?,
       cards: [for (final c in (j['cards'] as List? ?? const []).cast<Map<String, dynamic>>()) CupCard.fromJson(c)],
     );
