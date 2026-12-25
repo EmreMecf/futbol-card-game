@@ -20,6 +20,7 @@ import 'features/monetization/purchase/purchase_controller.dart';
 import 'features/referral/install_referral.dart';
 import 'features/referral/referral.dart';
 import 'ui_v21/theme/v21_scroll_behavior.dart';
+import 'features/reminders/reminder_service.dart';
 import 'features/social/friend_challenge.dart';
 import 'ui_v21/components/v21_friend_challenge_banner.dart';
 
@@ -55,6 +56,8 @@ class _FutbolCardAppState extends State<FutbolCardApp> {
     InstallReferral(getIt<PendingReferral>(), freshInstall: _yeniKurulum).checkOnce().ignore();
     // 061: yarım kalan ödemeler mağaza ekranı açılmadan da teslim edilsin
     getIt<PurchaseController>().start();
+    // Hatırlatmalar: oyuncu izin verdiyse uygulamadan çıkınca kurulur
+    getIt<ReminderService>().start().ignore();
     // Webde davet adresi doğrudan rotaya gelir; uygulama bağlantısı eklentisi yok
     if (kIsWeb) return;
     _inviteSubscription = AppLinks().uriLinkStream.listen((uri) {

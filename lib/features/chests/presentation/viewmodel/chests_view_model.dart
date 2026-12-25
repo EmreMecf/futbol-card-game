@@ -48,7 +48,8 @@ class ChestsViewModel extends BaseViewModel {
       SessionManager? session,
       DateTime Function()? clock,
       ItemsRepository? items,
-      SocialApi? gemApi})
+      SocialApi? gemApi,
+      this.onInventory})
       // ignore: prefer_initializing_formals
       : _socket = socket,
         // ignore: prefer_initializing_formals
@@ -58,6 +59,9 @@ class ChestsViewModel extends BaseViewModel {
         // ignore: prefer_initializing_formals
         _gemApi = gemApi,
         _saat = clock ?? DateTime.now;
+
+  /// Her envanter cevabında çağrılır (hatırlatma planı)
+  final void Function(ChestInventory)? onInventory;
 
   /// 056: elmasla hemen açma (kayıtlı değilse seçenek yok)
   final SocialApi? _gemApi;
@@ -195,6 +199,7 @@ class ChestsViewModel extends BaseViewModel {
 
   void _envanterAyarla(ChestInventory env) {
     _envanter = env;
+    onInventory?.call(env);
     _saatFarki = env.serverTime.toUtc().difference(_saat().toUtc());
     _sayaciAyarla();
     safeNotify();

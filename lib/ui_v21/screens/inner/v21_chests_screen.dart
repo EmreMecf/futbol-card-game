@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../monetization/v21_ad_widgets.dart';
+import '../../../features/reminders/reminder_dialogs.dart';
 import '../../../features/monetization/rewarded_ad_controller.dart';
 import '../../../features/monetization/monetization_models.dart';
 import '../../../core/di/injection.dart';
@@ -52,7 +53,7 @@ class _Body extends StatelessWidget {
           if (vm.busyChestId == c.id) return null;
           if (c.isReady) return () => openChest(context, vm, c);
           if (vm.canUseKey(c) || vm.canSpeedUp(c)) return () => _options(context, vm, c, unlocking);
-          if (c.isSealed && !unlocking) return () => vm.startUnlock(c);
+          if (c.isSealed && !unlocking) return () => _startUnlock(context, vm, c);
           return null;
         },
       );
@@ -266,7 +267,7 @@ class _SlotGrid extends StatelessWidget {
       } else if (vm.canUseKey(c) || vm.canSpeedUp(c) || vm.canOpenWithGems(c)) {
         onTap = () => _options(context, vm, c, unlocking);
       } else if (c.isSealed && !unlocking) {
-        onTap = () => vm.startUnlock(c);
+        onTap = () => _startUnlock(context, vm, c);
       }
       if (c.isUnlocking) {
         final left = V21Format.countdown(vm.remaining(c) ?? Duration.zero);
@@ -397,7 +398,7 @@ Future<void> _options(BuildContext context, ChestsViewModel vm, Chest c, bool un
       await ads!.applyCredit(c.id);
       await vm.refresh();
     case 'unlock':
-      await vm.startUnlock(c);
+      if (context.mounted) await _startUnlock(context, vm, c);
     case 'gems':
       if (await vm.openWithGems(c) && context.mounted) await _showOpening(context, vm);
     case 'key':
@@ -482,4 +483,9 @@ class _WideChest extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Sayacı başlatır; oyuncuya sandık hazır olunca haber isteyip istemediği sorulur
+Future<void> _startUnlock(BuildContext context, ChestsViewModel vm, Chest c) async {
+  if (await vm.startUnlock(c) && context.mounted) await offerReminders(context);
 }

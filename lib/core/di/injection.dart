@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+import '../../features/reminders/reminder_gateway.dart';
+import '../../features/reminders/reminder_service.dart';
 import '../../features/cup/weekend_cup.dart';
 import '../utils/result.dart';
 import '../../features/account/account_deletion.dart';
@@ -214,7 +216,7 @@ Future<void> configureDependencies() async {
       () => DeckViewModel(getIt<DeckRepository>()),
     )
     // 044: günlük döngü + günün teklifi (anahtarlar kapalıysa görünmez)
-    ..registerLazySingleton<DailyLoopService>(() => DailyLoopService(getIt<ApiClient>()))
+    ..registerLazySingleton<DailyLoopService>(() => DailyLoopService(getIt<ApiClient>(), onStatus: getIt<ReminderService>().onDaily))
     ..registerFactory<StoreViewModel>(
       () => StoreViewModel(
         getIt<StoreRepository>(),
@@ -263,6 +265,7 @@ Future<void> configureDependencies() async {
         session: getIt<SessionManager>(),
         items: getIt<ItemsRepository>(),
         gemApi: getIt<SocialApi>(),
+        onInventory: getIt<ReminderService>().onChests,
       ),
     )
     // 056: arkadaşlık, açık profil, elmas, rakip kadrosu
@@ -280,6 +283,10 @@ Future<void> configureDependencies() async {
     // 092: maç enerjisi (bütün ekranlar aynı durumu dinler)
     ..registerLazySingleton<MatchEnergyController>(
       () => MatchEnergyController(MatchEnergyApi(getIt<ApiClient>()), session: getIt<SessionManager>()),
+    )
+    // Hatırlatmalar (telefon bildirimi; sunucu yok)
+    ..registerLazySingleton<ReminderService>(
+      () => ReminderService(LocalReminderGateway(), getIt<SessionManager>(), getIt<MatchEnergyController>()),
     )
     ..registerLazySingleton<AccountApi>(() => AccountApi(getIt<ApiClient>()))
     // 070: başka oyuncuların profil çerçeveleri (toplu ve önbellekli)

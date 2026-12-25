@@ -72,6 +72,9 @@ dependencies:
   # iOS: yarım kalan (bitmemiş) StoreKit 2 işlemlerini sormak için
   in_app_purchase_storekit: ^0.4.17
   play_install_referrer: ^0.6.0
+  # Hatırlatmalar: telefonda kurulur, sunucu ya da Firebase yok
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
 dev_dependencies:
   # Zaman ilerletmeli birim testleri (yoklama, sayaç)
   fake_async: ^1.3.3

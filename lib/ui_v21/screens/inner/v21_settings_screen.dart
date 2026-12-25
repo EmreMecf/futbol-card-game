@@ -8,6 +8,8 @@ import '../../../core/di/injection.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../features/account/account_deletion.dart';
 import '../../../features/auth/presentation/viewmodel/auth_view_model.dart';
+import '../../../features/reminders/reminder_dialogs.dart';
+import '../../../features/reminders/reminder_service.dart';
 import '../../../features/settings/presentation/viewmodel/settings_view_model.dart';
 import '../../ui_v21.dart';
 import '../../../features/auth/presentation/widgets/social_links_panel.dart';
@@ -117,6 +119,26 @@ class _Body extends StatelessWidget {
             ),
           ],
         ),
+        if (getIt.isRegistered<ReminderService>() && getIt<ReminderService>().isSupported) ...[
+          SizedBox(height: 14 * k),
+          V21SectionTitle('BİLDİRİM'.tr, scale: k),
+          ListenableBuilder(
+            listenable: getIt<ReminderService>(),
+            builder: (context, _) => _Group(
+              scale: k,
+              rows: [
+                _ToggleRow(
+                  color: const Color(0xFFFF9F5A),
+                  title: 'Hatırlatmalar'.tr,
+                  subtitle: 'Sandık, enerji ve günlük sandık haberleri. Günde en fazla iki.'.tr,
+                  value: getIt<ReminderService>().enabled,
+                  onChanged: (acik) => toggleReminders(context, acik),
+                  scale: k,
+                ),
+              ],
+            ),
+          ),
+        ],
         SizedBox(height: 14 * k),
         V21GameButton(
           label: 'KAPTAN AKADEMİSİ'.tr,

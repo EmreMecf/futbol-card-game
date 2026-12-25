@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bildirim simgesi: Android yalnız saydamlığı kullanır, tek renk olmalı (kart ve yıldız) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M7,2h10a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2h-10a2,2 0,0 1,-2 -2v-16a2,2 0,0 1,2 -2zM12,7l1.5,3.4 3.7,0.4 -2.8,2.4 0.8,3.6 -3.2,-1.9 -3.2,1.9 0.8,-3.6 -2.8,-2.4 3.7,-0.4z" />
+</vector>

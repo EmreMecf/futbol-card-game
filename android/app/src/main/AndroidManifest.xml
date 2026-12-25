@@ -3,6 +3,9 @@
          Bu izin eskiden SADECE debug manifestinde vardi: yayin (release)
          APK'si sunucuya hic baglanamiyordu. (FAZ 7'de bulundu) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Telefon yeniden başlayınca kurulu hatırlatmalar geri gelsin.
+         Bildirim iznini (POST_NOTIFICATIONS) eklenti kendisi ekler. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <!-- allowBackup=false: oturum jetonlari (flutter_secure_storage) bulut
          yedegiyle baska cihaza tasinmaz; geri yuklemede bozuk anahtar olmaz. -->
@@ -41,6 +44,20 @@
                 <data android:scheme="futbolcard"/>
             </intent-filter>
         </activity>
+        <!-- Hatırlatmalar (flutter_local_notifications) -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false"/>
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- 060: AdMob uygulama kimliği. Varsayılan Google'ın RESMİ TEST kimliğidir;
              gerçek kimlik yalnız yayın derlemesinde -PadmobAppId=... ya da
              ADMOB_APP_ID_ANDROID ortam değişkeniyle verilir (koda gömülmez).

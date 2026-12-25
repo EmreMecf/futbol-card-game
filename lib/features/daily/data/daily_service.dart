@@ -8,11 +8,16 @@ import '../../../core/network/api_client.dart';
 /// bölümleri hiç göstermez (bugünkü görünüm).
 class DailyLoopService {
   final ApiClient _api;
-  DailyLoopService(this._api);
+
+  /// Her durum cevabında çağrılır (hatırlatma planı)
+  final void Function(DailyStatus)? onStatus;
+  DailyLoopService(this._api, {this.onStatus});
 
   Future<DailyStatus?> status() async {
     try {
-      return DailyStatus.fromJson(await _api.get('/economy/daily'));
+      final durum = DailyStatus.fromJson(await _api.get('/economy/daily'));
+      onStatus?.call(durum);
+      return durum;
     } catch (_) {
       return null;
     }
