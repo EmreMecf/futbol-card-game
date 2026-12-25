@@ -9,4 +9,7 @@ class StoreRemoteDataSource {
 
   Future<Map<String, dynamic>> open(String slug, String idempotencyKey) =>
       _api.postIdempotent('/game/packs/$slug/open', anahtar: idempotencyKey);
+
+  Future<Map<String, dynamic>> order(String slug, String idempotencyKey) =>
+      _api.get('/game/packs/$slug/order', anahtar: idempotencyKey);
 }

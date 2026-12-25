@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shared_models/shared_models.dart';
 
 import '../../../../core/audio/game_audio.dart';
@@ -6,8 +8,24 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/error/app_exception.dart';
 import '../../../../core/network/once_operation.dart';
+import '../../../../core/network/pending_operations.dart';
 import '../../domain/repositories/store_repository.dart';
 import '../../../../core/l10n/app_language.dart';
+import '../../../../core/utils/result.dart';
+
+/// Cevabı kaybolan siparişin durumu (oyuncuya yazılır)
+enum OrderCheck {
+  none,
+
+  /// Sunucuya soruluyor
+  checking,
+
+  /// Sunucuya ulaşılamıyor; sipariş saklı, yeniden sorulacak
+  offline,
+
+  /// Sipariş sunucuda yok: altın harcanmadı
+  notCharged,
+}
 
 /// Magaza ekraninin beyni.
 class StoreViewModel extends BaseViewModel {
@@ -18,7 +36,7 @@ class StoreViewModel extends BaseViewModel {
     this._repository,
     this._session, {
     Future<DailyShopStatus?> Function()? dailyOffer,
-    Future<PackOpenResult> Function()? buyDailyOffer,
+    Future<PackOpenResult> Function(String key)? buyDailyOffer,
     OnceOperation? once,
   })  // ignore: prefer_initializing_formals
       : _ayniOturum = _session.captureSession(),
@@ -32,7 +50,7 @@ class StoreViewModel extends BaseViewModel {
 
   // 044: GÜNÜN TEKLİFİ (kayıt yoksa ya da anahtar kapalıysa yok)
   final Future<DailyShopStatus?> Function()? _teklifSor;
-  final Future<PackOpenResult> Function()? _teklifAl;
+  final Future<PackOpenResult> Function(String key)? _teklifAl;
   DailyShopStatus? _teklif;
   DailyShopStatus? get dailyOffer => _ayniOturum() && (_teklif?.enabled ?? false) ? _teklif : null;
   bool get canBuyDailyOffer {
@@ -88,6 +106,122 @@ class StoreViewModel extends BaseViewModel {
       safeNotify();
     }
     await loadDailyOffer();
+    await checkOrders();
+  }
+
+  // ------------------------------------------------------------------
+  // CEVABI KAYBOLAN SİPARİŞLER
+  // ------------------------------------------------------------------
+  static const _teklifNiyeti = 'gunun_teklifi';
+
+  /// İstek hâlâ yolda olabilir; bu süreden önce "yapılmadı" denmez
+  static const _yoldaOlabilir = Duration(minutes: 2);
+  static const _yenidenSor = Duration(seconds: 5);
+
+  OrderCheck _kontrol = OrderCheck.none;
+  OrderCheck get orderCheck => _ayniOturum() ? _kontrol : OrderCheck.none;
+  bool _soruluyor = false;
+  bool _kapandi = false;
+  Timer? _kontrolSaati;
+
+  void _kontrolYaz(OrderCheck d) {
+    if (_kontrol == d) return;
+    _kontrol = d;
+    safeNotify();
+  }
+
+  /// Önceki siparişlerin sonucunu sunucudan sorar; HİÇBİR ŞEY satın almaz.
+  /// Yapılmışsa paket açılışı gösterilir, yapılmamışsa kayıt silinir.
+  Future<void> checkOrders() async {
+    final kayit = _tekSefer.pending;
+    bool dur() => _kapandi || !_ayniOturum() || _acilanPaket != null || _sonAcilis != null;
+    if (kayit == null || _soruluyor || dur()) return;
+    _kontrolSaati?.cancel();
+    _soruluyor = true;
+    var durum = _kontrol == OrderCheck.notCharged ? OrderCheck.notCharged : OrderCheck.none;
+    try {
+      for (final p in await kayit.all()) {
+        if (dur()) return;
+        _kontrolYaz(OrderCheck.checking);
+        final r = await _siparisSonucu(p);
+        if (dur()) return;
+        if (r == null) continue; // bu sunucu soramıyor; kayıt durur
+        if (const {AppErrorType.network, AppErrorType.server}.contains(r.errorOrNull?.type)) {
+          durum = OrderCheck.offline;
+          break;
+        }
+        if (r.isFailure) continue;
+        if (r.dataOrNull case final acilis?) {
+          await kayit.remove(p.key);
+          if (dur()) return;
+          _sonAcilis = acilis;
+          await _altiniYaz(p, acilis);
+          durum = OrderCheck.none;
+          break;
+        }
+        if (p.age < _yoldaOlabilir) {
+          durum = OrderCheck.checking;
+        } else {
+          await kayit.remove(p.key);
+          if (durum == OrderCheck.none) durum = OrderCheck.notCharged;
+        }
+      }
+    } finally {
+      _soruluyor = false;
+      if (!dur() || _sonAcilis != null) _kontrolYaz(durum);
+      if (!dur() && (durum == OrderCheck.checking || durum == OrderCheck.offline)) {
+        _kontrolSaati = Timer(_yenidenSor, checkOrders);
+      }
+    }
+  }
+
+  /// Başarı + null: işlem yapılmamış. null: sorulamıyor.
+  Future<Result<PackOpenResult?>?> _siparisSonucu(PendingOperation p) async {
+    if (p.intent != _teklifNiyeti) {
+      final r = await _repository.findOrder(p.intent, idempotencyKey: p.key);
+      // Ucu tanımayan eski sunucu
+      return r.errorOrNull?.type == AppErrorType.unknown ? null : r;
+    }
+    // Günün teklifi günde bir kez alınır: "alındı" diyorsa aynı anahtar ilk
+    // sonucu döner, yeni alış yapmaz.
+    final teklif = _teklif;
+    final al = _teklifAl;
+    if (teklif == null || al == null) return null;
+    if (!teklif.boughtToday) return const Success(null);
+    final r = await Result.guard(() => al(p.key));
+    if (r.errorOrNull?.type == AppErrorType.gameRule && r.errorOrNull?.technicalDetail != 'idempotency_in_progress') {
+      return const Success(null);
+    }
+    return r;
+  }
+
+  Future<void> _altiniYaz(PendingOperation p, PackOpenResult acilis) async {
+    // Teklifin saklı cevabındaki bakiye o ana aittir; paketinki günceldir (112)
+    if (p.intent == _teklifNiyeti && p.age > _yoldaOlabilir) return;
+    final kullanici = _session.user;
+    if (kullanici != null) await _session.updateUser(kullanici.copyWith(coins: acilis.coinsLeft));
+  }
+
+  AppException _belirsizse(AppException hata) => !_tekSefer.isUncertain
+      ? hata
+      : AppException(
+          message: 'Sonuç alınamadı. İşlem kontrol ediliyor; altının ikinci kez harcanmaz.'.tr,
+          type: hata.type,
+          technicalDetail: hata.technicalDetail,
+        );
+
+  void _belirsizseKontrolEt() {
+    if (_tekSefer.pending == null || !_tekSefer.isUncertain) return;
+    _kontrolYaz(OrderCheck.checking);
+    _kontrolSaati?.cancel();
+    _kontrolSaati = Timer(_yenidenSor, checkOrders);
+  }
+
+  @override
+  void dispose() {
+    _kapandi = true;
+    _kontrolSaati?.cancel();
+    super.dispose();
   }
 
   Future<void> loadDailyOffer() async {
@@ -106,20 +240,21 @@ class StoreViewModel extends BaseViewModel {
     _acilanPaket = dailyOffer!.packSlug;
     _sonAcilis = null;
     safeNotify();
-    try {
-      if (!_ayniOturum()) return false;
-      final cevap = await al();
-      if (!_ayniOturum()) return false;
-      _sonAcilis = cevap;
-    } catch (e) {
-      if (!_ayniOturum()) return false;
-      setError(AppException(message: 'Günün teklifi alınamadı. Tekrar dene.'.tr, technicalDetail: '$e', type: AppErrorType.gameRule));
-      return false;
-    } finally {
-      _acilanPaket = null;
-      safeNotify();
-    }
+    _kontrol = OrderCheck.none;
+    final sonuc = await _tekSefer.run(_teklifNiyeti, (k) => Result.guard(() => al(k)), isCurrent: _ayniOturum);
+    _acilanPaket = null;
     if (!_ayniOturum()) return false;
+    if (sonuc.errorOrNull case final hata?) {
+      setError(_belirsizse(AppException(
+        message: 'Günün teklifi alınamadı. Tekrar dene.'.tr,
+        technicalDetail: hata.technicalDetail,
+        type: hata.type,
+      )));
+      _belirsizseKontrolEt();
+      return false;
+    }
+    _sonAcilis = sonuc.dataOrNull;
+    safeNotify();
     GameAudio.sfx(Sfx.purchase);
     final kullanici = _session.user;
     final acilis = _sonAcilis;
@@ -143,6 +278,7 @@ class StoreViewModel extends BaseViewModel {
 
     _acilanPaket = paket.slug;
     _sonAcilis = null;
+    _kontrol = OrderCheck.none;
     safeNotify();
 
     final sonuc = await _tekSefer.run(
@@ -155,7 +291,8 @@ class StoreViewModel extends BaseViewModel {
 
     final hata = sonuc.errorOrNull;
     if (hata != null) {
-      setError(hata);
+      setError(_belirsizse(hata));
+      _belirsizseKontrolEt();
       safeNotify();
       return false;
     }
@@ -179,5 +316,7 @@ class StoreViewModel extends BaseViewModel {
   void clearOpening() {
     _sonAcilis = null;
     safeNotify();
+    // Sırada sonucu bilinmeyen başka sipariş olabilir
+    unawaited(checkOrders());
   }
 }

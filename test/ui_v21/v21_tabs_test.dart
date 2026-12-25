@@ -99,7 +99,7 @@ void main() {
     getIt
       ..registerFactory<DeckViewModel>(() => DeckViewModel(deck))
       ..registerFactory<StoreViewModel>(
-        () => StoreViewModel(store, session, dailyOffer: () async => _offer, buyDailyOffer: () async => kGoldenOpening),
+        () => StoreViewModel(store, session, dailyOffer: () async => _offer, buyDailyOffer: (_) async => kGoldenOpening),
       )
       ..registerFactory<SeasonViewModel>(() => SeasonViewModel(season));
   });

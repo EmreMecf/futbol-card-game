@@ -64,6 +64,15 @@ class _Root extends StatelessWidget {
     if (opening != null) {
       return V21PackOpening(result: opening, onClose: vm.clearOpening);
     }
+    return Stack(
+      children: [
+        _page(context, vm),
+        if (vm.orderCheck != OrderCheck.none) _OrderCheckBar(vm: vm),
+      ],
+    );
+  }
+
+  Widget _page(BuildContext context, StoreViewModel vm) {
     if (v21IsWeb(context)) {
       void hata() {
         final msg = vm.errorMessage;
@@ -87,6 +96,46 @@ class _Root extends StatelessWidget {
       wide: ArenaHub.enabled.value,
       body: (context, sc) => _Body(scale: sc.s),
       bottomNavigation: (context, sc) => V21HomeNav(currentRoute: AppRoutes.store, scale: sc.s),
+    );
+  }
+}
+
+/// Cevabı kaybolan siparişin durumu: oyuncu altınının akıbetini bilir
+class _OrderCheckBar extends StatelessWidget {
+  final StoreViewModel vm;
+  const _OrderCheckBar({required this.vm});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = switch (vm.orderCheck) {
+      OrderCheck.none => '',
+      OrderCheck.checking => 'Son işlemin kontrol ediliyor. Altının ikinci kez harcanmaz.'.tr,
+      OrderCheck.offline => 'Bağlantı yok. Son işlemin saklandı; bağlanınca kontrol edilecek.'.tr,
+      OrderCheck.notCharged => 'Önceki siparişin tamamlanmadı; altının harcanmadı.'.tr,
+    };
+    return Positioned(
+      left: 16,
+      right: 16,
+      top: MediaQuery.paddingOf(context).top + 8,
+      child: IgnorePointer(
+        child: Center(
+          child: Semantics(
+            key: const Key('siparis-kontrol'),
+            liveRegion: true,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: V21Colors.panelHigh,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: V21Colors.goldTop, width: 2),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Text(text, textAlign: TextAlign.center, style: V21Type.label(13, weight: FontWeight.w800)),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

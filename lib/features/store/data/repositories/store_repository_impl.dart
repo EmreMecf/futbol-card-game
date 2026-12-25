@@ -24,4 +24,12 @@ class StoreRepositoryImpl implements StoreRepository {
       return PackOpenResult.fromJson(await _remote.open(slug, idempotencyKey));
     });
   }
+
+  @override
+  Future<Result<PackOpenResult?>> findOrder(String slug, {required String idempotencyKey}) {
+    return Result.guard(() async {
+      final sonuc = (await _remote.order(slug, idempotencyKey))['result'];
+      return sonuc == null ? null : PackOpenResult.fromJson(sonuc as Map<String, dynamic>);
+    });
+  }
 }

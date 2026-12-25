@@ -36,8 +36,9 @@ class DailyLoopService {
   }
 
   /// Günün teklifini al: paket açılır, sonuç açılış animasyonuna gider.
-  Future<PackOpenResult> buyOffer() async {
-    final cevap = await _api.postIdempotent('/economy/daily-shop/buy', anahtar: ApiClient.newIdempotencyKey());
+  /// Cevabı kaybolan alış aynı [key] ile sorulunca ilk sonucu döner.
+  Future<PackOpenResult> buyOffer(String key) async {
+    final cevap = await _api.postIdempotent('/economy/daily-shop/buy', anahtar: key);
     return PackOpenResult.fromJson(cevap['pack'] as Map<String, dynamic>);
   }
 }

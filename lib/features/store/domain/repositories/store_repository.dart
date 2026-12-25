@@ -15,4 +15,8 @@ abstract interface class StoreRepository {
   ///
   /// [idempotencyKey]: ayni satin alma niyetinin tekrarinda ayni anahtar.
   Future<Result<PackOpenResult>> openPack(String slug, {required String idempotencyKey});
+
+  /// Cevabı kaybolan siparişin sonucu. null: sunucuda böyle bir işlem yok,
+  /// altın harcanmadı. Hiçbir şey satın almaz.
+  Future<Result<PackOpenResult?>> findOrder(String slug, {required String idempotencyKey});
 }

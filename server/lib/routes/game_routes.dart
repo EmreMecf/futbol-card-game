@@ -135,6 +135,24 @@ Router gameRoutes(Database db) {
   });
 
   // ------------------------------------------------------------------
+  // SIPARISIN SONUCU
+  // ------------------------------------------------------------------
+  // Cevabi kaybolan paket istegi yapildi mi? Istemci ayni Idempotency-Key ile
+  // sorar. Hicbir sey satin almaz; `result: null` altin harcanmadi demektir.
+  router.get('/packs/<slug>/order', (Request request, String slug) async {
+    final userId = requireUserId(request);
+    final anahtar = idempotencyKeyOf(request);
+    if (anahtar == null) {
+      throw const ApiException('Istek kimligi (Idempotency-Key) eksik.', code: 'idempotency_key_required');
+    }
+    final sonuc = await db.scalar(
+      "select _operation_replay(@userId::uuid, @key, 'pack:' || @slug, '', 'coins_left')",
+      params: {'userId': userId, 'slug': slug, 'key': anahtar},
+    );
+    return jsonOk({'result': sonuc == null ? null : RowMappers.packResult(sonuc).toJson()});
+  });
+
+  // ------------------------------------------------------------------
   // PAKET ACMA GECMISI (seffaflik)
   // ------------------------------------------------------------------
   // Oyuncu kendi cekilis gecmisini gorebilir. "Hile yapiyorsunuz"

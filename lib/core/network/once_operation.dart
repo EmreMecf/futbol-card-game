@@ -1,6 +1,7 @@
 import '../error/app_exception.dart';
 import '../utils/result.dart';
 import 'api_client.dart';
+import 'pending_operations.dart';
 
 /// Tek seferlik işlem: kart harcayan ya da altın düşen istek (takas, paket).
 ///
@@ -9,13 +10,16 @@ import 'api_client.dart';
 /// döndüğünde işlemin yapılıp yapılmadığı BİLİNMEZ; aynı anahtarla sorulur ve
 /// sunucu işlem yapıldıysa ilk sonucu döner (112), yapılmadıysa şimdi yapar.
 ///
-/// Anahtar bellektedir: uygulama kapanırsa kaybolur. O durumda envanter ve
-/// bakiye sunucudan yeniden yüklenir.
+/// [pending] verilirse anahtar cihazda da saklanır: uygulama kapansa, ekran
+/// kapansa ya da araya başka işlem girse de aynı niyet aynı anahtarla sürer.
+/// Verilmezse anahtar bellektedir (takas: harcanan kartlar zaten geri gelmez).
 class OnceOperation {
   /// Belirsiz sonuçta otomatik tekrar beklemesi (test için ayarlanır)
   final Duration retryDelay;
 
-  OnceOperation({this.retryDelay = const Duration(seconds: 2)});
+  final PendingOperations? pending;
+
+  OnceOperation({this.retryDelay = const Duration(seconds: 2), this.pending});
 
   String? _niyet;
   String? _anahtar;
@@ -33,6 +37,19 @@ class OnceOperation {
     if (!isCurrent()) return Failure<T>(AppException.unauthorized());
     if (_niyet != intent) reset();
     _niyet = intent;
+    final kayit = pending;
+    if (_anahtar == null && kayit != null) {
+      final eski = (await kayit.of(intent))?.key;
+      final yeni = eski ?? ApiClient.newIdempotencyKey();
+      // Kayıt istekten ÖNCE yazılır: istek yoldayken uygulama kapanabilir
+      if (eski == null) await kayit.save(intent, yeni);
+      if (!isCurrent()) {
+        // İstek hiç gönderilmedi
+        if (eski == null) await kayit.remove(yeni);
+        return Failure<T>(AppException.unauthorized());
+      }
+      _anahtar = yeni;
+    }
     final anahtar = _anahtar ??= ApiClient.newIdempotencyKey();
 
     // İlk istek ile ağ hatası sonrası tekrar ayrı HTTP istekleridir.
@@ -47,10 +64,15 @@ class OnceOperation {
       if (_anahtar == anahtar) reset();
       return Failure<T>(AppException.unauthorized());
     }
-    if (!_belirsiz(sonuc)) reset();
+    if (!_belirsiz(sonuc)) {
+      reset();
+      await kayit?.remove(anahtar);
+    }
     return sonuc;
   }
 
   static bool _belirsiz(Result<Object?> r) =>
-      const {AppErrorType.network, AppErrorType.server}.contains(r.errorOrNull?.type);
+      const {AppErrorType.network, AppErrorType.server}.contains(r.errorOrNull?.type) ||
+      // İlk istek sunucuda hâlâ işleniyor
+      r.errorOrNull?.technicalDetail == 'idempotency_in_progress';
 }

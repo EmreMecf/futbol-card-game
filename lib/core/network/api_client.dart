@@ -241,11 +241,17 @@ class ApiClient {
     String yol, {
     Map<String, dynamic>? sorgu,
     CancelToken? iptal,
+
+    /// Sonucu sorulan işlemin `Idempotency-Key` değeri (adrese yazılmaz)
+    String? anahtar,
   }) async {
     final cevap = await _dio.get<dynamic>(
       yol,
       queryParameters: sorgu,
       cancelToken: iptal,
+      options: anahtar == null
+          ? null
+          : Options(headers: {'Idempotency-Key': anahtar}, extra: {_istekOturumu: _session.generation}),
     );
     return _mapCevap(cevap);
   }

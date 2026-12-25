@@ -64,6 +64,8 @@ import '../audio/game_audio.dart';
 import '../auth/account_caches.dart';
 import '../auth/session_manager.dart';
 import '../network/api_client.dart';
+import '../network/once_operation.dart';
+import '../network/pending_operations.dart';
 import '../network/websocket_service.dart';
 import '../router/app_router.dart';
 import '../storage/favorites_store.dart';
@@ -222,7 +224,13 @@ Future<void> configureDependencies() async {
         getIt<StoreRepository>(),
         getIt<SessionManager>(),
         dailyOffer: () => getIt<DailyLoopService>().shop(),
-        buyDailyOffer: () => getIt<DailyLoopService>().buyOffer(),
+        buyDailyOffer: getIt<DailyLoopService>().buyOffer,
+        once: OnceOperation(
+          pending: switch (getIt<SessionManager>().userId) {
+            final id? => PendingOperations(id),
+            null => null,
+          },
+        ),
       ),
     )
     ..registerFactory<SbcListViewModel>(

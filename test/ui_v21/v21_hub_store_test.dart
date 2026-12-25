@@ -149,7 +149,7 @@ void main() {
           dailyOffer: () async => const DailyShopStatus(
             enabled: true, packSlug: 'premium', name: 'Altın Paket', cardCount: 5, price: 2000, discountPct: 25, discountedPrice: 1500,
           ),
-          buyDailyOffer: () async => kGoldenOpening,
+          buyDailyOffer: (_) async => kGoldenOpening,
         ),
       );
     ArenaHub.enabled.value = true;
