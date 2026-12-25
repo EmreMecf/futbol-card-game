@@ -20,6 +20,12 @@ class ArenaHub {
   /// Alt menüdeki SOSYAL rozeti: gelen arkadaşlık isteği sayısı
   static final ValueNotifier<int> socialBadge = ValueNotifier(0);
 
+  /// Hesap değişince önceki oyuncunun rozetleri görünmesin
+  static void clearBadges() {
+    seasonBadge.value = 0;
+    socialBadge.value = 0;
+  }
+
   static Future<void> restore() async {
     try {
       enabled.value = (await SharedPreferences.getInstance()).getBool(_key) ?? false;

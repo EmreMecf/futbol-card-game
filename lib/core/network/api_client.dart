@@ -54,6 +54,7 @@ class ApiClient {
     final token = _session.accessToken;
     if (token != null && !_isAuthEndpoint(options.path)) {
       options.headers['Authorization'] = 'Bearer $token';
+      options.extra[_istekSahibi] ??= _session.userId;
     }
     // 090: kayıt anında sunucu platformu ve cihaz dilini saklar (yeni oyuncu
     // hunisi ülke/platform kırılımı). Kişisel veri değildir.
@@ -66,7 +67,23 @@ class ApiClient {
     handler.next(options);
   }
 
+  static const _istekSahibi = '__user';
+
+  /// Istek gonderildikten sonra cikis yapildi ya da baska hesaba girildi mi?
+  bool _hesapDegisti(RequestOptions istek) {
+    final sahip = istek.extra[_istekSahibi];
+    return sahip != null && sahip != _session.userId;
+  }
+
   void _onResponse(Response response, ResponseInterceptorHandler handler) {
+    // Onceki hesabin gec gelen cevabi (bakiye, kadro, sandik...) yeni oyuncunun
+    // ekranina yazilmaz. Satin alma haric: o hesabi kendi izler ve odeme
+    // dogrulandiysa magazaya "tamam" demek zorundadir.
+    if (_hesapDegisti(response.requestOptions) && !response.requestOptions.path.startsWith('/purchases')) {
+      return handler.reject(
+        DioException(requestOptions: response.requestOptions, type: DioExceptionType.cancel),
+      );
+    }
     // Sunucunun Türkçe içerik metinleri (görev, eşya, hata) oyuncunun dilinde
     response.data = ServerText.translateJson(response.data);
     if (AppConfig.enableLogging) {
@@ -99,6 +116,8 @@ class ApiClient {
     if (durum != 401 ||
         _isAuthEndpoint(yol) ||
         tekrarDenendi ||
+        // Onceki hesabin istegi yeni hesabin jetonuyla GONDERILMEZ
+        _hesapDegisti(error.requestOptions) ||
         _session.refreshToken == null) {
       return handler.next(error);
     }
@@ -118,6 +137,8 @@ class ApiClient {
       // Ag kesintisi ya da sunucu mesgul: oturum durur, oyuncu yeniden dener
       return handler.next(yenilemeHatasi ?? error);
     }
+
+    if (_hesapDegisti(error.requestOptions)) return handler.next(error);
 
     // Ayni istegi yeni jetonla tekrar gonder
     try {

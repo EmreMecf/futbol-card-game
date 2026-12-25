@@ -185,6 +185,11 @@ jobs:
           SINIR=059 bash scripts/gecmis-veri-kontrolu.sh
           SINIR=060 bash scripts/gecmis-veri-kontrolu.sh
           SINIR=065 bash scripts/gecmis-veri-kontrolu.sh
+      # Canli kurallarla oynanmis maci olan veritabani: her tablonun her satiri
+      - name: Yukseltme (108 oncesi ve 110 kurulu)
+        run: |
+          bash scripts/yukseltme-testi.sh 107
+          bash scripts/yukseltme-testi.sh 110
       # 060-069: es zamanli reklam odulu, satin alma, iade ve kozmetik alimi
       - name: Monetizasyon es zamanlilik testi
         run: bash scripts/monetizasyon-yaris-testi.sh
@@ -343,6 +348,10 @@ jobs:
         run: |
           flutter pub get
           (cd server && dart pub get)
+      # Kisa akademi + V2 + bot: iki gercek oturum, bot maci, sunucu yeniden
+      # baslatma, paket/odul tekrari. Kendi gecici veritabanini kurar.
+      - name: V2 ve bot profili (gercek sunucu, HTTP)
+        run: node tool/ekonomi/bot_e2e.mjs
       # Runner'da Chrome ve ona uygun chromedriver hazir gelir
       - name: Telefon duzeni (430x900)
         env:
@@ -434,11 +443,13 @@ jobs:
           flutter build appbundle --release --dart-define=API_BASE_URL=https://ci.example.invalid
           ls -l build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/bundle/release/app-release.aab
 
-      - name: Staging APK dosyasini indirilebilir artifact olarak sakla
+      - name: APK dosyasini indirilebilir artifact olarak sakla
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: futbol-card-arena-staging-android
+          # Ad artifact'in gercegini soyler: URETIM sunucusuna baglanir, debug
+          # anahtariyla imzalidir. Sentetik testte KULLANILMAZ.
+          name: futbol-card-arena-uretim-sunucusu-debug-imzali-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7

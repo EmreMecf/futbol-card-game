@@ -22,10 +22,14 @@ void main() {
   late int yenilemeKodu; // 0: bağlantı cevapsız kopar
   var atildi = false;
   Future<void> Function()? yenilemeSirasinda;
+  Future<void> Function()? cevapOncesi;
+  var basarili = 0;
 
   setUp(() async {
     atildi = false;
     yenilemeSirasinda = null;
+    cevapOncesi = null;
+    basarili = 0;
     sunucu = await HttpServer.bind('127.0.0.1', 0);
     sunucu.listen((r) async {
       await r.drain<void>();
@@ -43,6 +47,8 @@ void main() {
       } else {
         final yeni = r.headers.value('authorization') == 'Bearer yeni';
         r.response.statusCode = yeni ? 200 : 401;
+        if (yeni) basarili++;
+        await cevapOncesi?.call();
       }
       r.response.headers.contentType = ContentType.json;
       r.response.write(jsonEncode(govde));
@@ -82,5 +88,29 @@ void main() {
     yenilemeSirasinda = oturum.clear;
     await expectLater(api.get('/me'), throwsA(anything));
     expect(oturum.isSignedIn, isFalse);
+  });
+
+  UserModel oyuncu(String id) => UserModel.fromJson({'id': id, 'username': id, 'email': '$id@test.local', 'created_at': '2026-01-01T00:00:00Z'});
+
+  test('hesap değişince eski hesabın isteği yeni jetonla tekrarlanmaz', () async {
+    await oturum.save(tokens: const AuthTokens(accessToken: 'eski', refreshToken: 'eski-r'), user: oyuncu('ayse'));
+    yenilemeKodu = 200;
+    // İstek 401 aldı; yenileme sürerken başka oyuncu girdi ("yeni" sunucuda geçerli jeton)
+    yenilemeSirasinda = () => oturum.save(tokens: const AuthTokens(accessToken: 'yeni', refreshToken: 'b'), user: oyuncu('burak'));
+    await expectLater(api.post('/game/packs/standard/open'), throwsA(anything));
+    expect(basarili, 0);
+    expect(oturum.userId, 'burak');
+    expect(atildi, isFalse);
+  });
+
+  test('eski hesabın geç gelen cevabı yeni oyuncuya verilmez; satın alma cevabı verilir', () async {
+    const t = AuthTokens(accessToken: 'yeni', refreshToken: 'r');
+    for (final (yol, gelir) in [('/chests/1/open', false), ('/purchases/verify', true)]) {
+      await oturum.save(tokens: t, user: oyuncu('ayse'));
+      cevapOncesi = () => oturum.save(tokens: t, user: oyuncu('burak'));
+      await expectLater(api.post(yol), gelir ? completes : throwsA(anything));
+    }
+    cevapOncesi = null;
+    await expectLater(api.get('/me'), completes);
   });
 }

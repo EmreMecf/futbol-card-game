@@ -46,7 +46,7 @@ adb install -r build\app\outputs\flutter-apk\app-release.apk
 ```
 
 Araç kurmadan da alınabilir: `main`'e push sonrası GitHub → Actions → CI →
-**futbol-card-arena-staging-android** dosyası.
+**futbol-card-arena-uretim-sunucusu-debug-imzali-apk** dosyası.
 
 ### 1.3 Google Play paketi (AAB)
 

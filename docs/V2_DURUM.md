@@ -1,5 +1,10 @@
 # V2 durumu
 
+> **25.12.2026, dal `fix/v2-guvenilirlik` (yerel, gönderilmedi).** Kart takası (112), eşleştirme (113), bot (114),
+> etkinlik ödülü (115), kırılma anı enerjisi (116), yeni oyuncu yolu (117), ana sayfa ve hesap değişimi düzeltmeleri.
+> Yayın sırası ve riskler: [yayın adımları](V2_YAYIN_ADIMLARI.md). Bot ölçümleri: [BOT_RAKIP](BOT_RAKIP.md).
+> İlk oturum: [altı senaryo](ILK_OTURUM_SENARYOLARI.md). Aşağısı 24.12.2026 durumudur.
+
 Son güncelleme: 24.12.2026. Dal: `feature/arena-v2` (yerel, GitHub'a gönderilmedi).
 
 ## Başlangıç noktası

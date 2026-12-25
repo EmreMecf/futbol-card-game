@@ -6,7 +6,7 @@ Sıra önemlidir. Bir adım bitmeden sonrakine geçme.
 |---|---|---|---|
 | 1 | `main` GitHub'a gönderilir | Proje sahibi | Actions → **CI** yeşil |
 | 2 | Render → veritabanı → Export ile yedek alınır | Proje sahibi | Yedek dosyası bilgisayarda |
-| 3 | Render → `futbol-card-api` → Manual Deploy → Deploy latest commit | Proje sahibi | Günlükte `[PROD MIGRATE] Hazir: 110 migration dogrulandi`; oyunda giriş ve bir maç çalışıyor |
+| 3 | Render → `futbol-card-api` → Manual Deploy → Deploy latest commit | Proje sahibi | Günlükte `[PROD MIGRATE] Hazir: <dosya sayısı> migration dogrulandi`; oyunda giriş ve bir maç çalışıyor |
 | 4 | Actions → **iOS TestFlight**: yükleme onayı açık, sunucu `production`, **test_monetization KAPALI**, yapı numarası boş | Proje sahibi | TestFlight'ta 1.1.0 görünüyor |
 | 5 | Actions → **Android Play**: sunucu `production`, test_monetization kapalı, `build_number` Play'deki en büyükten büyük | Proje sahibi | AAB üretildi |
 | 6 | V2 özellikleri 3. adımda `110_enable_v2.sql` ile bir kez açılır; betik gerekmez (`production-v2-ac.sql` yalnız kapatılmışsa yeniden açar) | Kendiliğinden | Uygulama kapatılıp açılınca yeni ana sayfa geliyor |
@@ -18,6 +18,43 @@ gizli özellik ret nedenidir (kural 2.3.1). Anahtarlar açıkken 1.0.1 uygulamas
 
 Sorun çıkarsa: `scripts/production-v2-kapat.sql`. Render'daki "Rollback" düğmesini kullanma
 ([neden](V2_KABUL_RAPORU.md)).
+
+## Güvenilirlik düzeltmeleri: 111-117 (25.12.2026)
+
+Dal: `fix/v2-guvenilirlik`. V2 ve botlar açık kalır; hiçbir özellik anahtarı değişmez.
+
+| Sıra | Paket | İçerik | Bitti sayılması için | Geri dönüş |
+|---|---|---|---|---|
+| 1 | Kart takası (tek başına) | Göç 111 ve 112, sunucu | Günlükte `Hazir: 111 migration dogrulandi`; maçta oynanmış kartla bir takas tamamlandı | Önceki sunucu kodu, göçler yerinde |
+| 2 | Sunucunun kalanı | Göç 113-117, sunucu, yönetim paneli | Günlükte `Hazir: 116 migration dogrulandi`; dereceli arama, bir bot maçı, Günün Maçı ödülü; panelde yeni oyuncu yolu | Önceki sunucu kodu, göçler yerinde |
+| 3 | Mobil 1.1.0 yeni yapı | Aşağıdaki istemci düzeltmeleri | TestFlight ve iç testte giriş, arama, iptal, hesap değiştirme | Mağazada önceki yapı; sunucu ikisini de destekler |
+
+1. adımı ayrı yayımlamak için `main`'e önce yalnız `097abdb` gönderilir, yayımlanır ve denenir; sonra dalın kalanı.
+Her adımdan önce Render → veritabanı → Export.
+
+**Yalnız sunucuyla düzelen:** kart takası, iptalden sonra maça girme, bot hamle süresi ve havuzu, kaybolan etkinlik
+ödülünün görünmesi, kırılma anının enerji hesabı, yönetim paneli.
+
+**Yeni mobil yapı gerektiren:** paket ve takasta yeniden deneme anahtarı, arama kimliği, etkinlik kutularının ayrı
+yüklenmesi, canlı geri sayım, maç sonu hedefi, bot bilgisi, hesap değişiminde eski cevabın yazılmaması.
+
+**Eski uygulamadaki risk (1.0.1 ve 102 numaralı yapı):** anahtar göndermez. Cevabı kaybolan paket isteği yeniden
+gönderilirse ikinci paket açılır ve ikinci kez altın harcanır. Bu 1.0.1'de de böyleydi. Eski uygulama engellenmez.
+
+**Render "Rollback" kullanılmaz:** eski görüntü tanımadığı göçü görünce açılmaz. `server/` ve `packages/` geri alınır,
+`database/migrations/` kalır. 1.0.1 sunucusu 117 kurulu veritabanında bot maçı ve paketle denendi; geçti.
+
+**Yayından sonra izlenecekler:**
+
+| Gösterge | Nerede | Dur ve incele |
+|---|---|---|
+| `event_payout_problems()` satır sayısı | SQL (`select * from event_payout_problems()`), günlük | 0'dan büyük |
+| `economy_errors` yeni kayıt | Yönetim paneli | Aynı `context` 5'ten çok |
+| Takas hatası (`POST /api/sbc/.../submit` 500) | Render günlüğü | Bir tane bile |
+| Bot maçında oyuncu kazanma oranı | [sorgu](BOT_RAKIP.md) | 100 maçtan sonra seviye 0'da %50 altı |
+| Botla geçen dereceli maç payı | Yönetim paneli | Beklenen değer yok; yalnız izlenir |
+
+`event_payout_retry` kendiliğinden çalışmaz. Eski ödenmemiş hakları ödemek proje sahibinin kararıdır.
 
 ## Açılan ve kapalı kalan özellikler
 

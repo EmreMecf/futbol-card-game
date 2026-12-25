@@ -59,6 +59,7 @@ import '../../features/store/data/repositories/store_repository_impl.dart';
 import '../../features/store/domain/repositories/store_repository.dart';
 import '../../features/store/presentation/viewmodel/store_view_model.dart';
 import '../audio/game_audio.dart';
+import '../auth/account_caches.dart';
 import '../auth/session_manager.dart';
 import '../network/api_client.dart';
 import '../network/websocket_service.dart';
@@ -102,7 +103,11 @@ Future<void> configureDependencies() async {
     // yeniden okunmasın, ekranlar arası tutarlı kalsın.
     ..registerLazySingleton<FavoritesStore>(FavoritesStore.new)
     ..registerLazySingleton<SessionManager>(
-      () => SessionManager(getIt<TokenStorage>()),
+      () {
+        final session = SessionManager(getIt<TokenStorage>());
+        clearCachesOnAccountChange(session);
+        return session;
+      },
     );
 
   // ---------------- 2. AG ----------------

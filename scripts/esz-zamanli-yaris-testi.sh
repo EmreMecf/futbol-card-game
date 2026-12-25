@@ -342,4 +342,41 @@ for i in 1 2 3 4 5; do
 done
 kontrol "eslestirme: iptal ile yarisan arama kuyrukta kalmaz" "$BOZUK" "0"
 
+# ---- 15) Bot (114): iki sunucunun zamanlayicisi ayni maci ayni anda ilerletir ----
+sql "update matches set status = 'cancelled' where status = 'active'; update user_cards set locked_match_id = null; delete from matchmaking_queue;
+     insert into economy_config_versions (kind, version, payload, note)
+     select 'feature_flags', max(version) + 1, economy_config('feature_flags') || '{\"economy_v2_enabled\": true, \"ranked_rewards_v2\": true, \"duel_v4\": true, \"daily_match_v1\": true, \"match_series_v1\": true}'::jsonb, 'yaris testi'
+     from economy_config_versions where kind = 'feature_flags';
+     insert into matches (player1_id, player2_id, current_turn_id, lead_player_id, turn_deadline, status, winner_id, loser_id, finished_at)
+     values ('$A', '$B', '$A', '$A', now(), 'finished', '$A', '$B', now())" >/dev/null
+for i in 1 2 3 4 5 6; do arka "select match_series_start('$A')"; done; wait
+kontrol "6 paralel seri istegi: tek mac, tek hak" "$(aktif "$A"):$(sql "select count(*) from match_series_plays where user_id = '$A'")" "1:1"
+M=$(sql "select get_active_match_id('$A')")
+BOT=$(sql "select u.id from matches m join users u on u.id in (m.player1_id, m.player2_id) and u.is_bot where m.id = '$M'")
+sql "insert into match_bot_level (match_id, level) values ('$M', 0)" >/dev/null
+hazir() { sql "update matches set turn_deadline = now() + interval '1900 milliseconds' where id = '$M'" >/dev/null; }   # 114: son 2 saniyede bot hemen oynar
+BOZUK=0
+for i in 1 2 3; do
+  sql "update matches set lead_player_id = '$BOT' where id = '$M' and phase = 'position'" >/dev/null
+  TUR=$(sql "select round_number from matches where id = '$M'")
+  hazir; for j in 1 2 3 4 5 6 7 8; do arka "select _bot_act('$M')"; done; wait
+  [ "$(sql "select phase from matches where id = '$M'")" = "pick" ] || BOZUK="mevki-$i"
+  hazir; for j in 1 2 3 4 5 6 7 8; do arka "select _bot_act('$M')"; done; wait
+  [ "$(sql "select count(*) from match_moves where match_id = '$M' and user_id = '$BOT' and round_number = $TUR")" = "1" ] || BOZUK="kart-$i"
+  sql "select play_card('$A', '$M', (select h.user_card_id from match_hands h join matches m on m.id = h.match_id
+         where h.match_id = '$M' and h.user_id = '$A' and not h.is_played and h.position = m.required_position limit 1), 'none')" >/dev/null
+  [ "$(sql "select count(*) from match_rounds where match_id = '$M'")" = "$i" ] || BOZUK="tur-$i"
+done
+kontrol "bot: 8 paralel adim mevkiyi ve karti bir kez secer" "$BOZUK" "0"
+
+# ---- 16) Odenmemis etkinlik odulu (115): paralel yeniden isleme bir kez oder ----
+sql "select surrender_match('$A', '$M'); update users set coins = 1000 where id = '$A';
+     create function _dur() returns trigger language plpgsql as 'begin raise exception ''deneme''; end';
+     create trigger zz_dur before insert on economy_ledger for each row when (new.entry_type = 'daily_match') execute function _dur();" >/dev/null
+sql "select daily_match_start('$A')" >/dev/null; M=$(sql "select get_active_match_id('$A')")
+sql "select surrender_match((select u.id from matches m join users u on u.id in (m.player1_id, m.player2_id) and u.is_bot where m.id = '$M'), '$M'); drop trigger zz_dur on economy_ledger;" >/dev/null
+kontrol "odul hatasi: galibiyet duruyor, altin yok, durum bekliyor" "$(ALTIN):$(sql "select daily_match_state('$A') ->> 'reward_status'")" "1000:pending"
+for i in 1 2 3 4 5 6; do arka "select event_payout_retry('daily_match', _tr_day(now()), '$A')"; done; wait
+kontrol "6 paralel yeniden isleme: tek odeme" "$(ALTIN):$(sql "select daily_match_state('$A') ->> 'reward_status'")" "1050:paid"
+
 [ "$HATA" = 0 ] && echo "SONUC: yaris testleri gecti" || { echo "SONUC: KALDI"; exit 1; }

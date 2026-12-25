@@ -15,6 +15,9 @@
 #      integration_test/uctan_uca_test.dart
 #   5. Sunucuyu, chromedriver'ı ve veritabanını kapatır/siler.
 #
+# Bu betik UZUN AKADEMİ profilidir (academy_v2 kapalı). Kısa akademi + V2 +
+# bot profilini tool/ekonomi/bot_e2e.mjs iki ayrı oturumla dener.
+#
 # Ayarlar (isteğe bağlı):
 #   FLUTTER       flutter komutu (varsayılan: flutter)
 #   PSQL          psql komutu (varsayılan: psql)
@@ -72,6 +75,9 @@ echo "== 2) Antrenman modu (yalnız bu geçici veritabanında)"
   select 'feature_flags', version + 1, payload || '{\"training_mode\": true, \"academy_v2\": false}'::jsonb, 'e2e: antrenman acik'
   from economy_config_versions where kind = 'feature_flags'
   order by version desc limit 1;" >/dev/null
+AYAR=$("$PSQL" -d "$DB" -XAtc "select economy_flag('training_mode') || ',' || economy_flag('academy_v2') || ',' || economy_flag('arena_hub_v1') || ',' || economy_flag('bots_v1')")
+[ "$AYAR" = "true,false,true,true" ] || { echo "HATA: beklenmeyen ayarlar (antrenman,kısa akademi,V2,bot): $AYAR"; exit 1; }
+echo "   etkin ayarlar: antrenman açık, kısa akademi KAPALI, V2 ve bot açık"
 
 echo "== 3) API sunucusu (port $PORT)"
 (

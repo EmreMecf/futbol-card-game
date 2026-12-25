@@ -73,6 +73,9 @@ const kV21Sizes = <Size>[
 /// Yalnız taşma denetlenen ek boyutlar: katlanır telefon, yatay telefon,
 /// yatay tablet ve masaüstü web. Görüntüleri depoda tutulmaz.
 const kV21ExtraSizes = <Size>[
+  Size(360, 800),
+  Size(430, 900),
+  Size(1366, 860),
   Size(280, 653),
   Size(600, 960),
   Size(844, 390),

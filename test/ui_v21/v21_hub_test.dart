@@ -280,6 +280,46 @@ void main() {
     expect(gidilen, AppRoutes.matchWithId('m9'));
   });
 
+  testWidgets('çift dokunma: OYNA bir maç kurar, afiş bir pencere açar', (t) async {
+    await kur(t, telefon, const V21DailyMatchScreen());
+    final oyna = t.getCenter(find.byKey(const Key('gunun-maci-oyna')));
+    await t.tapAt(oyna);
+    await t.tapAt(oyna); // aynı karede ikinci dokunuş
+    await t.pump(const Duration(milliseconds: 400));
+    expect(api.baslatma, 1);
+
+    var acilan = 0;
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, _) => const V21HomeScreen()),
+      GoRoute(path: AppRoutes.dailyMatch, builder: (_, _) {
+        acilan++;
+        return const Scaffold(body: Text('GÜNÜN MAÇI EKRANI'));
+      }),
+    ]);
+    await t.pumpWidget(ChangeNotifierProvider<SessionManager>.value(
+      value: session,
+      child: MaterialApp.router(key: UniqueKey(), theme: AppTheme.dark, routerConfig: router),
+    ));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    final afis = t.getCenter(find.byKey(const Key('etkinlik-gunun-maci')));
+    await t.tapAt(afis);
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tapAt(afis); // geçiş sürerken ikinci dokunuş
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('GÜNÜN MAÇI EKRANI'), findsOneWidget);
+    expect(acilan, greaterThan(0));
+    router.pop();
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('GÜNÜN MAÇI EKRANI'), findsNothing, reason: 'geri tek adımda ana sayfaya döner');
+    expect(find.byKey(const Key('etkinlik-gunun-maci')), findsOneWidget);
+  });
+
   testWidgets('bağlantı hatası gösterilir; kural reddi durumu yeniler', (t) async {
     api.hata = const AppException(message: 'ağ', type: AppErrorType.network);
     await kur(t, telefon, const V21DailyMatchScreen());
