@@ -8,9 +8,11 @@ export '../../core/config/client_platform.dart' show clientPlatform;
 /// Ödülü İSTEMCİ VERMEZ: reklam bitince durum yalnız "doğrulanıyor" olur;
 /// ödül sunucudaki imzalı AdMob geri çağrısıyla verilir.
 
-/// Uygulama sürümü (pubspec `version` ile aynı tutulur; sunucu eski sürüme
-/// reklam açmaz). Derlemede `--dart-define=APP_VERSION=` ile ezilebilir.
-const String kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+/// Uygulama sürümü. Kaynağı pubspec `version` satırıdır: yayın derlemeleri
+/// oradan okuyup `--dart-define=APP_VERSION=` ile verir, tanımsız derlemede
+/// (hata ayıklama) aşağıdaki değer kullanılır. test/app_version_test.dart
+/// ikisi ayrılırsa CI'ı durdurur.
+const String kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.1.0');
 
 /// Only explicitly built for the exact isolated staging endpoint.
 const bool kStagingMonetizationTest = bool.fromEnvironment('STAGING_MONETIZATION_TEST') &&
