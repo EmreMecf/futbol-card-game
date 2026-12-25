@@ -1,4 +1,4 @@
--- 120: Günün Maçı'nda gerçek rakip — eşleşme, 10 sn sonra bot, iptal, engel, kopan oyuncu, gün sınırı, iki tarafa ayrı ödül.
+-- 120: Günün Maçı'nda gerçek rakip — eşleşme, 20 sn (121) sonra bot, iptal, engel, kopan oyuncu, gün sınırı, iki tarafa ayrı ödül.
 BEGIN;
 DO $test$
 DECLARE
@@ -21,23 +21,23 @@ BEGIN
     || (select jsonb_agg(to_jsonb(x) order by x.id) from user_cards x where owner_id in (a, b))::text
     || (select count(*) from user_chests where user_id in (a, b))::text) into v_once from users u where id in (a, b);
 
-  -- Yalnızken bekler, 10. saniyede bot gelir
+  -- Yalnızken bekler, 20. saniyede bot gelir
   r := daily_match_search(a, s1, t);
   IF r ->> 'status' <> 'queued' OR r ->> 'match_id' IS NOT NULL THEN RAISE EXCEPTION 'BASARISIZ bekleme %', r; END IF;
-  FOR i IN 1..4 LOOP
+  FOR i IN 1..9 LOOP
     IF daily_match_search(a, s1, t + make_interval(secs => 2 * i)) ->> 'status' <> 'queued' THEN RAISE EXCEPTION 'BASARISIZ erken bot'; END IF;
   END LOOP;
-  r := daily_match_search(a, s1, t + interval '10 seconds');
+  r := daily_match_search(a, s1, t + interval '20 seconds');
   v := (r ->> 'match_id')::uuid;
   select player1_id into v_bot from matches where id = v;
   IF r ->> 'status' <> 'matched' OR NOT (select is_bot from users where id = v_bot)
      OR exists (select 1 from daily_match_queue) THEN RAISE EXCEPTION 'BASARISIZ bot gelmedi %', r; END IF;
   -- Süren maç varken aynı maç döner
-  IF daily_match_search(a, s2, t + interval '12 seconds') ->> 'match_id' <> v::text THEN RAISE EXCEPTION 'BASARISIZ süren maç'; END IF;
+  IF daily_match_search(a, s2, t + interval '22 seconds') ->> 'match_id' <> v::text THEN RAISE EXCEPTION 'BASARISIZ süren maç'; END IF;
   perform surrender_match(a, v);
 
   -- Ara verilmiş arama baştan başlar; kopan oyuncu rakip olarak gelmez
-  r := daily_match_search(a, s2, t + interval '20 seconds');
+  r := daily_match_search(a, s2, t + interval '30 seconds');
   IF daily_match_search(a, s2, t + interval '40 seconds') ->> 'status' <> 'queued' THEN RAISE EXCEPTION 'BASARISIZ ara verilmiş arama'; END IF;
   IF daily_match_search(b, s3, t + interval '47 seconds') ->> 'status' <> 'queued' THEN RAISE EXCEPTION 'BASARISIZ kopan oyuncu'; END IF;
   -- İptal: geç gelen istek sıraya giremez; başkasının araması etkilenmez

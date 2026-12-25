@@ -1903,7 +1903,7 @@ const Map<String, String> kEnStrings = {
   "BU HAFTA": "THIS WEEK",
   "{n}/7 gün kazanıldı": "{n}/7 days won",
   "Rakibinde de aynı kartlar var": "Your opponent has the same cards",
-  "Birkaç saniyede rakip çıkmazsa botla oynarsın.": "If no opponent shows up in a few seconds, you play a bot.",
+  "Kısa sürede rakip çıkmazsa botla oynarsın.": "If no opponent shows up soon, you play a bot.",
   "Önce gerçek rakip aranır; bulunamazsa bot gelir. Hazır kartlar yalnız bu maç içindir; koleksiyonun, puanın ve enerjin değişmez. İstediğin kadar oynayabilirsin.": "We look for a real opponent first; if none is found, you play a bot. Ready cards are only for this match; your collection, points and energy are untouched. Play as often as you like.",
   "Rakibin bot. Hazır kartlar yalnız bu maç içindir; koleksiyonun, puanın ve enerjin değişmez. İstediğin kadar oynayabilirsin.": "Your opponent is a bot. Ready cards are only for this match; your collection, points and energy are untouched. Play as often as you like.",
   "PZT": "MON",

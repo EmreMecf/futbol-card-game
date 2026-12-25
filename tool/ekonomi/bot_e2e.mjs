@@ -12,7 +12,7 @@
 // birbirini bulur (bot değil) ve tam maç oynar · iptal kesindir · tek oyuncuya
 // bot gelir, sunucu maç ortasında yeniden başlar, maç biter · yarım yanıt
 // sonrası aynı anahtarla paket · Günün Maçı ve seri · Günün Maçı'nda iki gerçek
-// oyuncu, iptal ve 10 sn sonra bot.
+// oyuncu, iptal ve 20 sn sonra bot.
 //
 // PSQL: psql yolu. E2E_PORT: sunucu portu (varsayılan 8097).
 import { execFileSync, spawn } from 'node:child_process';
@@ -285,9 +285,9 @@ try {
   kontrol('günün maçı: puan, kart, sandık ve maç enerjisi değişmedi', varlik(A) === vA && varlik(B) === vB);
   sA = aramaId();
   const t2 = Date.now();
-  do { r = await gun(A, sA); if (!r.match_id) await bekle(2000); } while (!r.match_id && Date.now() - t2 < 30000);
+  do { r = await gun(A, sA); if (!r.match_id) await bekle(2000); } while (!r.match_id && Date.now() - t2 < 40000);
   const gunSure = Math.round((Date.now() - t2) / 1000);
-  kontrol('günün maçı: rakip yokken bot 10-13 sn içinde geldi', !!r.match_id && gunSure >= 9 && gunSure <= 14 && (await A.get(`/match/${r.match_id}/state`)).opponent.username === 'Bot', `${gunSure} sn`);
+  kontrol('günün maçı: rakip yokken bot 20-23 sn içinde geldi', !!r.match_id && gunSure >= 19 && gunSure <= 24 && (await A.get(`/match/${r.match_id}/state`)).opponent.username === 'Bot', `${gunSure} sn`);
   await A.post(`/match/${r.match_id}/surrender`);
 
   // ---- 8. Kayıtlar ----

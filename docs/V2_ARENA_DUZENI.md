@@ -51,7 +51,7 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 | Pazar | Mahalle Maçı | Bronz kartlarla kısa maç |
 
 - **Rakip** (`daily_match_pvp_v1`, açık; göç `120_daily_match_rivals.sql`, proje sahibi onayladı 25.12.2026): önce gerçek
-  oyuncu aranır, 10 saniyede çıkmazsa bot gelir. Aynı anda arayan ilk uygun iki kişi eşleşir; engellenenler eşleşmez.
+  oyuncu aranır, 20 saniyede (göç 121) çıkmazsa bot gelir. Aynı anda arayan ilk uygun iki kişi eşleşir; engellenenler eşleşmez.
   Eller eşit olduğu için puan farkına bakılmaz. Gerçek rakibin adı görünür, bot "Bot" yazar. Eski uygulama hemen botla oynar.
 - Kapatmak: `daily_match_pvp_v1` = false. Herkes beklemeden botla oynar. Sunucu kodu geri alınacaksa **önce** bu anahtar
   kapatılır: eski kod, iki oyunculu günün maçının durumunu ve sonucunu okuyamaz.

@@ -187,7 +187,7 @@ class _V21DailyMatchScreenState extends State<V21DailyMatchScreen> with PeriodTi
               SizedBox(height: 8 * k),
               Text('RAKİP ARANIYOR'.tr, style: V21Type.title(22 * k, shadows: V21Type.inkShadow(k))),
               SizedBox(height: 4 * k),
-              Text('Birkaç saniyede rakip çıkmazsa botla oynarsın.'.tr, textAlign: TextAlign.center, style: small),
+              Text('Kısa sürede rakip çıkmazsa botla oynarsın.'.tr, textAlign: TextAlign.center, style: small),
             ],
           ),
         ),
