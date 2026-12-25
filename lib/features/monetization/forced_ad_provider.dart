@@ -6,6 +6,9 @@ abstract class ForcedAdProvider {
   bool get supported;
   Future<bool> load({required bool personalized});
 
+  /// İzin ŞU AN hâlâ geçerli mi? Form açmaz; gösterimden hemen önce sorulur.
+  Future<bool> canShowAds();
+
   /// Gösterir, kapanınca döner. false: açılamadı.
   Future<bool> show();
 
@@ -18,6 +21,8 @@ class NoForcedAdProvider implements ForcedAdProvider {
   bool get supported => false;
   @override
   Future<bool> load({required bool personalized}) async => false;
+  @override
+  Future<bool> canShowAds() async => false;
   @override
   Future<bool> show() async => false;
 }

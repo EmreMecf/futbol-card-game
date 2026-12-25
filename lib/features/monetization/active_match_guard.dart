@@ -1,3 +1,11 @@
+import 'package:material_ui/material_ui.dart' show AppLifecycleState, WidgetsBinding;
+
+/// Uygulama ön planda mı? Yaşam döngüsü bilinmiyorsa (test, ilk kare) evet sayılır
+bool appInForeground() {
+  final s = WidgetsBinding.instance.lifecycleState;
+  return s == null || s == AppLifecycleState.resumed;
+}
+
 /// İSTEMCİ TARAFI PvP KORUMASI (Görev 1): canlı bir maç ekranı varken
 /// reklam açılmaz. Sunucu aynı kuralı ayrıca uygular (oturum açarken ve
 /// "shown" anında); bu yalnız ikinci kilittir.

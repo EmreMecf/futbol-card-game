@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart' show AppLifecycleState, ChangeNotifier, WidgetsBinding;
+import 'package:material_ui/material_ui.dart' show ChangeNotifier;
 
 import '../../core/auth/session_manager.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/utils/result.dart';
+import 'active_match_guard.dart';
 import 'monetization_api.dart';
 import 'monetization_models.dart';
 import 'rewarded_ad_provider.dart';
@@ -23,6 +24,9 @@ import 'rewarded_ad_provider.dart';
 ///  * Reklam bitince istemci ödül VERMEZ: "doğrulanıyor" durumuna geçer,
 ///    sunucu imzalı AdMob geri çağrısıyla ödülü verince "verildi" olur.
 ///    Geri çağrı gecikirse ödül kaybolmaz; oyuncuya "hazırlanıyor" denir.
+///  * Reklam açılmadan HEMEN önce maç, ön plan, ekran, oturum ve izin yeniden
+///    denetlenir. Hesap değiştiyse akış sessizce biter: önceki hesabın ödülünü
+///    sunucu kendi hesabına yazar, yeni hesabın bakiyesine dokunulmaz.
 class RewardedAdController extends ChangeNotifier {
   final MonetizationApi _api;
   final RewardedAdProvider _provider;
@@ -58,15 +62,9 @@ class RewardedAdController extends ChangeNotifier {
     // ignore: prefer_initializing_formals
     : _session = session,
       _matchActive = matchActive ?? _macYok,
-      _foreground = foreground ?? _onPlanda;
+      _foreground = foreground ?? appInForeground;
 
   static bool _macYok() => false;
-
-  /// Yaşam döngüsü bilinmiyorsa (test, ilk kare) ön planda sayılır
-  static bool _onPlanda() {
-    final s = WidgetsBinding.instance.lifecycleState;
-    return s == null || s == AppLifecycleState.resumed;
-  }
 
   AdLifecycleState _durum = AdLifecycleState.idle;
   AdLifecycleState get state => _durum;
@@ -101,8 +99,29 @@ class RewardedAdController extends ChangeNotifier {
   /// Son doğrulamada sunucunun bildirdiği stil puanı bakiyesi
   int? get stylePoints => _stilPuani;
 
+  /// Reklamı izlemek isteyen oturum (hesap değişince geçersiz)
+  bool Function() _ayniOturum = () => true;
+
+  /// Hesap değişti: istek ve mesaj yeni oyuncuya taşınmaz
+  AdLifecycleState _sessizBitir() {
+    _provider.discard();
+    _git(AdLifecycleState.idle);
+    return _durum;
+  }
+
+  /// Şu anda reklam açılmasına engel (yoksa null). Bekleme içermez: sonucu
+  /// ile gösterim arasına başka iş giremez.
+  String? _engel() => _kapandi
+      ? ''
+      : _matchActive()
+      ? 'Maç başladı; reklam açılmadı, hakkın düşmedi.'.tr
+      : !_foreground()
+      ? 'Uygulama arka plandaydı; reklam açılmadı, hakkın düşmedi.'.tr
+      : null;
+
   /// Gösterilmeyecek reklamı bırak ve rezervasyonu iade et
   Future<AdLifecycleState> _vazgec(String sessionId, String mesaj) async {
+    if (!_ayniOturum()) return _sessizBitir();
     _provider.discard();
     await Result.guard(() => _api.event(sessionId, 'closed'));
     _git(AdLifecycleState.cancelled, mesaj);
@@ -118,8 +137,9 @@ class RewardedAdController extends ChangeNotifier {
   }
 
   Future<void> refreshStatus() async {
+    final ayni = _session?.captureSession() ?? () => true;
     final s = (await Result.guard(_api.status)).dataOrNull;
-    if (s != null && !_kapandi) {
+    if (s != null && !_kapandi && ayni()) {
       _ozet = s;
       notifyListeners();
     }
@@ -136,6 +156,7 @@ class RewardedAdController extends ChangeNotifier {
     if (busy || _kapandi) return _durum;
     _sonOdul = null;
     _bekleyen = false;
+    _ayniOturum = _session?.captureSession() ?? () => true;
     _git(AdLifecycleState.eligibilityChecking);
 
     if (_matchActive()) {
@@ -144,6 +165,8 @@ class RewardedAdController extends ChangeNotifier {
     }
 
     final rizaVar = await _provider.ensureConsent();
+    if (_kapandi) return _durum;
+    if (!_ayniOturum()) return _sessizBitir();
     if (!rizaVar) {
       _git(AdLifecycleState.failed, 'Reklam için gizlilik tercihin gerekli. Ayarlar > Gizlilik seçeneklerinden değiştirebilirsin.'.tr);
       return _durum;
@@ -151,6 +174,7 @@ class RewardedAdController extends ChangeNotifier {
 
     final oturum = await Result.guard(() => _api.createSession(p, targetId: targetId));
     final s = oturum.dataOrNull;
+    if (!_ayniOturum()) return _sessizBitir();
     if (s == null) {
       await refreshStatus();
       final neden = _ozet?.of(p)?.reasonText;
@@ -163,6 +187,7 @@ class RewardedAdController extends ChangeNotifier {
         .load(ssvUserId: s.ssvUserId, customData: s.customData, personalized: s.personalizedAds)
         .timeout(loadTimeout, onTimeout: () => false)
         .catchError((Object _) => false);
+    if (!_ayniOturum()) return _sessizBitir();
     if (_kapandi) {
       // Ekran kapandı: reklam açılmaz, rezervasyon bırakılır
       _provider.discard();
@@ -183,12 +208,10 @@ class RewardedAdController extends ChangeNotifier {
     _git(AdLifecycleState.ready);
     // Yükleme sürerken maç başladıysa ya da uygulama arka plana geçtiyse
     // reklam AÇILMAZ; hak düşmez
-    if (_matchActive()) {
-      return _vazgec(s.sessionId, 'Maç başladı; reklam açılmadı, hakkın düşmedi.'.tr);
-    }
-    if (!_foreground()) {
-      return _vazgec(s.sessionId, 'Uygulama arka plandaydı; reklam açılmadı, hakkın düşmedi.'.tr);
-    }
+    if (_engel() case final neden?) return _vazgec(s.sessionId, neden);
+    // İzin bu arada geri alınmış olabilir
+    final izinli = await _provider.canShowAds().catchError((Object _) => false);
+    if (!izinli || !_ayniOturum()) return _vazgec(s.sessionId, 'Reklam gösterilemedi. Hakkın düşmedi.'.tr);
     // Sunucu gösterime izin vermeli (aktif maç). Cevap yoksa gösterilmez.
     final izin = (await Result.guard(() => _api.event(s.sessionId, 'shown'))).dataOrNull;
     if (izin == null || !izin.canShow) {
@@ -199,7 +222,9 @@ class RewardedAdController extends ChangeNotifier {
             : 'Reklam gösterilemedi. Hakkın düşmedi.'.tr,
       );
     }
-    if (_kapandi) return _vazgec(s.sessionId, '');
+    // Sunucunun cevabı beklenirken durum değişmiş olabilir: SON denetim
+    if (!_ayniOturum()) return _sessizBitir();
+    if (_engel() case final neden?) return _vazgec(s.sessionId, neden);
     _git(AdLifecycleState.showing);
     final sonuc = await _provider
         .show()
@@ -207,6 +232,7 @@ class RewardedAdController extends ChangeNotifier {
         .catchError((Object _) => AdShowResult.failed);
 
     if (sonuc != AdShowResult.failed) onAdShown?.call();
+    if (!_ayniOturum()) return _sessizBitir();
     switch (sonuc) {
       case AdShowResult.closedWithoutReward:
         await Result.guard(() => _api.event(s.sessionId, 'closed'));
@@ -228,6 +254,7 @@ class RewardedAdController extends ChangeNotifier {
     }
     _git(AdLifecycleState.awaitingVerification, 'Ödülün doğrulanıyor…'.tr);
     final son = await _dogrula(s.sessionId);
+    if (!_ayniOturum()) return _sessizBitir();
     if (son == null) {
       _bekleyen = true;
       _git(AdLifecycleState.awaitingVerification, 'Ödülün hazırlanıyor; doğrulanınca hesabına geçecek.'.tr);
@@ -254,7 +281,7 @@ class RewardedAdController extends ChangeNotifier {
   /// Sunucu kesin sonucu verene kadar yokla (null: süre doldu, bekliyor)
   Future<AdSessionState?> _dogrula(String id) async {
     final bitis = DateTime.now().add(pollFor);
-    while (!_kapandi && DateTime.now().isBefore(bitis)) {
+    while (!_kapandi && _ayniOturum() && DateTime.now().isBefore(bitis)) {
       final d = (await Result.guard(() => _api.sessionState(id))).dataOrNull;
       if (d != null && d.isFinal) return d;
       await Future<void>.delayed(pollEvery);

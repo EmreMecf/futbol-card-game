@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:futbol_card/core/auth/session_manager.dart';
 import 'package:futbol_card/core/network/api_client.dart';
 import 'package:futbol_card/features/monetization/active_match_guard.dart';
 import 'package:futbol_card/features/monetization/monetization_api.dart';
 import 'package:futbol_card/features/monetization/monetization_models.dart';
 import 'package:futbol_card/features/monetization/rewarded_ad_controller.dart';
 import 'package:futbol_card/features/monetization/rewarded_ad_provider.dart';
+import 'package:shared_models/shared_models.dart';
 
 /// Görev 1: yükleme zaman aşımı, yaşam döngüsü (arka plan, kapanma), maç
 /// başlarsa reklamın açılmaması ve kişiselleştirme tercihi.
@@ -19,6 +21,8 @@ class _NoApi implements ApiClient {
 class _Api extends MonetizationApi {
   _Api() : super(_NoApi());
   final events = <String>[];
+  Completer<void>? holdShown;
+  Completer<void>? holdState;
   AdSessionState shownAnswer = const AdSessionState(status: 'reserved');
   bool shownFails = false;
   bool personalized = false;
@@ -39,6 +43,7 @@ class _Api extends MonetizationApi {
   Future<AdSessionState> event(String id, String event) async {
     events.add(event);
     if (event == 'shown') {
+      await holdShown?.future;
       if (shownFails) throw Exception('ağ');
       return shownAnswer;
     }
@@ -46,8 +51,10 @@ class _Api extends MonetizationApi {
   }
 
   @override
-  Future<AdSessionState> sessionState(String id) async =>
-      const AdSessionState(status: 'granted', stylePointsAfter: 25);
+  Future<AdSessionState> sessionState(String id) async {
+    await holdState?.future;
+    return const AdSessionState(status: 'granted', stylePointsAfter: 25, coinsAfter: 9999);
+  }
 }
 
 class _Provider implements RewardedAdProvider {
@@ -62,6 +69,9 @@ class _Provider implements RewardedAdProvider {
 
   @override
   Future<bool> ensureConsent() async => true;
+  bool izin = true;
+  @override
+  Future<bool> canShowAds() async => izin;
   @override
   Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) {
     this.personalized = personalized;
@@ -84,16 +94,36 @@ class _Provider implements RewardedAdProvider {
   void dispose() => disposed = true;
 }
 
+class _Oturum implements SessionManager {
+  int no = 0;
+  final yazilan = <UserModel>[];
+  void degis() => no++;
+  @override
+  bool Function() captureSession() {
+    final bas = no;
+    return () => no == bas;
+  }
+
+  @override
+  UserModel? get user => UserModel(id: 'u$no', username: 'x', coins: 10);
+  @override
+  Future<void> updateUser(UserModel u) async => yazilan.add(u);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Api api;
   late _Provider provider;
+  late _Oturum oturum;
   var mac = false;
   var onPlanda = true;
 
   setUp(() {
     api = _Api();
     provider = _Provider();
+    oturum = _Oturum();
     mac = false;
     onPlanda = true;
   });
@@ -107,7 +137,71 @@ void main() {
         showTimeout: show,
         matchActive: () => mac,
         foreground: () => onPlanda,
+        session: oturum,
       );
+
+  /// Sunucunun "göster" cevabı beklenirken [olay] olur
+  Future<RewardedAdController> cevapBeklerken(void Function(RewardedAdController c) olay) async {
+    api.holdShown = Completer<void>();
+    final c = ctrl();
+    final is_ = c.watch(AdPlacement.dailyReward);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(api.events, ['shown']);
+    olay(c);
+    api.holdShown!.complete();
+    await is_;
+    expect(provider.shows, 0);
+    expect(c.busy, isFalse);
+    return c;
+  }
+
+  test('gösterimden hemen önce maç başlarsa reklam açılmaz, hak iade edilir', () async {
+    final c = await cevapBeklerken((_) => mac = true);
+    expect(api.events, ['shown', 'closed']);
+    expect(c.message, contains('Maç başladı'));
+  });
+
+  test('gösterimden hemen önce arka plana geçilirse reklam açılmaz', () async {
+    await cevapBeklerken((_) => onPlanda = false);
+    expect(api.events, ['shown', 'closed']);
+  });
+
+  test('gösterimden hemen önce hesap değişirse reklam açılmaz, yeni hesap adına istek gitmez', () async {
+    final c = await cevapBeklerken((_) => oturum.degis());
+    expect(api.events, ['shown']);
+    expect(c.state, AdLifecycleState.idle);
+    expect(c.message, isNull);
+  });
+
+  test('gösterimden hemen önce ekran kapanırsa reklam açılmaz', () async {
+    await cevapBeklerken((c) => c.dispose());
+    expect(api.events, ['shown', 'closed']);
+  });
+
+  test('izin yükleme sürerken geri alınırsa reklam açılmaz', () async {
+    provider.holdLoad = Completer<bool>();
+    final c = ctrl();
+    final is_ = c.watch(AdPlacement.dailyReward);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    provider.izin = false;
+    provider.holdLoad!.complete(true);
+    expect(await is_, AdLifecycleState.cancelled);
+    expect(provider.shows, 0);
+    expect(api.events, ['closed']);
+  });
+
+  test('doğrulama sürerken hesap değişirse ödül yeni hesabın bakiyesine yazılmaz', () async {
+    api.holdState = Completer<void>();
+    final c = ctrl();
+    final is_ = c.watch(AdPlacement.dailyReward);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(c.state, AdLifecycleState.awaitingVerification);
+    oturum.degis();
+    api.holdState!.complete();
+    expect(await is_, AdLifecycleState.idle);
+    expect(oturum.yazilan, isEmpty);
+    expect(c.lastReward, isNull);
+  });
 
   test('maç sürerken reklam hiç istenmez', () async {
     mac = true;

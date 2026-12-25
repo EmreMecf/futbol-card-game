@@ -88,6 +88,9 @@ class AdMobRewardedProvider implements RewardedAdProvider {
   Future<bool> ensureConsent() => _rizaAl();
 
   @override
+  Future<bool> canShowAds() => ConsentInformation.instance.canRequestAds();
+
+  @override
   Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async {
     await _sdkBaslat();
     discard();
@@ -182,6 +185,9 @@ class AdMobForcedProvider implements ForcedAdProvider {
 
   @override
   bool get supported => AdUnitIds.interstitial.isNotEmpty;
+
+  @override
+  Future<bool> canShowAds() => ConsentInformation.instance.canRequestAds();
 
   @override
   Future<bool> load({required bool personalized}) async {

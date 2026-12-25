@@ -6,6 +6,9 @@ abstract class RewardedAdProvider {
   /// Gizlilik rızası (AEA/UK'de UMP formu). false: reklam İSTENMEZ.
   Future<bool> ensureConsent();
 
+  /// İzin ŞU AN hâlâ geçerli mi? Form açmaz; gösterimden hemen önce sorulur.
+  Future<bool> canShowAds();
+
   /// Reklamı yükler. [ssvUserId] ve [customData] AdMob SSV geri çağrısına
   /// aynen gider (sunucu oturumu bunlarla eşleştirir).
   /// [personalized] false ise kişiselleştirilmemiş reklam istenir.
@@ -43,6 +46,8 @@ class NoAdProvider implements RewardedAdProvider {
   int? get lastLoadErrorCode => null;
   @override
   Future<bool> ensureConsent() async => false;
+  @override
+  Future<bool> canShowAds() async => false;
   @override
   Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async => false;
   @override

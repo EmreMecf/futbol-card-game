@@ -30,6 +30,14 @@ class _Provider implements ForcedAdProvider {
     return dolum;
   }
 
+  bool izin = true;
+  void Function()? sorulurken;
+  @override
+  Future<bool> canShowAds() async {
+    sorulurken?.call();
+    return izin;
+  }
+
   @override
   Future<bool> show() async {
     gosterim++;
@@ -38,6 +46,7 @@ class _Provider implements ForcedAdProvider {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late DateTime now;
   late _Api api;
   late _Provider p;
@@ -88,6 +97,44 @@ void main() {
     addTearDown(() => ActiveMatchGuard.set(sahip, false));
     await ads.showIfDue();
     expect(p.gosterim, 0);
+  });
+
+  test('gösterimden hemen önce izin, ön plan, maç ya da hesap değişirse çıkmaz', () async {
+    var onPlanda = true;
+    String? hesap = 'a';
+    final sahip = Object();
+    addTearDown(() => ActiveMatchGuard.set(sahip, false));
+    for (final olay in <void Function()>[
+      () => p.izin = false,
+      () => onPlanda = false,
+      () => ActiveMatchGuard.set(sahip, true),
+      () => hesap = 'b',
+    ]) {
+      p.izin = onPlanda = true;
+      hesap = 'a';
+      ActiveMatchGuard.set(sahip, false);
+      ads = ForcedAds(api, p, clock: () => now, account: () => hesap, foreground: () => onPlanda);
+      now = now.add(const Duration(minutes: 6));
+      await ads.prepare();
+      p.sorulurken = olay;
+      await ads.showIfDue();
+      p.sorulurken = null;
+      expect(p.gosterim, 0);
+    }
+  });
+
+  test('hazır reklam beklerken sunucu reklamı kapatırsa gösterilmez', () async {
+    now = now.add(const Duration(minutes: 6));
+    await ads.prepare();
+    api.acik = false;
+    now = now.add(const Duration(minutes: 11));
+    await ads.showIfDue();
+    await ara();
+    expect(p.gosterim, 0);
+    api.acik = true;
+    now = now.add(const Duration(minutes: 11));
+    await ara();
+    expect((p.yukleme, p.gosterim), (1, 1), reason: 'hazır reklam yeniden kullanılır');
   });
 
   test('sunucu kapattıysa, birim yoksa ya da reklam yoksa oyuncu beklemez', () async {

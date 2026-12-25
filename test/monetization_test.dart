@@ -90,6 +90,8 @@ class FakeProvider implements RewardedAdProvider {
   @override
   Future<bool> ensureConsent() async => consent;
   @override
+  Future<bool> canShowAds() async => consent;
+  @override
   Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async {
     calls.add('load:$ssvUserId:$customData');
     this.personalized = personalized;
