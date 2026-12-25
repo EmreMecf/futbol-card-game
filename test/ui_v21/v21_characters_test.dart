@@ -36,21 +36,21 @@ void main() {
 
   test('düzeltilen isimler aynı kart portresini korur', () {
     const corrected = [
-      ('bronz-defans-tom-baker', 'Tessa Baker', 'DEF', 171),
-      ('bronz-orta-alvaro-navarro', 'Alba Navarro', 'MID', 204),
-      ('bronz-orta-facundo-ortega', 'Lucia Ortega', 'MID', 222),
+      ('bronz-defans-tom-baker', 'Tessa Baker', 'DEF', 299),
+      ('bronz-orta-alvaro-navarro', 'Alba Navarro', 'MID', 412),
+      ('bronz-orta-facundo-ortega', 'Lucia Ortega', 'MID', 440),
       ('bronz-forvet-julian-weber', 'Julia Weber', 'FWD', 517),
-      ('gumus-orta-emiliano-molina', 'Emilia Molina', 'MID', 400),
-      ('gumus-forvet-theo-fontaine', 'Thea Fontaine', 'FWD', 515),
-      ('altin-defans-bruno-almeida', 'Bruna Almeida', 'DEF', 326),
-      ('altin-defans-joost-bos', 'Jolien Bos', 'DEF', 171),
-      ('altin-orta-moussa-sow', 'Awa Sow', 'MID', 461),
-      ('altin-orta-cenk-dogan', 'Ceren Dogan', 'MID', 297),
+      ('gumus-orta-emiliano-molina', 'Emilia Molina', 'MID', 205),
+      ('gumus-forvet-theo-fontaine', 'Thea Fontaine', 'FWD', 221),
+      ('altin-defans-bruno-almeida', 'Bruna Almeida', 'DEF', 70),
+      ('altin-defans-joost-bos', 'Jolien Bos', 'DEF', 120),
+      ('altin-orta-moussa-sow', 'Awa Sow', 'MID', 119),
+      ('altin-orta-cenk-dogan', 'Ceren Dogan', 'MID', 101),
       ('altin-orta-niklas-krause', 'Nina Krause', 'MID', 78),
-      ('diamond-defans-volkan-aydin', 'Selin Aydin', 'DEF', 171),
-      ('diamond-defans-iker-castillo', 'Irene Castillo', 'DEF', 346),
-      ('diamond-orta-maximilian-winkler', 'Mila Winkler', 'MID', 532),
-      ('diamond-orta-federico-bruno', 'Federica Bruno', 'MID', 318),
+      ('diamond-defans-volkan-aydin', 'Selin Aydin', 'DEF', 33),
+      ('diamond-defans-iker-castillo', 'Irene Castillo', 'DEF', 32),
+      ('diamond-orta-maximilian-winkler', 'Mila Winkler', 'MID', 87),
+      ('diamond-orta-federico-bruno', 'Federica Bruno', 'MID', 99),
     ];
     for (final (slug, name, position, number) in corrected) {
       final expected = V21Characters.assetAt(number - 1);

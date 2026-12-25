@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_language.dart';
+import 'v21_card_art.dart';
 
 /// Visually curated positional illustration pools covering 550 artworks.
 /// GK is determined from depicted keeper gloves; other roles are artistic
@@ -143,7 +144,10 @@ abstract final class V21Characters {
     if (pool == null || pool.isEmpty) {
       throw ArgumentError.value(position, 'position', 'Invalid football position'.tr);
     }
-    return _assetNumber(pool[indexFor(key) % pool.length]);
+    // Katalogdaki futbolcunun kendi görseli vardır; havuz yalnız haritada
+    // olmayan anahtarlar içindir (yeni sunucu + eski istemci, örnek veri).
+    final own = v21CardArt[position.toUpperCase()]?[canonicalKey(key)];
+    return _assetNumber(own ?? pool[indexFor(key) % pool.length]);
   }
 }
 

@@ -1492,7 +1492,7 @@ Kullanıcı kararı (18 Kasım 2026): eski tasarıma ait hiçbir şey kalmayacak
 
 * Kaynak: git geçmişindeki `tool/karakter/cikti/izgara` (138 sayfa, 137×4 + 2 = 550 karakter).
 * Macenta zemin temizlendi, her karakter ayrı WebP oldu: `assets/v21/characters/c001.webp` … `c550.webp` (13 MB).
-* `V21Characters`: futbolcunun karakteri adından seçilir; her ekranda ve platformda aynıdır. Katalogdaki 100 futbolcuda çakışma yoktur (test ediliyor).
+* `V21Characters`: 550 futbolcunun her birinin kendi resmi vardır (`v21_card_art.dart`, slug ile eşleşir). Haritada olmayan anahtar mevkiye uygun havuzdan resim alır. Çakışma testle denetlenir. Bkz. `KART_KATALOGU.md`.
 * Maskot görselleri yerinde: ana sayfa, giriş, yükleme, zafer, maça hazırlık, öğretici koçu ve alt menüdeki KADRO simgesi.
 * Oyuncu avatarı kullanıcı adının baş harfidir (kart karakteri kullanılmaz).
 * Kodla üretilen 2D yüzler silindi.
