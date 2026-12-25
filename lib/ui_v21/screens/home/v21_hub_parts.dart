@@ -124,8 +124,8 @@ class _V21HubEventsState extends State<V21HubEvents> with PeriodTicker {
   ));
 }
 
-/// Bugün oynanabilecek etkinlikler: bir tane geniş, iki tane yan yana,
-/// üç tane yana kaydırılır (üçüncünün ucu görünür).
+/// Bugün oynanabilecek etkinlikler. Telefonda yalnız EN ÖNEMLİSİ görünür
+/// (sade ana sayfa); hepsi MODLAR listesindedir. Geniş ekranda alt altadır.
 /// Hiçbiri açık değilse yer kaplamaz; okunurken iskelet, okunamazsa yeniden
 /// deneme satırı görünür.
 class V21HubEventRow extends StatelessWidget {
@@ -146,19 +146,18 @@ class V21HubEventRow extends StatelessWidget {
     }
 
     final cupVisible = cup.open && (cup.live || cup.matchId != null);
-    final three = !stacked && daily.open && series.open && cupVisible;
-    // Dar afişte satır iki sıraya iner: 66'da yazı dörtte bir küçülüyordu
-    final double height = stacked ? 78 : (three ? 84 : 66);
-    final cards = [
+    final double height = stacked ? 78 : 66;
+    // [first]: yarım kalan maç her şeyden, bitmemiş etkinlik bitmişten önce gelir.
+    // Eşitlikte sıra: Günün Maçı, yalnız hafta sonu açık kupa, seri.
+    final cards = <({int first, Widget card})>[
       if (daily.open)
-        V21EventCard(
+        (first: daily.matchId != null ? 0 : (daily.wonToday ? 2 : 1), card: V21EventCard(
           key: const Key('etkinlik-gunun-maci'),
           title: daily.mode!.title,
+          // Adı yazar ki öteki etkinliğin galibiyeti sanılmasın
           tag: daily.wonToday
-              // Adı yazar ki öteki etkinliğin galibiyeti sanılmasın; dar afişte tik yeter
-              ? (three ? 'GÜNÜN MAÇI'.tr : '${'GÜNÜN MAÇI'.tr} · ${'KAZANILDI'.tr}')
-              // Üç dar afişte uzun etiket sığmaz; ödül etkinlik sayfasında yazar
-              : daily.rewardCoins > 0 && !three
+              ? '${'GÜNÜN MAÇI'.tr} · ${'KAZANILDI'.tr}'
+              : daily.rewardCoins > 0
               ? '{t} · {n} ALTIN'.trArgs({'t': 'GÜNÜN MAÇI'.tr, 'n': daily.rewardCoins})
               : 'GÜNÜN MAÇI'.tr,
           line: dailyLine(daily),
@@ -170,11 +169,9 @@ class V21HubEventRow extends StatelessWidget {
           scale: k,
           height: height,
           onTap: () => open(AppRoutes.dailyMatch),
-        ),
-      if (series.open)
-        V21SeriesCard(key: const Key('etkinlik-seri'), state: series, scale: k, height: height, onTap: () => open(AppRoutes.matchSeries)),
+        )),
       if (cupVisible)
-        V21EventCard(
+        (first: cup.matchId != null ? 0 : (cup.completed ? 2 : 1), card: V21EventCard(
           key: const Key('etkinlik-kupa'),
           title: 'BRONZ KUPASI'.tr,
           tag: '${'HAFTA SONU'.tr} · ${cup.stageWon}/${cup.stages}',
@@ -187,6 +184,11 @@ class V21HubEventRow extends StatelessWidget {
           scale: k,
           height: height,
           onTap: () => open(AppRoutes.weekendCup),
+        )),
+      if (series.open)
+        (
+          first: series.matchId != null ? 0 : (series.completed ? 2 : 1),
+          card: V21SeriesCard(key: const Key('etkinlik-seri'), state: series, scale: k, height: height, onTap: () => open(AppRoutes.matchSeries)),
         ),
     ];
     final retryRow = failed ? _EventsFailed(scale: k, onRetry: retry) : null;
@@ -198,7 +200,7 @@ class V21HubEventRow extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final c in [...cards, ?retryRow]) ...[c, SizedBox(height: 10 * k)],
+          for (final c in [...cards.map((c) => c.card), ?retryRow]) ...[c, SizedBox(height: 10 * k)],
         ],
       );
     }
@@ -208,107 +210,10 @@ class V21HubEventRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (cards.length < 3)
-            Row(
-              children: [
-                for (final (i, c) in cards.indexed) ...[if (i > 0) SizedBox(width: 8 * k), Expanded(child: c)],
-              ],
-            )
-          else
-            V21EventStrip(scale: k, children: cards),
+          cards.reduce((a, b) => b.first < a.first ? b : a).card,
           if (retryRow != null) ...[SizedBox(height: 6 * k), retryRow],
         ],
       ),
-    );
-  }
-}
-
-/// Üç ve daha fazla afiş: yana kaydırılır. Görünmeyen afişin olduğu kenarda
-/// ok durur; dokununca ya da klavyeyle o yana kayar.
-class V21EventStrip extends StatefulWidget {
-  final double scale;
-  final List<Widget> children;
-  const V21EventStrip({super.key, required this.scale, required this.children});
-
-  @override
-  State<V21EventStrip> createState() => _V21EventStripState();
-}
-
-class _V21EventStripState extends State<V21EventStrip> {
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _move(double by) {
-    final to = (_scroll.offset + by).clamp(0.0, _scroll.position.maxScrollExtent);
-    V21Motion.reduced(context)
-        ? _scroll.jumpTo(to)
-        : unawaited(_scroll.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final k = widget.scale;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final w = box.maxWidth * 0.44;
-        final step = w + 8 * k;
-        final extent = widget.children.length * step - 8 * k - box.maxWidth;
-        Widget arrow(bool right) => Positioned(
-          right: right ? 0 : null,
-          left: right ? null : 0,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: Semantics(
-              button: true,
-              label: right ? 'Sonraki etkinlikler'.tr : 'Önceki etkinlikler'.tr,
-              child: V21Tap(
-                key: Key(right ? 'etkinlik-ileri' : 'etkinlik-geri'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _move(right ? step : -step),
-                child: Container(
-                  width: 30 * k,
-                  height: 48 * k,
-                  decoration: BoxDecoration(
-                    color: const Color(0xE61B0E3A),
-                    borderRadius: BorderRadius.circular(10 * k),
-                    border: Border.all(color: V21Colors.goldTop, width: 2 * k),
-                  ),
-                  child: Icon(right ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, size: 24 * k, color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-        );
-        return Stack(
-          children: [
-            SingleChildScrollView(
-              key: const Key('etkinlik-seridi'),
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (i, c) in widget.children.indexed) ...[if (i > 0) SizedBox(width: 8 * k), SizedBox(width: w, child: c)],
-                ],
-              ),
-            ),
-            Positioned.fill(
-              child: ListenableBuilder(
-                listenable: _scroll,
-                builder: (context, _) {
-                  final at = _scroll.hasClients ? _scroll.offset : 0.0;
-                  return Stack(children: [if (at > 4) arrow(false), if (at < extent - 4) arrow(true)]);
-                },
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }
@@ -452,7 +357,9 @@ class V21HubPlayRow extends StatelessWidget {
   }
 }
 
-/// Maskotun iki yanındaki kısayollar: her bölüme ana sayfadan tek dokunuş
+/// Maskotun iki yanında birer kısayol. Ötekiler ana sayfayı doldurmasın diye
+/// kendi yerlerindedir: hepsi profilde; ayrıca Gelişim KARTLAR'da, Sıralama ve
+/// Davet Et SOSYAL'de, Envanter MAĞAZA'da.
 class V21HubShortcuts extends StatelessWidget {
   final double scale;
   const V21HubShortcuts({super.key, required this.scale});
@@ -460,63 +367,34 @@ class V21HubShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = scale;
-    return LayoutBuilder(
-      // Kısa ekranda üçüncü sıra çizilmez: düğmeler parmakla basılamayacak kadar küçülmesin
-      builder: (context, box) => _build(context, k, box.maxHeight < 196 * k ? 2 : 3),
-    );
-  }
-
-  Widget _build(BuildContext context, double k, int visible) {
-    Widget column(List<Widget> items, Alignment a) => Align(
-      alignment: a,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: a,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (i, w) in items.take(visible).indexed) ...[if (i > 0) SizedBox(height: 8 * k), w],
-          ],
-        ),
-      ),
-    );
-    Widget b(String key, String label, IconData icon, Color top, Color bottom, String route, {int badge = 0}) => V21HubSquareButton(
-      key: Key(key),
-      label: label,
-      icon: icon,
-      top: top,
-      bottom: bottom,
-      badge: badge,
-      scale: k,
-      onTap: () => context.push(route),
-    );
     return Padding(
       padding: EdgeInsets.fromLTRB(10 * k, 8 * k, 10 * k, 6 * k),
-      child: Stack(
-        fit: StackFit.expand,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          column([
-            ValueListenableBuilder(
-              valueListenable: ArenaHub.seasonBadge,
-              builder: (context, n, _) => V21HubSquareButton(
-                key: const Key('kisayol-gorevler'),
-                label: 'GÖREVLER'.tr,
-                icon: Icons.checklist_rounded,
-                top: const Color(0xFF8BE97B),
-                bottom: const Color(0xFF1C8E45),
-                badge: n,
-                scale: k,
-                onTap: () => context.go(AppRoutes.season),
-              ),
+          ValueListenableBuilder(
+            valueListenable: ArenaHub.seasonBadge,
+            builder: (context, n, _) => V21HubSquareButton(
+              key: const Key('kisayol-gorevler'),
+              label: 'GÖREVLER'.tr,
+              icon: Icons.checklist_rounded,
+              top: const Color(0xFF8BE97B),
+              bottom: const Color(0xFF1C8E45),
+              badge: n,
+              scale: k,
+              onTap: () => context.go(AppRoutes.season),
             ),
-            b('kisayol-siralama', 'SIRALAMA'.tr, Icons.leaderboard_rounded, V21Colors.goldTop, const Color(0xFFD06A00), AppRoutes.leaderboard),
-            b('kisayol-davet', 'DAVET ET'.tr, Icons.card_giftcard_rounded, const Color(0xFFC68BFF), const Color(0xFF6B35C9), AppRoutes.referral),
-          ], Alignment.topLeft),
-          column([
-            b('kisayol-gelisim', 'GELİŞİM'.tr, Icons.trending_up_rounded, const Color(0xFFFF8A9B), const Color(0xFFC21F55), AppRoutes.progress),
-            b('kisayol-takas', 'TAKAS'.tr, Icons.swap_horiz_rounded, const Color(0xFF6FE4FF), const Color(0xFF1F55D8), AppRoutes.sbc),
-            b('kisayol-envanter', 'ENVANTER'.tr, Icons.backpack_rounded, const Color(0xFFFFB36B), const Color(0xFFB4521A), AppRoutes.inventory),
-          ], Alignment.topRight),
+          ),
+          V21HubSquareButton(
+            key: const Key('kisayol-takas'),
+            label: 'TAKAS'.tr,
+            icon: Icons.swap_horiz_rounded,
+            top: const Color(0xFF6FE4FF),
+            bottom: const Color(0xFF1F55D8),
+            scale: k,
+            onTap: () => context.push(AppRoutes.sbc),
+          ),
         ],
       ),
     );

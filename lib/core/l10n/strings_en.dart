@@ -611,8 +611,6 @@ const Map<String, String> kEnStrings = {
   'Tekrar hoş geldin! Hazır kartlarla ısın, puanın değişmez.': 'Welcome back! Warm up with ready-made cards, your rating stays the same.',
   'Enerjin bitti. Bu maç enerji istemez.': 'You are out of energy. This match does not need any.',
   'Enerjin bitti. Antrenman ve arkadaş maçı enerji istemez.': 'You are out of energy. Training and friend matches do not need any.',
-  'Sonraki etkinlikler': 'Next events',
-  'Önceki etkinlikler': 'Previous events',
   'Etkinlikler yükleniyor': 'Loading events',
   'Bazı etkinlikler yüklenemedi. Yeniden denemek için dokun.': 'Some events could not be loaded. Tap to try again.',
   'SIRADAKİ HEDEF · {t}': 'NEXT GOAL · {t}',

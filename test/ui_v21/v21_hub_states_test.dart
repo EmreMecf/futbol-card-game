@@ -116,19 +116,18 @@ void main() {
     }
   }
 
-  testWidgets('bir servis gecikince öteki etkinlikler ve ana düğme beklemez', (t) async {
+  testWidgets('bir servis gecikince öteki etkinlik ve ana düğme beklemez', (t) async {
     final bekleyen = Completer<Map<String, dynamic>>();
-    api.yollar['/cup'] = () => bekleyen.future;
+    api.yollar['/daily-match'] = () => bekleyen.future;
     await kur(t, const V21HomeScreen());
-    expect(find.byKey(const Key('etkinlik-gunun-maci')), findsOneWidget);
-    expect(find.byKey(const Key('etkinlik-seri')), findsOneWidget);
-    expect(find.byKey(const Key('etkinlik-kupa')), findsNothing);
+    expect(find.byKey(const Key('etkinlik-kupa')), findsOneWidget);
     expect(find.byKey(const Key('etkinlik-hata')), findsNothing);
     expect(find.text('MAÇA BAŞLA'), findsOneWidget);
-    bekleyen.complete(_kupa);
+    bekleyen.complete(_gun());
     await t.pump();
     await t.pump();
-    expect(find.byKey(const Key('etkinlik-kupa')), findsOneWidget);
+    expect(find.byKey(const Key('etkinlik-gunun-maci')), findsOneWidget);
+    expect(find.byKey(const Key('etkinlik-kupa')), findsNothing, reason: 'telefonda tek afiş');
   });
 
   testWidgets('yükleniyor, hata ve gerçekten kapalı ayrı görünür; hata yeniden denenir', (t) async {
@@ -154,23 +153,22 @@ void main() {
     expect(find.byKey(const Key('etkinlik-gunun-maci')), findsNothing);
   });
 
-  for (final (boyut, yazi) in [(const Size(360, 800), 1.0), (const Size(390, 844), 1.3), (const Size(320, 568), 1.0)]) {
-    testWidgets('üç afiş ${boyut.width.toInt()} yazı $yazi: oklar gizli afişe götürür', (t) async {
-      await kur(t, const V21HomeScreen(), boyut: boyut, yazi: yazi);
+  // Telefonda yalnız en önemli etkinlik: yarım maç > bitmemiş > bitmiş;
+  // eşitlikte Günün Maçı, kupa, seri
+  for (final (ad, degisen, beklenen) in <(String, Map<String, Map<String, dynamic>>, String)>[
+    ('hepsi açık', {}, 'gunun-maci'),
+    ('gün kazanıldı', {'/daily-match': _gun(won: true)}, 'kupa'),
+    ('gün kazanıldı, kupa kapalı', {'/daily-match': _gun(won: true), '/cup': _kapali}, 'seri'),
+    ('gün kazanıldı, kupa kapalı, seri bitti', {'/daily-match': _gun(won: true), '/cup': _kapali, '/match-series': _seri(oynanan: 10)}, 'gunun-maci'),
+    ('seride yarım maç', {'/match-series': {..._seri(), 'match_id': 'm1'}}, 'seri'),
+  ]) {
+    testWidgets('tek etkinlik: $ad → $beklenen', (t) async {
+      degisen.forEach((y, v) => api.yollar[y] = () => v);
+      await kur(t, const V21HomeScreen(), boyut: const Size(320, 568), yazi: 1.3);
       expect(t.takeException(), isNull);
-      expect(find.byKey(const Key('etkinlik-geri')), findsNothing);
-      for (var i = 0; i < 2; i++) {
-        final ileri = find.byKey(const Key('etkinlik-ileri'));
-        if (ileri.evaluate().isEmpty) break;
-        await t.tap(ileri);
-        await t.pump();
-        await t.pump(const Duration(milliseconds: 400));
+      for (final e in ['gunun-maci', 'kupa', 'seri']) {
+        expect(find.byKey(Key('etkinlik-$e')), e == beklenen ? findsOneWidget : findsNothing, reason: e);
       }
-      expect(find.byKey(const Key('etkinlik-ileri')), findsNothing, reason: 'sona gelindi');
-      expect(find.byKey(const Key('etkinlik-geri')), findsOneWidget);
-      await t.tap(find.byKey(const Key('etkinlik-kupa')));
-      await t.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(gidilen, AppRoutes.weekendCup);
     });
   }
 

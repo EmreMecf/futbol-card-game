@@ -32,7 +32,8 @@ Clash Royale'den yalnız düzen mantığı alınır; görsel, karakter, simge ve
 
 - Alt menü: MAĞAZA · KARTLAR · ARENA · SEZON · SOSYAL. Kadro, KARTLAR sekmesinin ikinci yüzü oldu (KARTLARIM | KADROM).
 - SEZON sekmesinde ve GÖREVLER düğmesinde alınacak ödül sayısı kırmızı rozetle görünür.
-- Ana sayfada altı kısayol: Görevler, Sıralama, Davet Et, Gelişim, Takas, Envanter. Kısa ekranda dördü görünür.
+- Ana sayfa sadedir (25.12.2026): kahramanın yanında yalnız Görevler ve Takas; telefonda tek etkinlik afişi (yarım maç, sonra bitmemiş
+  etkinlik; sıra Günün Maçı, kupa, seri). Hepsi MODLAR listesinde. Öteki kısayollar profildedir.
 - MAÇA BAŞLA'nın solunda KADRO, sağında MODLAR. Mod listesi: dereceli, Günün Maçı, Bronz Kupası, arkadaş maçı.
 - Soru etkinlikleri yeni düzende hiç görünmez. Kodları ve kayıtları silinmedi.
 - Ayar cihazda saklanır; açılışta eski düzen görünüp değişmez.
@@ -114,7 +115,7 @@ Az oynayan oyuncuya oransal katkısı büyük, güç dengesine etkisi yok.
   teslim olunan maç da oynanmış sayılır. Günde ortalama en çok 14 altın eder; Günün Maçı günde en çok 50 altın verir.
   Elmas, kart, kupa, enerji ve sandık değişmez. Maçtan önce ve sonra zorunlu reklam gösterilmez.
 - Pazar gecesi başlayıp pazartesi biten maç, başladığı haftaya yazılır; geçen haftanın sırası bu yüzden kısa süre değişebilir.
-- Yerleri: ana sayfadaki etkinlik şeridi (üç etkinlik varsa yana kayar), MODLAR listesi, Sıralama sayfası.
+- Yerleri: ana sayfadaki etkinlik afişi (telefonda sırası gelince, geniş ekranda her zaman), MODLAR listesi, Sıralama sayfası.
 
 ## Adım 5: geniş web ekranı
 

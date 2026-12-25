@@ -76,6 +76,7 @@ class _Api implements ApiClient {
   AppException? hata;
   int baslatma = 0;
   Map<String, dynamic> bayrak = {'arena_hub_v1': true};
+  bool kupaAcik = true;
 
   @override
   dynamic noSuchMethod(Invocation i) {
@@ -88,7 +89,7 @@ class _Api implements ApiClient {
       '/daily-match' => Future.value(gun),
       '/economy/config' => Future.value(<String, dynamic>{'flags': bayrak}),
       '/cup' => Future.value(<String, dynamic>{
-        'open': true, 'badge': false, 'live': true, 'starts_at': '2027-01-08T21:00:00Z', 'ends_at': '2027-01-10T21:00:00Z',
+        'open': kupaAcik, 'badge': false, 'live': true, 'starts_at': '2027-01-08T21:00:00Z', 'ends_at': '2027-01-10T21:00:00Z',
         'server_time': '2027-01-09T10:00:00Z', 'stage_won': 1, 'stages': 3, 'match_id': null, 'cards': _kartlar,
       }),
       '/match-series' => Future.value(<String, dynamic>{'open': false}),
@@ -213,14 +214,9 @@ void main() {
 
   for (final (anahtar, rota) in [
     ('kisayol-kadro', AppRoutes.deck),
-    ('kisayol-siralama', AppRoutes.leaderboard),
-    ('kisayol-gelisim', AppRoutes.progress),
     ('kisayol-takas', AppRoutes.sbc),
     ('kisayol-gorevler', AppRoutes.season),
-    ('kisayol-davet', AppRoutes.referral),
-    ('kisayol-envanter', AppRoutes.inventory),
     ('etkinlik-gunun-maci', AppRoutes.dailyMatch),
-    ('etkinlik-kupa', AppRoutes.weekendCup),
   ]) {
     testWidgets('$anahtar tek dokunuşla $rota açar', (t) async {
       await kur(t, telefon, const V21HomeScreen());
@@ -230,6 +226,15 @@ void main() {
       expect(gidilen, rota);
     });
   }
+
+  testWidgets('gün kazanılınca kupa afişi görünür ve açılır', (t) async {
+    api.gun = _gun(won: true);
+    await kur(t, telefon, const V21HomeScreen());
+    await t.tap(find.byKey(const Key('etkinlik-kupa')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(gidilen, AppRoutes.weekendCup);
+  });
 
   testWidgets('MODLAR listesi açılır, seçilen moda gider', (t) async {
     await kur(t, telefon, const V21HomeScreen());
@@ -343,7 +348,9 @@ void main() {
   });
 
   testWidgets('kazanılan Günün Maçı afişte adıyla yazar', (t) async {
-    api.gun = _gun(won: true);
+    api
+      ..gun = _gun(won: true)
+      ..kupaAcik = false;
     await kur(t, telefon, const V21HomeScreen());
     expect(t.takeException(), isNull);
     expect(find.descendant(of: find.byKey(const Key('etkinlik-gunun-maci')), matching: find.textContaining('GÜNÜN MAÇI')), findsOneWidget);

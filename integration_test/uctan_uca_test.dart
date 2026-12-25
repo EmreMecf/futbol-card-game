@@ -80,6 +80,10 @@ void main() {
       .byWidgetPredicate((w) => (w is V21PlayerCard && w.onTap != null) || (w is WCard && w.onTap != null))
       .hitTestable();
 
+  /// Ana sayfanın düğmesi: telefon düzeninde hiç maçı olmayan oyuncuda
+  /// "İLK MAÇINA BAŞLA" yazar
+  final anaDugme = find.byWidgetPredicate((w) => w is Text && (w.data == 'MAÇA BAŞLA' || w.data == 'İLK MAÇINA BAŞLA'));
+
   /// Basılabilir oyun düğmesi (telefon: V21GameButton, geniş web: WButton)
   Finder dugme(String etiket) => find
       .byWidgetPredicate(
@@ -169,7 +173,7 @@ void main() {
     }
     await bekle(t, find.text('ANTRENMAN TAMAMLANDI!'), 'akademi tamamlandı');
     await bas(t, find.text('ANA SAYFAYA DÖN'), 'akademiden ana sayfa');
-    await bekle(t, find.text('MAÇA BAŞLA'), 'kayıt sonrası ana sayfa', saniye: 45);
+    await bekle(t, anaDugme, 'kayıt sonrası ana sayfa', saniye: 45);
 
     // 3) KOLEKSİYON (menüden): başlangıç kartları sunucudan gelir
     await bas(t, find.text('KARTLAR'), 'menü KARTLAR');
@@ -198,10 +202,10 @@ void main() {
     await yaz(t, 'E-posta', eposta);
     await yaz(t, 'Şifre', sifre);
     await bas(t, find.text('GİRİŞ YAP'), 'GİRİŞ YAP');
-    await bekle(t, find.text('MAÇA BAŞLA'), 'giriş sonrası ana sayfa', saniye: 45);
+    await bekle(t, anaDugme, 'giriş sonrası ana sayfa', saniye: 45);
 
     // 7) BOTLA ANTRENMAN MAÇI: sonuna kadar oynanır
-    await bas(t, find.text('MAÇA BAŞLA'), 'MAÇA BAŞLA');
+    await bas(t, anaDugme, 'MAÇA BAŞLA');
     await bekle(t, find.text('BOTLA ANTRENMAN'), 'maça hazırlık ekranı');
     await bas(t, find.text('BOTLA ANTRENMAN'), 'BOTLA ANTRENMAN');
     await bekleKosul(t, () => rota(t).startsWith('${AppRoutes.match}/'), 'antrenman maçı açıldı', saniye: 45);
@@ -212,7 +216,7 @@ void main() {
     await bekle(t, find.text('ANA MENÜ'), 'sonuç ekranı');
     expect(find.text('ANTRENMAN · ÖDÜL VE PUAN YOK'), findsOneWidget);
     await bas(t, find.text('ANA MENÜ'), 'ANA MENÜ');
-    await bekle(t, find.text('MAÇA BAŞLA'), 'maçtan sonra ana sayfa');
+    await bekle(t, anaDugme, 'maçtan sonra ana sayfa');
 
     binding.reportData = {'adimlar': adimlar, 'kullanici': kullanici, 'hamle': hamle};
   });

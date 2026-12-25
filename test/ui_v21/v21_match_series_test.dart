@@ -247,12 +247,6 @@ void main() {
 
   testWidgets('ana sayfa, mod listesi ve sıralama seriyi açar', (t) async {
     await kur(t, telefon, const V21HomeScreen());
-    expect(find.byKey(const Key('etkinlik-seridi')), findsOneWidget);
-    await dokun(t, find.byKey(const Key('etkinlik-seri')));
-    expect(gidilen, AppRoutes.matchSeries);
-    await t.pumpWidget(const SizedBox());
-    gidilen = null;
-    await kur(t, telefon, const V21HomeScreen());
     await dokun(t, find.byKey(const Key('kisayol-modlar')));
     await dokun(t, find.byKey(const Key('mod-seri')));
     expect(gidilen, AppRoutes.matchSeries);
@@ -308,7 +302,6 @@ void main() {
       ArenaHub.socialBadge.value = 2;
       addTearDown(() => ArenaHub.socialBadge.value = 0);
       await kur(t, boyut, const V21HomeScreen());
-      expect(find.byKey(const Key('etkinlik-seridi')), findsNothing);
       double x(String k) => t.getCenter(find.byKey(Key(k))).dx;
       expect(x('etkinlik-gunun-maci'), x('etkinlik-seri'));
       expect(x('etkinlik-seri'), x('etkinlik-kupa'));
