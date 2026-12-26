@@ -23,7 +23,7 @@ abstract class StoreClient {
   /// Mağazaya "teslim edildi" de (yalnız SUNUCU ödülü verdikten sonra).
   /// [consume] tüketilebilir ürün (elmas paketi) içindir: Android'de ürün
   /// ancak burada tüketilir, böylece sunucu doğrulayamazsa ödeme kaybolmaz
-  /// ve paket yeniden satın alınabilir hâle gelir.
+  /// ve paket yeniden satın alınabilir hâle gelir. Tamamlanamazsa hata verir.
   Future<void> complete(StorePurchase p, {bool consume = false});
 
   /// Yarım kalmış satın almalar: ödenmiş ama henüz teslim edilmemiş ya da

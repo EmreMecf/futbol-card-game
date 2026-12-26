@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/core/auth/session_manager.dart';
@@ -69,16 +70,22 @@ class FakePurchaseApi extends PurchaseApi {
 class FakeStore implements StoreClient {
   bool available = true;
   final completed = <StorePurchase>[];
+
+  /// Sıradaki bu kadar kapatma isteği hata verir
+  int completeFailures = 0;
+  int completeCalls = 0;
+  Completer<void>? completeGate;
   final consumed = <StorePurchase>[];
   final _c = StreamController<List<StorePurchase>>.broadcast();
 
   @override
   Future<bool> isAvailable() async => available;
   @override
-  Future<Map<String, StorePrice>> prices(Set<String> ids) async => {
+  Future<Map<String, StorePrice>> prices(Set<String> ids) async => priceError ? throw StateError('mağaza') : {
     // gems_300 mağazada yok: fiyat uydurulmaz, ürün gösterilmez
     if (ids.contains('gems_100')) 'gems_100': const StorePrice('₺39,99', 39.99, 'TRY'),
   };
+  bool priceError = false;
   @override
   Future<bool> buy(String id, {required bool consumable, required String accountId}) => buyGate?.future ?? Future.value(true);
   Completer<bool>? buyGate;
@@ -87,6 +94,9 @@ class FakeStore implements StoreClient {
   void bildir(List<StorePurchase> l) => _c.add(l);
   @override
   Future<void> complete(StorePurchase p, {bool consume = false}) async {
+    completeCalls++;
+    await completeGate?.future;
+    if (completeFailures-- > 0) throw StateError('mağaza cevap vermedi');
     completed.add(p);
     if (consume) consumed.add(p);
   }
@@ -415,6 +425,91 @@ void main() {
       await oturum.clear();
       await oturum.updateUser(const UserModel(id: 'u1', username: 'eski'));
       expect(oturum.user, isNull);
+    });
+  });
+
+  group('mağaza onayı başarısız', () {
+    setUp(() async {
+      final oturum = SessionManager(_Depo());
+      await oturum.save(
+        tokens: const AuthTokens(accessToken: 'a', refreshToken: 'r'),
+        user: const UserModel(id: 'u1', username: 'test'),
+      );
+      c = PurchaseController(api, store, session: oturum);
+      addTearDown(c.dispose);
+    });
+
+    test('ödül verildi, onay hata verdi: ekran kilitlenmez, başarı yazılır, onay yeniden denenir', () async {
+      await c.load();
+      await c.buy(c.products.single);
+      expect(c.busyProduct, isNotNull);
+      store.completeFailures = 1;
+      await c.handleUpdates([_alindi]);
+      expect(c.busyProduct, isNull);
+      expect(c.state, PurchaseFlowState.success);
+      // Başarının ardından gelen yükleme onayı tamamlar; sunucuya ikinci kez sorulmaz
+      expect(store.consumed, hasLength(1));
+      expect(api.verifyCalls, 1);
+    });
+
+    test('onay hep hata verirse her yüklemede bir kez denenir, sonra kapanır', () async {
+      await c.load();
+      store.completeFailures = 3;
+      await c.handleUpdates([_alindi]);
+      expect(c.busyProduct, isNull);
+      expect(store.completed, isEmpty);
+      await c.load();
+      expect(store.completed, isEmpty);
+      await c.load();
+      expect(store.consumed, hasLength(1));
+      final once = store.completeCalls;
+      await c.load();
+      expect(store.completeCalls, once, reason: 'kapanan işlem bir daha kapatılmaz');
+      expect(api.verifyCalls, 1);
+    });
+
+    for (final durum in [StorePurchaseStatus.canceled, StorePurchaseStatus.error]) {
+      test('$durum onayı hata verince listedeki öteki işlem yine teslim edilir', () async {
+        await c.load();
+        store.completeFailures = 1;
+        await c.handleUpdates([StorePurchase(storeProductId: 'gems_100', status: durum, transactionId: 'x'), _alindi]);
+        expect(store.completed, contains(_alindi));
+        expect(c.busyProduct, isNull);
+      });
+    }
+
+    test('bekleyen ödeme mağazayı kilitlemez', () async {
+      await c.load();
+      await c.buy(c.products.single);
+      await c.handleUpdates([const StorePurchase(storeProductId: 'gems_100', status: StorePurchaseStatus.pending)]);
+      expect(c.state, PurchaseFlowState.pending);
+      expect(c.busyProduct, isNull);
+      // Sonradan iptal edilirse oyuncu yine öğrenir
+      await c.handleUpdates([const StorePurchase(storeProductId: 'gems_100', status: StorePurchaseStatus.canceled)]);
+      expect(c.state, PurchaseFlowState.cancelled);
+    });
+
+    test('mağaza hiç cevap vermezse yirmi saniye sonra ekran açılır', () {
+      fakeAsync((z) {
+        c.load();
+        z.flushMicrotasks();
+        c.buy(c.products.single);
+        store.completeGate = Completer();
+        c.handleUpdates([_alindi]);
+        z.elapse(const Duration(seconds: 45));
+        expect(c.busyProduct, isNull);
+        expect(c.state, PurchaseFlowState.success);
+      });
+    });
+
+    test('mağaza sorgusu hata verirse yükleme ekranında kalınmaz', () async {
+      store.priceError = true;
+      await c.load();
+      expect(c.state, PurchaseFlowState.idle);
+      expect(c.enabled, isFalse);
+      store.priceError = false;
+      await c.load();
+      expect(c.enabled, isTrue);
     });
   });
 
