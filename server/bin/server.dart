@@ -331,18 +331,26 @@ Future<void> main(List<String> args) async {
   print('');
 
   // ---- 7. DUZGUN KAPANIS ----
-  // Ctrl+C'ye basildiginda baglantilari duzgunce kapat.
-  ProcessSignal.sigint.watch().listen((_) async {
+  // Ctrl+C'ye basildiginda ve barindirici yeni surume gecerken (SIGTERM)
+  // baglantilari duzgunce kapat. Windows SIGTERM dinlemeyi desteklemez.
+  var kapaniyor = false;
+  Future<void> kapat(ProcessSignal _) async {
+    if (kapaniyor) return;
+    kapaniyor = true;
     // ignore: avoid_print
     print('\nKapaniyor...');
     sweeper.stop();
     satinAlmaIsci.stop();
     await listener.stop();
     await hub.closeAll();
-    await server.close(force: true);
+    // Suren istekler (ornek: odeme) cevabini alsin; en cok 10 sn beklenir
+    await server.close().timeout(const Duration(seconds: 10), onTimeout: () => server.close(force: true));
     await db.close();
     exit(0);
-  });
+  }
+
+  ProcessSignal.sigint.watch().listen(kapat);
+  if (!Platform.isWindows) ProcessSignal.sigterm.watch().listen(kapat);
 }
 
 /// WebSocket baglantisini dogrular ve kurar.
