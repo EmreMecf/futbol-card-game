@@ -97,18 +97,26 @@ async function oyuncu(ad) {
   o.deste = (await o.get('/game/decks')).decks.find((d) => d.is_active).id;
   return o;
 }
+// Gizli seçim: oynanmış ama açılmamış kart, öteki oyuncunun cevabında görünmemeli
+const gizli = new Map();
+let gizliBakilan = 0, gizliSizan = 0;
 // Sırası gelen oyuncunun bir hamlesi: mevki ya da en güçlü kart ([zayif]: en zayıf)
 async function hamle(o, id) {
   const s = await o.get(`/match/${id}/state`);
   if (s.status !== 'active') return s;
   if (s.phase === 'position' && !s.am_i_lead) return s;
   if (s.phase === 'pick' && s.i_have_played) return s;
+  const g = gizli.get(id);
+  if (s.phase === 'pick' && g && g.kim !== o.id && g.tur === s.round_number) {
+    gizliBakilan++;
+    if (g.kart.some((x) => JSON.stringify(s).includes(x))) gizliSizan++;
+  }
   const el = (await o.get(`/match/${id}/hand`)).cards.filter((k) => !k.is_played);
   if (s.phase === 'position') {
     for (const p of new Set(el.map((k) => k.position))) if ((await o.post(`/match/${id}/position`, { position: p })).durum === 200) break;
   } else {
     const k = el.filter((x) => x.position === s.required_position).sort((a, b) => (b.power - a.power) * (o.zayif ? -1 : 1))[0];
-    if (k) await o.post(`/match/${id}/play`, { user_card_id: k.user_card_id });
+    if (k && (await o.post(`/match/${id}/play`, { user_card_id: k.user_card_id })).durum === 200) gizli.set(id, { kim: o.id, tur: s.round_number, kart: [k.user_card_id, k.card_id, k.full_name].filter(Boolean) });
   }
   return s;
 }
@@ -229,6 +237,7 @@ try {
   if (sorun) throw sorun;
   const ozet = sql(`select status || ' ' || p1_captured_count || '-' || p2_captured_count || ', ' || (select count(*) from match_rounds r where r.match_id = m.id) || ' tur, ' || round(extract(epoch from finished_at - created_at)) || ' sn' from matches m where id = '${insan}'`);
   kontrol('gerçek oyuncu maçı sonuna kadar oynandı', bitti.status === 'finished', ozet);
+  kontrol('rakibin seçtiği kart, tur açılmadan cevapta görünmedi', gizliBakilan > 0 && gizliSizan === 0, `${gizliBakilan} bakış, ${gizliSizan} sızıntı`);
   kontrol('maç sonunda kilitli kart yok', sql(`select count(*) from user_cards where locked_match_id = '${insan}'`) === '0');
 
   // ---- 6. Yanıt kaybolduktan sonra aynı anahtar: tek ödeme, aynı kartlar ----
@@ -241,6 +250,27 @@ try {
   const p2 = await paket();
   const kartlar = (p) => JSON.stringify((p.veri?.cards ?? []).map((k) => k.user_card_id ?? k.id));
   kontrol('paket yeniden denemesi: tek kesinti, aynı kartlar', p1.durum === 200 && p2.durum === 200 && altin(C) === 4500 && kartlar(p1) === kartlar(p2) && kartlar(p1) !== '[]', `${p1.durum}/${p2.durum} altın ${altin(C)}`);
+
+  // ---- 6b. Günün teklifi (125): kimlik, yarış, sipariş sorgusu, sunucu yeniden başlaması ----
+  sql(`insert into economy_config_versions (kind, version, payload, note) select 'feature_flags', max(version) + 1,
+    (select payload from economy_config_versions where kind = 'feature_flags' order by version desc limit 1) || '{"daily_shop": true}'::jsonb, 'e2e'
+    from economy_config_versions where kind = 'feature_flags'`);
+  sql(`update users set coins = 5000 where id = '${C.id}'`);
+  const teklif = await C.get('/economy/daily-shop');
+  const al = (offer_id, k) => C.post('/economy/daily-shop/buy', offer_id === undefined ? {} : { offer_id }, { 'idempotency-key': k });
+  const siparis = async (k) => (await C.iste('GET', '/economy/daily-shop/order', undefined, { 'idempotency-key': k })).veri;
+  const [k1, k2, k3] = [randomUUID(), randomUUID(), randomUUID()];
+  const eski = await al(teklif.offer_id + '1', k1);
+  kontrol('eski fiyatlı teklif: 409 offer_changed, altın ve kart hareketi yok', eski.durum === 409 && eski.veri?.code === 'offer_changed' && altin(C) === 5000 && (await siparis(k1)).result === null, `${eski.durum} ${eski.veri?.code}`);
+  const [i1, i2, i3] = await Promise.all([al(teklif.offer_id, k2), al(teklif.offer_id, k2), al(teklif.offer_id, k3)]);
+  const kalan = 5000 - teklif.discounted_price;
+  kontrol('üç hızlı istek (ikisi aynı anahtar): tek kesinti', [i1, i2, i3].some((x) => x.durum === 200) && altin(C) === kalan, `${i1.durum}/${i2.durum}/${i3.durum} altın ${altin(C)}`);
+  const kazananAnahtar = (await siparis(k2)).result ? k2 : k3;
+  await sunucuKapat();
+  await sunucuAc();
+  const bulunan = (await siparis(kazananAnahtar)).result?.pack;
+  const yine = await al(teklif.offer_id, kazananAnahtar);
+  kontrol('sunucu yeniden başladı: sipariş bulunur, aynı anahtar aynı paketi döner', !!bulunan && yine.durum === 200 && kartlar({ veri: bulunan }) === kartlar({ veri: yine.veri?.pack }) && altin(C) === kalan, `${yine.durum}`);
 
   // ---- 7. Günün Maçı ve seri: öteki varlıklar değişmez, ödül bir kez ----
   const v0 = varlik(C);

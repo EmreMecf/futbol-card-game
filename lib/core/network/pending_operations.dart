@@ -33,7 +33,17 @@ class PendingOperations {
 
   String get _storeKey => 'bekleyen_islem:$userId';
 
+  /// Cihaza yazılamayan son liste (oyuncu → kayıtlar). Yazma hatasında uygulama
+  /// açık kaldıkça doğru liste budur; ilk başarılı yazmada boşalır.
+  static final _yazilamayan = <String, List<PendingOperation>>{};
+
+  /// Oku-değiştir-yaz adımları sırayla yürür: iki işlem birbirinin kaydını ezmez
+  static Future<void>? _sira;
+
   Future<List<PendingOperation>> all() async {
+    if (_yazilamayan[userId] case final liste?) {
+      return [for (final p in liste) if (p.age < maxAge) p];
+    }
     try {
       final raw = (await SharedPreferences.getInstance()).getString(_storeKey);
       if (raw == null) return const [];
@@ -57,19 +67,30 @@ class PendingOperations {
   /// Yalnız bu anahtarın kaydı silinir: geç gelen eski cevap yeni siparişe dokunmaz
   Future<void> remove(String key) => _change((l) => [...l.where((p) => p.key != key)]);
 
-  Future<void> _change(List<PendingOperation> Function(List<PendingOperation>) edit) async {
+  Future<void> _change(List<PendingOperation> Function(List<PendingOperation>) edit) {
+    final onceki = _sira;
+    late final Future<void> bu;
+    bu = _yaz(edit, onceki).whenComplete(() {
+      if (identical(_sira, bu)) _sira = null;
+    });
+    return _sira = bu;
+  }
+
+  Future<void> _yaz(List<PendingOperation> Function(List<PendingOperation>) edit, Future<void>? onceki) async {
+    if (onceki != null) await onceki;
+    final list = edit(await all());
     try {
       final store = await SharedPreferences.getInstance();
-      final list = edit(await all());
-      if (list.isEmpty) {
-        await store.remove(_storeKey);
-      } else {
-        await store.setString(
-          _storeKey,
-          jsonEncode({for (final p in list) p.intent: {'key': p.key, 'at': p.at.toUtc().toIso8601String()}}),
-        );
-      }
+      final yazildi = list.isEmpty
+          ? await store.remove(_storeKey)
+          : await store.setString(
+              _storeKey,
+              jsonEncode({for (final p in list) p.intent: {'key': p.key, 'at': p.at.toUtc().toIso8601String()}}),
+            );
+      if (!yazildi) throw StateError('cihaz kaydi reddetti');
+      _yazilamayan.remove(userId);
     } catch (e) {
+      _yazilamayan[userId] = list;
       AppLogger.warning('Bekleyen işlem yazılamadı: $e', tag: 'AG');
     }
   }

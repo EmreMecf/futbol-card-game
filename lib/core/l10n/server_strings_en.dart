@@ -187,6 +187,7 @@ const Map<String, String> kEnServerStrings = {
   'Gorev bulunamadi.': 'Challenge not found.',
   'Gumus Yukseltme': 'Silver Upgrade',
   'Gunluk sandik kapali.': 'The daily chest is off.',
+  'Günün teklifi yenilendi. Altının harcanmadı; yeni paketi ve fiyatı görüp tekrar onayla.': 'The deal of the day has changed. No Gold was spent; check the new pack and price, then confirm again.',
   'Gunun teklifi kapali.': 'The deal of the day is off.',
   'Gunun teklifini bugun zaten aldin.': 'You already bought today\'s deal.',
   'Görev ödülü. Altın ağırlıklı.': 'Challenge reward. Mostly Gold.',

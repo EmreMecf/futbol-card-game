@@ -85,6 +85,10 @@ abstract class DailyShopStatus with _$DailyShopStatus {
     @Default(0) int discountedPrice,
     @Default(false) bool boughtToday,
     DateTime? nextResetAt,
+
+    /// 125: sunucunun ürettiği teklif kimliği (gün:paket:fiyat). Alışta geri
+    /// gönderilir; teklif değiştiyse sunucu satmaz. Eski sunucuda boştur.
+    String? offerId,
   }) = _DailyShopStatus;
 
   factory DailyShopStatus.fromJson(Map<String, dynamic> json) => _$DailyShopStatusFromJson(json);

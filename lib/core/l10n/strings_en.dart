@@ -368,6 +368,7 @@ const Map<String, String> kEnStrings = {
   'Günün ilk galibiyet bonusu alındı': 'First win of the day bonus claimed',
   'Günün ilk galibiyeti alındı (çift XP).': 'First win of the day claimed (double XP).',
   'Günün ilk galibiyeti: {firstWinMultiplier} kat XP': 'First win of the day: {firstWinMultiplier}x XP',
+  'Günün teklifi yenilendi. Altının harcanmadı; yeni paketi ve fiyatı görüp tekrar onayla.': 'The deal of the day has changed. No Gold was spent; check the new pack and price, then confirm again.',
   'Günün teklifi alınamadı. Tekrar dene.': 'Couldn\'t get the deal of the day. Try again.',
   'Günün teklifi: {name}, {cardCount} kart, %{discountPct} indirim': 'Deal of the day: {name}, {cardCount} cards, {discountPct}% off',
   'GÜNÜN TEKLİFİ': 'DEAL OF THE DAY',
