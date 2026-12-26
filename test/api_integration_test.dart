@@ -183,13 +183,29 @@ ENABLE_LOGGING=false
 
     await _kayitOl(datasource, session, kullaniciAdi);
 
-    // Ayni kullanici baslangic paketini ikinci kez isteyemez
-    final sonuc = await Result.guard(() => api.post('/game/starter-pack'));
+    final sonuc = await Result.guard(
+      () => api.post('/match/find', govde: {'deck_id': '00000000-0000-0000-0000-000000000000'}),
+    );
 
     expect(sonuc.isFailure, isTrue);
     final hata = sonuc.errorOrNull!;
     expect(hata.type, AppErrorType.gameRule);
-    expect(hata.message, contains('zaten'));
+    expect(hata.message, contains('Deste'));
+  });
+
+  test('baslangic paketi ikinci kez istenince yeni kart verilmez (094)', () async {
+    if (!await sunucuAyaktaMi()) {
+      markTestSkipped('Backend calismiyor.');
+      return;
+    }
+
+    await _kayitOl(datasource, session, kullaniciAdi);
+
+    Future<int> kartSayisi() async => ((await api.get('/game/inventory'))['cards'] as List).length;
+    final once = await kartSayisi();
+    expect(once, greaterThanOrEqualTo(11));
+    expect((await api.post('/game/starter-pack'))['granted'], isFalse);
+    expect(await kartSayisi(), once);
   });
 
   test('mac arama kuyruga alir', () async {
