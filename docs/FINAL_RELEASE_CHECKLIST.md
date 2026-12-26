@@ -20,7 +20,7 @@ Sıra önemlidir. Karar: 🟡 CONDITIONAL GO ([neden](FINAL_PRODUCTION_AUDIT_V2.
 
 ## Senin yapacakların
 
-1. GitHub Desktop'ta önce `main` klasöründeki bekleyen kaydı (paket oranları) gönder.
+1. `main` (paket oranları, `dc677e5`) gönderildi; Actions'ta yeşil olduğunu gör.
 2. `D:\futbol-card-v2` deposunda `fix/v2-genel-yayin-denetimi` dalını yayımla ve birleştirme isteği aç. **CI yeşil olmadan birleştirme.**
 3. Render → veritabanı → Export. Dosyanın indiğini ve boş olmadığını gör.
 4. Birleştir. Render → `futbol-card-api` → Manual Deploy. Günlükte `Hazir: 125 migration dogrulandi` yazmalı.
