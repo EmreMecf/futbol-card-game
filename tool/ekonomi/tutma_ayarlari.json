@@ -1,0 +1,460 @@
+{
+    "sandik": {
+        "pity": {
+            "gold_after": 15,
+            "legend_after": 60
+        },
+        "slots": 4,
+        "types": {
+            "gold": {
+                "name": "Altın",
+                "sort": 3,
+                "coins": [
+                    80,
+                    120
+                ],
+                "jokers": {
+                    "gold": 1,
+                    "silver": 2
+                },
+                "compensation": 180,
+                "unlock_seconds": 21600
+            },
+            "bronze": {
+                "name": "Bronz",
+                "sort": 1,
+                "coins": [
+                    10,
+                    20
+                ],
+                "jokers": {
+                    "bronze": 1
+                },
+                "compensation": 25,
+                "unlock_seconds": 0
+            },
+            "legend": {
+                "name": "Efsane",
+                "sort": 4,
+                "coins": [
+                    200,
+                    300
+                ],
+                "jokers": {
+                    "gold": 2,
+                    "diamond": 1
+                },
+                "compensation": 450,
+                "unlock_seconds": 43200
+            },
+            "silver": {
+                "name": "Gümüş",
+                "sort": 2,
+                "coins": [
+                    30,
+                    50
+                ],
+                "jokers": {
+                    "bronze": 2,
+                    "silver": 1
+                },
+                "compensation": 70,
+                "unlock_seconds": 7200
+            }
+        },
+        "slot_odds": {
+            "gold": [
+                {
+                    "gold": 280,
+                    "bronze": 250,
+                    "legend": 5,
+                    "silver": 420,
+                    "diamond": 45
+                },
+                {
+                    "gold": 280,
+                    "bronze": 250,
+                    "legend": 5,
+                    "silver": 420,
+                    "diamond": 45
+                },
+                {
+                    "gold": 820,
+                    "legend": 20,
+                    "diamond": 160
+                }
+            ],
+            "bronze": [
+                {
+                    "gold": 40,
+                    "bronze": 720,
+                    "silver": 240
+                },
+                {
+                    "gold": 40,
+                    "bronze": 720,
+                    "silver": 240
+                },
+                {
+                    "gold": 40,
+                    "bronze": 720,
+                    "silver": 240
+                }
+            ],
+            "legend": [
+                {
+                    "gold": 520,
+                    "legend": 20,
+                    "silver": 300,
+                    "diamond": 160
+                },
+                {
+                    "gold": 520,
+                    "legend": 20,
+                    "silver": 300,
+                    "diamond": 160
+                },
+                {
+                    "legend": 150,
+                    "diamond": 850
+                }
+            ],
+            "silver": [
+                {
+                    "gold": 110,
+                    "bronze": 500,
+                    "silver": 380,
+                    "diamond": 10
+                },
+                {
+                    "gold": 110,
+                    "bronze": 500,
+                    "silver": 380,
+                    "diamond": 10
+                },
+                {
+                    "gold": 260,
+                    "legend": 4,
+                    "silver": 700,
+                    "diamond": 36
+                }
+            ]
+        },
+        "type_odds": {
+            "win": {
+                "gold": 110,
+                "bronze": 520,
+                "legend": 20,
+                "silver": 350
+            },
+            "draw": {
+                "gold": 40,
+                "bronze": 700,
+                "silver": 260
+            },
+            "loss": {
+                "gold": 20,
+                "bronze": 800,
+                "silver": 180
+            }
+        },
+        "min_rounds": 4,
+        "squad_need": {
+            "GK": 1,
+            "DEF": 4,
+            "FWD": 2,
+            "MID": 4
+        },
+        "squad_spare": 1,
+        "mailbox_days": 7,
+        "mailbox_capacity": 8
+    },
+    "seviye": {
+        "coins": {
+            "gold": [
+                50,
+                125,
+                250,
+                500,
+                900,
+                1500,
+                2200,
+                3200,
+                5000
+            ],
+            "bronze": [
+                20,
+                50,
+                100,
+                200,
+                400,
+                700,
+                1000,
+                1500,
+                2500
+            ],
+            "legend": [
+                200,
+                500,
+                900,
+                1500,
+                2500,
+                4000,
+                6000,
+                8500,
+                12000
+            ],
+            "silver": [
+                30,
+                75,
+                150,
+                300,
+                600,
+                1000,
+                1500,
+                2200,
+                3500
+            ],
+            "diamond": [
+                100,
+                250,
+                500,
+                900,
+                1500,
+                2400,
+                3600,
+                5000,
+                7500
+            ]
+        },
+        "copies": {
+            "gold": [
+                1,
+                1,
+                2,
+                3,
+                5,
+                7,
+                10,
+                14,
+                18
+            ],
+            "bronze": [
+                1,
+                2,
+                3,
+                5,
+                8,
+                12,
+                16,
+                22,
+                30
+            ],
+            "legend": [
+                1,
+                1,
+                1,
+                1,
+                2,
+                3,
+                4,
+                5,
+                7
+            ],
+            "silver": [
+                1,
+                2,
+                3,
+                4,
+                6,
+                9,
+                13,
+                18,
+                24
+            ],
+            "diamond": [
+                1,
+                1,
+                1,
+                2,
+                3,
+                4,
+                6,
+                8,
+                11
+            ]
+        },
+        "mastery": {
+            "5": {
+                "coins": 200
+            },
+            "10": {
+                "coins": 1000
+            }
+        },
+        "max_level": 10,
+        "convert_keep": 2,
+        "overflow_jokers": {
+            "gold": 4,
+            "bronze": 1,
+            "legend": 25,
+            "silver": 2,
+            "diamond": 10
+        },
+        "affects_ranked_power": false
+    },
+    "kartlar": {
+        "gold": 80,
+        "bronze": 300,
+        "legend": 10,
+        "silver": 130,
+        "diamond": 30
+    },
+    "albumler": [
+        {
+            "no": 1,
+            "seviye": "bronze"
+        },
+        {
+            "no": 3,
+            "seviye": "bronze"
+        },
+        {
+            "no": 2,
+            "seviye": "bronze"
+        },
+        {
+            "no": 2,
+            "seviye": "bronze"
+        },
+        {
+            "no": 1,
+            "seviye": "bronze"
+        },
+        {
+            "no": 2,
+            "seviye": "silver"
+        },
+        {
+            "no": 3,
+            "seviye": "silver"
+        },
+        {
+            "no": 3,
+            "seviye": "silver"
+        },
+        {
+            "no": 3,
+            "seviye": "bronze"
+        },
+        {
+            "no": 1,
+            "seviye": "silver"
+        },
+        {
+            "no": 2,
+            "seviye": "bronze"
+        },
+        {
+            "no": 1,
+            "seviye": "bronze"
+        },
+        {
+            "no": 3,
+            "seviye": "bronze"
+        },
+        {
+            "no": 2,
+            "seviye": "bronze"
+        },
+        {
+            "no": 1,
+            "seviye": "silver"
+        },
+        {
+            "no": 1,
+            "seviye": "bronze"
+        },
+        {
+            "no": 3,
+            "seviye": "bronze"
+        },
+        {
+            "no": 2,
+            "seviye": "silver"
+        }
+    ],
+    "paketler": {
+        "squad": {
+            "kart": 11,
+            "oran": {
+                "gold": 2200,
+                "bronze": 4162,
+                "legend": 8,
+                "silver": 3500,
+                "diamond": 130
+            },
+            "fiyat": 4000
+        },
+        "premium": {
+            "kart": 5,
+            "oran": {
+                "gold": 3500,
+                "bronze": 2000,
+                "legend": 30,
+                "silver": 4050,
+                "diamond": 420
+            },
+            "fiyat": 2500
+        },
+        "starter": {
+            "kart": 15,
+            "oran": {
+                "gold": 500,
+                "bronze": 6500,
+                "silver": 3000
+            },
+            "fiyat": 0
+        },
+        "sbc_gold": {
+            "kart": 3,
+            "oran": {
+                "gold": 9470,
+                "legend": 30,
+                "diamond": 500
+            },
+            "fiyat": 0
+        },
+        "standard": {
+            "kart": 5,
+            "oran": {
+                "gold": 1300,
+                "bronze": 5610,
+                "legend": 5,
+                "silver": 3000,
+                "diamond": 85
+            },
+            "fiyat": 500
+        },
+        "sbc_premium": {
+            "kart": 5,
+            "oran": {
+                "gold": 8900,
+                "legend": 100,
+                "diamond": 1000
+            },
+            "fiyat": 0
+        }
+    },
+    "mac_enerjisi": {
+        "max": 10,
+        "loss_cost": 1,
+        "drink_gems": 20,
+        "refill_minutes": 30
+    },
+    "odul_enerjisi": {
+        "max": 10,
+        "refill_minutes": 96
+    },
+    "baslangic_altini": 1000
+}
