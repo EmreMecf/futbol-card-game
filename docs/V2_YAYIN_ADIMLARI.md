@@ -83,6 +83,21 @@ Dal: `fix/v2-final-production-stability`. Ayrıntı: [V2_FINAL_PRODUCTION_AUDIT.
 1. Yedek, sonra **önce sunucu** yayımlanır (göç 123 ve `GET /api/game/packs/<slug>/order`). Eski uygulama bu sunucuyla çalışır.
 2. **Sonra** mobil yapı alınır. Yeni uygulama yarım kalan paket siparişini bu adresten sorar.
 
+## Paket oranları: 124
+
+Elmas ve Efsane oranı mağaza paketlerinde ve kart takasının ödül paketlerinde düşer. Fiyat, kart sayısı, mağaza paketlerinin
+Altın oranı ve sandıklar aynı kalır; kimsenin kartı silinmez. Yalnız sunucu yayımlanır, mağazaya yeni sürüm gerekmez.
+
+| Paket | Elmas | Efsane |
+|---|---|---|
+| Standart | %1,9 → %0,85 | %0,1 → %0,05 |
+| Premium | %9 → %4,2 | %1 → %0,3 |
+| Kadro | %2,8 → %1,3 | %0,2 → %0,08 |
+| Takas: Garantili Altın | %16 → %5 | %2 → %0,3 |
+| Takas: Elit | %32 → %10 | %8 → %1 |
+
+Yapay oyuncularla 20.800 altında ucuz paket ve takas yolu: ortalama Efsane 2,4 → 0,6; Elmas 18 → 7.
+
 ## Açılan ve kapalı kalan özellikler
 
 Açılır: kısa akademi, maçın kırılma anı, Bronz Kupası, albümler, dostluk rövanşı, kulüpler, yeni düzen, Günün Maçı,

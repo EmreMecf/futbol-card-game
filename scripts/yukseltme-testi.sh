@@ -62,7 +62,8 @@ begin
 end $$;
 create table _agirlik as select id, drop_weight as w from cards;
 create function _yedek_agirlik(p uuid) returns int language sql as $$ select coalesce((select w from _agirlik where id = p), (select drop_weight from cards where id = p)) $$;
--- Her tablonun her satırının eski hâli (111 görev metnini, 122 çıkma ağırlığını bilerek değiştirir)
+create table _paket as select slug, tier_weights as w from pack_types;
+-- Her tablonun her satırının eski hâli (111 görev metnini, 122 çıkma ağırlığını, 124 paket oranını bilerek değiştirir)
 create schema _yedek;
 do $$ declare t text; begin
   for t in select tablename from pg_tables where schemaname = 'public' loop
@@ -81,6 +82,7 @@ create temp table fark (tablo text, eksik bigint);
 do $$ declare t text; n bigint; begin
   update _yedek.sbc_challenges set r = r - 'name' - 'description';   -- 111 bu iki metni değiştirir
   update _yedek.cards set r = r - 'drop_weight';                     -- 122 albüm kartlarının seviye içi ağırlığını değiştirir
+  update _yedek.pack_types set r = r - 'tier_weights' - 'description'; -- 124 beş paketin oranını ve metnini değiştirir
   for t in select tablename from pg_tables where schemaname = '_yedek' loop
     if to_regclass('public.' || quote_ident(t)) is null then insert into fark values (t || ' (tablo yok)', -1); continue; end if;
     execute format($q$ with sutun as (select array(select jsonb_object_keys((select r from _yedek.%1$I limit 1))) as s),
@@ -99,6 +101,7 @@ M=$(sql -c "select id from matches where status = 'active'")
 ONCE=$(sql -c "select count(*) from economy_ledger")
 sql -c "call _oyna('$M', 99)" >/dev/null
 kontrol "çıkma ağırlığı yalnız albümdeki 18 kartta değişti" "$(sql -c "select count(*) from cards c where drop_weight <> _yedek_agirlik(c.id)")" "18"
+kontrol "paket oranı yalnız onaylanan beş pakette değişti" "$(sql -c "select string_agg(p.slug, ',' order by p.slug) from pack_types p join _paket y using (slug) where p.tier_weights <> y.w")" "premium,sbc_gold,sbc_premium,squad,standard"
 kontrol "yarım maç yeni sunucu kodunda bitti" "$(sql -c "select status from matches where id = '$M'")" "finished"
 kontrol "ödül kaydı yinelenmedi" "$(sql -c "select count(*) from (select idempotency_key from economy_ledger where idempotency_key is not null group by 1 having count(*) > 1) x")" "0"
 kontrol "her maçın ödülü oyuncu başına bir kez" "$(sql -c "select count(*) from (select user_id, entry_type, source_id from economy_ledger where source_id in (select id::text from matches) group by 1, 2, 3 having count(*) > 1) x")" "0"

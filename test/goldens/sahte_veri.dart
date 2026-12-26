@@ -352,7 +352,7 @@ class GoldenArenaV4Repo extends GoldenArenaRepo {
 
 // ====================================================================
 // FAZ 6: mağaza (fiyat ve oranlar yerel veritabanındaki pack_types'tan
-// birebir: tier_weights / 10000)
+// birebir: tier_weights / 10000; göç 124 öncesi değerler, kayıtlı görseller bunlarla çizildi)
 // ====================================================================
 List<TierOdds> _oranlar(Map<CardTier, int> m) =>
     [for (final e in m.entries.toList()..sort((a, b) => b.value.compareTo(a.value))) TierOdds(tier: e.key, weight: e.value)];

@@ -228,7 +228,7 @@ kapanırsa oyuncu sonucu göremeyebilir, ama harcanan kartlar yeniden harcanamaz
 
 1. `main` gönderilir, bütün CI işleri yeşil olur.
 2. Render → veritabanı → Export ile yedek alınır.
-3. **Önce sunucu:** Manual Deploy → Deploy latest commit. Günlükte `Hazir: 122 migration dogrulandi` görülür.
+3. **Önce sunucu:** Manual Deploy → Deploy latest commit. Günlükte `Hazir: 123 migration dogrulandi` görülür (sonradan eklenen paket oranı göçü 124 dahil).
 4. Eski uygulamayla giriş ve bir maç denenir.
 5. **Sonra mobil:** iOS TestFlight ve Android iç test (`production`, `test_monetization` kapalı, Android yapı numarası 7 ya da
    Play'deki en büyük değerden büyük).
