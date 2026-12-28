@@ -2,14 +2,12 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_models/shared_models.dart';
 
-import '../../../core/di/injection.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_routes.dart';
-import '../../../features/chests/domain/chest_texts.dart';
-import '../../../features/daily/data/daily_service.dart';
+import '../../../core/utils/period_ticker.dart';
 import '../../../features/daily/domain/daily_texts.dart';
+import '../../../features/daily/presentation/daily_chest_state.dart';
 import '../../../shared/widgets/error_snackbar.dart';
 import '../../ui_v21.dart';
 import '../events/v21_event_card.dart';
@@ -252,57 +250,44 @@ class V21StoreDailyRow extends StatefulWidget {
   State<V21StoreDailyRow> createState() => _V21StoreDailyRowState();
 }
 
-class _V21StoreDailyRowState extends State<V21StoreDailyRow> {
-  DailyStatus? _status;
-  bool _busy = false;
-
-  DailyLoopService? get _service => getIt.isRegistered<DailyLoopService>() ? getIt<DailyLoopService>() : null;
-
+class _V21StoreDailyRowState extends State<V21StoreDailyRow> with PeriodTicker, DailyChestState {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    final d = await _service?.status();
-    if (mounted) setState(() => _status = d);
+    unawaited(refreshPeriod());
   }
 
   Future<void> _claim() async {
-    final s = _service;
-    if (s == null || _busy) return;
-    setState(() => _busy = true);
-    try {
-      final r = await s.claim();
-      if (mounted) {
-        final tur = DailyPanelTexts.sandikAdi(r['chest_type']?.toString() ?? 'bronze');
-        AppSnackBar.showInfo(context, '{tur} sandığın Sandıklar bölümüne eklendi.'.trArgs({'tur': tur}));
-      }
-      chestInventoryChanged.value++;
-    } catch (_) {
-      if (mounted) AppSnackBar.showInfo(context, 'Sandık alınamadı. Tekrar dene.'.tr);
-    }
-    if (mounted) setState(() => _busy = false);
-    await _load();
+    if (claiming) return;
+    final type = await claimDailyChest();
+    if (!mounted) return;
+    AppSnackBar.showInfo(
+      context,
+      type == null
+          ? 'Sandık alınamadı. Tekrar dene.'.tr
+          : '{tur} sandığın Sandıklar bölümüne eklendi.'.trArgs({'tur': DailyPanelTexts.sandikAdi(type)}),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final k = widget.scale;
-    final d = _status;
+    final d = dailyStatus;
+    final next = nextChestIn;
     final tiles = [
       if (d != null && d.enabled)
         _Tile(
           key: const Key('magaza-gunluk-sandik'),
           title: '{sandik} SANDIK'.trArgs({'sandik': V21Format.upper(DailyPanelTexts.sandikAdi(d.chestType))}),
-          line: 'Seri {streak}'.trArgs({'streak': d.streak}),
+          line: d.claimedToday && next != null
+              ? 'Yenisi {t} sonra'.trArgs({'t': V21Format.shortDuration(next.inSeconds)})
+              : 'Seri {streak}'.trArgs({'streak': d.streak}),
           art: V21ChestArt.tier(d.chestType, width: 78 * k),
           button: d.claimedToday ? 'ALINDI'.tr : 'ÜCRETSİZ'.tr,
           highlight: !d.claimedToday,
           status: d.claimedToday
               ? V21ButtonStatus.disabled
-              : _busy
+              : claiming
               ? V21ButtonStatus.loading
               : V21ButtonStatus.normal,
           scale: k,

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futbol_card/core/auth/session_manager.dart';
@@ -34,9 +35,28 @@ class _NoApi implements ApiClient {
 
 class _Gunluk implements DailyLoopService {
   int alma = 0;
+  int sorgu = 0;
+
+  /// Verilirse sandık bu ana kadar alınmış sayılır, sonra yeni gün başlar
+  DateTime? yeniGun;
+
+  /// Bağlantı kopuk: servis böyle null döner
+  bool kopuk = false;
   @override
-  Future<DailyStatus?> status() async =>
-      DailyStatus(enabled: true, streak: 2, chestType: 'silver', claimedToday: alma > 0);
+  Future<DailyStatus?> status() async {
+    sorgu++;
+    if (kopuk) return null;
+    final gun = yeniGun;
+    if (gun == null) return DailyStatus(enabled: true, streak: 2, chestType: 'silver', claimedToday: alma > 0);
+    final ayniGun = clock.now().isBefore(gun);
+    return DailyStatus(
+      enabled: true,
+      streak: 2,
+      chestType: 'silver',
+      claimedToday: ayniGun,
+      nextResetAt: ayniGun ? gun : gun.add(const Duration(days: 1)),
+    );
+  }
   @override
   Future<Map<String, dynamic>> claim() async {
     alma++;
@@ -239,6 +259,49 @@ void main() {
     await t.pump();
     expect(gunluk.alma, 1);
     await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('ekran açıkken gün değişince yeni ücretsiz sandık gelir', (t) async {
+    gunluk.yeniGun = clock.now().add(const Duration(hours: 2));
+    await kur(t, const Size(390, 844));
+    expect(find.text('ALINDI'), findsOneWidget);
+    expect(find.textContaining('Yenisi 1 sa'), findsOneWidget);
+    await t.pump(const Duration(hours: 2, minutes: 1));
+    await t.pump();
+    expect(find.text('ALINDI'), findsNothing);
+    expect(find.text('ÜCRETSİZ'), findsOneWidget);
+    // Yeni gün okununca sunucu sürekli sorgulanmaz
+    final once = gunluk.sorgu;
+    await t.pump(const Duration(minutes: 30));
+    expect(gunluk.sorgu, once);
+  });
+
+  testWidgets('uygulama öne gelince sandık yenilenir; kopuk bağlantı kutuyu silmez', (t) async {
+    await kur(t, const Size(390, 844));
+    gunluk.alma = 1;
+    void gecis(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
+    gecis([AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
+    gecis([AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
+    await t.pump();
+    await t.pump();
+    expect(find.text('ALINDI'), findsOneWidget);
+    gunluk.kopuk = true;
+    gecis([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const Key('magaza-gunluk-sandik')), findsOneWidget);
+  });
+
+  testWidgets('elmas başka bölümde harcanınca üst ve GÖRÜNÜMLER bakiyesi aynı kalır', (t) async {
+    await getIt.unregister<CosmeticShopController>();
+    getIt.registerSingleton<CosmeticShopController>(CosmeticShopController(kozmetik, session: session));
+    await kur(t, const Size(390, 844));
+    expect(session.user!.gems + session.user!.paidGems, 140);
+    // 140 elmasın 110'u altına çevrildi
+    await t.runAsync(() => session.updateUser(session.user!.copyWith(gems: 0, paidGems: 30)));
+    await t.pump();
+    expect(find.bySemanticsLabel('140 elmas'), findsNothing);
+    expect(find.bySemanticsLabel('30 elmas'), findsWidgets);
   });
 
   testWidgets('sahip olunan öne çıkan ürün üst rafta durmaz; tek ürünlü türler DİĞER rafında', (t) async {

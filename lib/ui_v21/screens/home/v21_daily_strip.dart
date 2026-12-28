@@ -1,20 +1,23 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_models/shared_models.dart';
 
-import '../../../core/di/injection.dart';
-import '../../../features/chests/domain/chest_texts.dart';
-import '../../../features/daily/data/daily_service.dart';
+import '../../../core/utils/period_ticker.dart';
 import '../../../features/daily/domain/daily_texts.dart';
+import '../../../features/daily/presentation/daily_chest_state.dart';
 import '../../../shared/widgets/error_snackbar.dart';
 import '../../ui_v21.dart';
 import '../../../core/l10n/app_language.dart';
 
 /// Şeridin iki satırı (test edilebilsin diye ayrı).
-(String, String) v21DailyLines(DailyStatus d) {
+(String, String) v21DailyLines(DailyStatus d, {Duration? next}) {
   final sandik = DailyPanelTexts.sandikAdi(d.chestType);
   final seri = d.streak > 0 ? ' · Seri {streak}'.trArgs({'streak': d.streak}) : '';
   return (
-    d.claimedToday ? 'Sandık alındı{seri}'.trArgs({'seri': seri}) : '{sandik} sandık hazır{seri}'.trArgs({'sandik': sandik, 'seri': seri}),
+    d.claimedToday && next != null
+        ? 'Yeni sandık {t} sonra{seri}'.trArgs({'t': V21Format.shortDuration(next.inSeconds), 'seri': seri})
+        : d.claimedToday ? 'Sandık alındı{seri}'.trArgs({'seri': seri}) : '{sandik} sandık hazır{seri}'.trArgs({'sandik': sandik, 'seri': seri}),
     d.firstWinToday ? 'Günün ilk galibiyet bonusu alındı'.tr : 'Günün ilk galibiyeti: {firstWinMultiplier} kat XP'.trArgs({'firstWinMultiplier': d.firstWinMultiplier}),
   );
 }
@@ -37,48 +40,32 @@ class V21DailyStrip extends StatefulWidget {
   State<V21DailyStrip> createState() => _V21DailyStripState();
 }
 
-class _V21DailyStripState extends State<V21DailyStrip> {
-  DailyStatus? _durum;
-  bool _aliniyor = false;
-
-  DailyLoopService? get _servis => getIt.isRegistered<DailyLoopService>() ? getIt<DailyLoopService>() : null;
-
+class _V21DailyStripState extends State<V21DailyStrip> with PeriodTicker, DailyChestState {
   @override
   void initState() {
     super.initState();
-    _durum = widget.debugStatus;
-    if (widget.debugStatus == null) _yukle();
-  }
-
-  Future<void> _yukle() async {
-    final d = await _servis?.status();
-    if (mounted) setState(() => _durum = d);
+    dailyStatus = widget.debugStatus;
+    if (widget.debugStatus == null) unawaited(refreshPeriod());
   }
 
   Future<void> _al() async {
-    final s = _servis;
-    if (s == null || _aliniyor) return;
-    setState(() => _aliniyor = true);
-    try {
-      final r = await s.claim();
-      if (mounted) {
-        final tur = DailyPanelTexts.sandikAdi(r['chest_type']?.toString() ?? 'bronze');
-        AppSnackBar.showInfo(context, '{tur} sandığın Sandıklar bölümüne eklendi.'.trArgs({'tur': tur}));
-      }
-      chestInventoryChanged.value++;
-    } catch (_) {
-      if (mounted) AppSnackBar.showInfo(context, 'Sandık alınamadı. Tekrar dene.'.tr);
-    }
-    if (mounted) setState(() => _aliniyor = false);
-    await _yukle();
+    if (claiming) return;
+    final tur = await claimDailyChest();
+    if (!mounted) return;
+    AppSnackBar.showInfo(
+      context,
+      tur == null
+          ? 'Sandık alınamadı. Tekrar dene.'.tr
+          : '{tur} sandığın Sandıklar bölümüne eklendi.'.trArgs({'tur': DailyPanelTexts.sandikAdi(tur)}),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final d = _durum;
+    final d = dailyStatus;
     if (d == null || !d.enabled) return const SizedBox.shrink();
     final k = widget.scale;
-    final (ust, alt) = v21DailyLines(d);
+    final (ust, alt) = v21DailyLines(d, next: nextChestIn);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         widget.sidePadding ?? V21Metrics.primaryButtonSide * k,
@@ -114,7 +101,7 @@ class _V21DailyStripState extends State<V21DailyStrip> {
                   size: V21ButtonSize.small,
                   scale: k,
                   semanticsLabel: 'Günlük sandığı al'.tr,
-                  status: _aliniyor ? V21ButtonStatus.disabled : V21ButtonStatus.normal,
+                  status: claiming ? V21ButtonStatus.disabled : V21ButtonStatus.normal,
                   onPressed: _al,
                 ),
               ),

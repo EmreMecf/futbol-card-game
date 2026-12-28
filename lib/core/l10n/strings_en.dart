@@ -761,6 +761,8 @@ const Map<String, String> kEnStrings = {
   'SANDIKLAR YAKINDA': 'CHESTS COMING SOON',
   'Sandık alınamadı. Tekrar dene.': 'Couldn\'t claim the chest. Try again.',
   'Sandık alındı{seri}': 'Chest claimed{seri}',
+  'Yeni sandık {t} sonra{seri}': 'New chest in {t}{seri}',
+  'Yenisi {t} sonra': 'Next in {t}',
   'Sandık anahtarı': 'Chest key',
   'Ustalık kitabı': 'Mastery book',
   'Elmas: {min}–{max} (her miktar eşit olasılıkta).': 'Gems: {min}–{max} (each amount equally likely).',

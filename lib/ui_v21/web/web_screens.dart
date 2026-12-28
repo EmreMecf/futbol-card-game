@@ -6,13 +6,13 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../core/auth/session_manager.dart';
 import '../../core/di/injection.dart';
+import '../../core/utils/period_ticker.dart';
 import '../../core/router/app_routes.dart';
 import '../../features/auth/presentation/viewmodel/auth_view_model.dart';
 import '../../features/chests/presentation/viewmodel/chests_view_model.dart';
-import '../../features/chests/domain/chest_texts.dart';
 import '../../ui_v21/screens/deck/v21_emergency_banner.dart';
 import '../../features/collection/presentation/viewmodel/collection_view_model.dart';
-import '../../features/daily/data/daily_service.dart';
+import '../../features/daily/presentation/daily_chest_state.dart';
 import '../../features/deck/presentation/viewmodel/deck_view_model.dart';
 import '../../features/matchmaking/presentation/viewmodel/matchmaking_view_model.dart';
 import '../../features/progress/presentation/viewmodel/progress_view_model.dart';
