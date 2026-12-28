@@ -15,6 +15,9 @@ Kapalı ya da iç test sürer. **Genel yayın için dört koşul var:**
 
 Bunlar tamamlanmadan genel yayın onayı verilmez.
 
+**28.12.2026:** proje sahibi mağazada ve maçta sorun görmediğini bildirdi. Bu dal o sırada gönderilmemişti; deneme bu dalın
+düzeltmelerini kapsamaz. Deneme satın alması yapılıp yapılmadığı ayrıca belirtilmedi.
+
 ## 1. Bulgular
 
 | # | Bulgu | Yer | Kök neden | Oyuncuya etkisi | Öncelik | Durum |
@@ -84,8 +87,7 @@ Toplu reklamla kayıt gelirse parola şifreleme maçları da yavaşlatır; büy�
 5. Anahtar göndermeyen eski uygulama (1.0.1) cevabı kaybolan paketi iki kez alabilir. Engellenmedi.
 6. Mağaza onayı kapanmadan uygulama kapanırsa tamamlama bir sonraki açılışa kalır. Ödül iki kez verilmez.
 7. Canlı anahtarların değeri (ör. `daily_shop`) buradan okunamaz.
-8. `fix/legacy-tutorial-power-2512` ve `fix/v2-session-retry-2512` dalları GitHub'da duruyor. İçerikleri `main`dekilerle
-   karşılanmış görünüyor; birleştirilmedi, silinmedi.
+8. `fix/legacy-tutorial-power-2512` ve `fix/v2-session-retry-2512` 25.12.2026'da birleştirildi (istek 19 ve 18); dallar silinebilir.
 
 Düzeltmeler: [FINAL_BUG_FIX_REPORT.md](FINAL_BUG_FIX_REPORT.md) · Testler: [FINAL_TEST_RESULTS.md](FINAL_TEST_RESULTS.md) ·
 Ekonomi ve tutma: [PLAYER_RETENTION_ANALYSIS.md](PLAYER_RETENTION_ANALYSIS.md) · Yayın: [FINAL_RELEASE_CHECKLIST.md](FINAL_RELEASE_CHECKLIST.md)
