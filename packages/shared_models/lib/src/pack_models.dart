@@ -115,20 +115,19 @@ abstract class PackType with _$PackType {
   /// magazada UC PAKET DE AYNI mor kutuyla ciziliyordu. Oyuncu hangi
   /// paketin daha iyi oldugunu renkten anlayamiyordu.
   ///
-  /// Bu getter EN COK CIKAN seviyeyi veriyor: oyuncunun gercekte ne
-  /// bekleyebilecegini gosteriyor ve paketleri birbirinden ayiriyor.
+  /// Bu getter, her uc karttan en az birini olusturan EN YUKSEK seviyeyi
+  /// verir (yoksa en cok cikani). Yalniz en cok cikana bakilinca Premium
+  /// GRI ciziliyordu: once Gumus ve Altin esitti (%35), 124 ile Gumus
+  /// %40,5 oldu. Oyuncunun gozunde gri = ucuz demek.
   CardTier get signatureTier {
     if (odds.isEmpty) return maxTier ?? CardTier.bronze;
 
-    // ESITLIKTE YUKSEK SEVIYE KAZANIR.
-    // Premium pakette Gumus ve Altin ikisi de %35; siralamada once
-    // gelen Gumus seciliyordu ve premium paket GRI bir kutuyla
-    // ciziliyordu. Oyuncunun gozunde gri = ucuz demek.
-    final enAgir = odds.reduce((a, b) {
-      if (a.weight != b.weight) return a.weight > b.weight ? a : b;
-      return a.tier.rank > b.tier.rank ? a : b;
-    });
-    final secilen = enAgir.tier;
+    final toplam = odds.fold<num>(0, (t, o) => t + o.weight);
+    final sik = odds.where((o) => o.weight * 3 >= toplam);
+    final secilen = (sik.isEmpty
+            ? odds.reduce((a, b) => a.weight >= b.weight ? a : b)
+            : sik.reduce((a, b) => a.tier.rank > b.tier.rank ? a : b))
+        .tier;
 
     // Ust sinir varsa onu asamayiz (baslangic paketi gibi)
     final sinir = maxTier;

@@ -96,7 +96,9 @@ class CosmeticShopController extends ChangeNotifier {
     // ignore: prefer_initializing_formals
     : _session = session,
       // ignore: prefer_initializing_formals
-      _items = items;
+      _items = items {
+    _session?.addListener(_bildir);
+  }
 
   bool _acik = false;
   bool get enabled => _acik;
@@ -115,9 +117,12 @@ class CosmeticShopController extends ChangeNotifier {
   int get stylePoints => _stil;
 
   /// Harcanabilir toplam (önce ücretsiz, sonra ücretli harcanır)
-  int get totalGems => _gems + _paidGems;
-  int get freeGems => _gems;
-  int get paidGems => _paidGems;
+  int get totalGems => freeGems + paidGems;
+
+  /// Bakiye oturumdan okunur: elmas başka bölümde harcanınca (altın, sandık,
+  /// enerji) burada eski sayı kalmasın
+  int get freeGems => _session?.user?.gems ?? _gems;
+  int get paidGems => _session?.user?.paidGems ?? _paidGems;
 
   String? _islenen;
   String? get busyOffer => _islenen;
@@ -218,6 +223,7 @@ class CosmeticShopController extends ChangeNotifier {
   @override
   void dispose() {
     _kapandi = true;
+    _session?.removeListener(_bildir);
     super.dispose();
   }
 }

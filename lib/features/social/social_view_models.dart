@@ -299,7 +299,10 @@ class GemStoreViewModel extends BaseViewModel {
 
   GemStatus? _durum;
   GemStatus? get status => _durum;
-  int get gems => _durum?.gems ?? _session?.user?.gems ?? 0;
+
+  /// Bakiye oturumdan okunur: elmas başka bölümde harcanmış ya da alınmış olabilir
+  int get gems => _session?.user?.gems ?? _durum?.gems ?? 0;
+  int? get _paid => _session?.user?.paidGems ?? _durum?.paidGems;
 
   String? _islenen;
   String? get busyOffer => _islenen;
@@ -321,8 +324,8 @@ class GemStoreViewModel extends BaseViewModel {
 
   /// 084: satın alınan elmas da takasta harcanır (önce oyun elması)
   int get spendableGems {
-    final d = _durum;
-    return d == null ? gems + (_session?.user?.paidGems ?? 0) : d.spendableGems;
+    final toplam = gems + (_paid ?? 0);
+    return (toplam - (_durum?.cosmeticOnlyGems ?? 0)).clamp(0, toplam < 0 ? 0 : toplam);
   }
 
   bool canBuy(GemOffer o) => spendableGems >= o.gems;
@@ -356,8 +359,8 @@ class GemStoreViewModel extends BaseViewModel {
     final yeniElmas = (r['gems_after'] as num?)?.toInt();
     final yeniAltin = (r['coins_after'] as num?)?.toInt();
     // 084: sunucu önce oyun elmasını harcar, eksik kalanı satın alınandan
-    final oyunOnce = _durum?.gems ?? gems;
-    final ucretliOnce = _durum?.paidGems ?? _session?.user?.paidGems;
+    final oyunOnce = gems;
+    final ucretliOnce = _paid;
     final yeniUcretli = (yeniElmas == null || ucretliOnce == null)
         ? null
         : (ucretliOnce - (o.gems - oyunOnce).clamp(0, o.gems)).clamp(0, ucretliOnce);

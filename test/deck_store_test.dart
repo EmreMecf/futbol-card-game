@@ -549,6 +549,24 @@ void main() {
       expect(premium.signatureTier, CardTier.gold);
     });
 
+    test('gercek oranlarla (124) uc paket uc ayri seviyede cizilir', () {
+      PackType paket(String slug, List<int> w) => PackType(
+        slug: slug,
+        name: slug,
+        cardCount: 5,
+        odds: [
+          for (final (i, t) in const [
+            CardTier.bronze, CardTier.silver, CardTier.gold, CardTier.diamond, CardTier.legend,
+          ].indexed)
+            TierOdds(tier: t, weight: w[i]),
+        ],
+      );
+      expect(paket('standard', [5610, 3000, 1300, 85, 5]).signatureTier, CardTier.bronze);
+      expect(paket('squad', [4162, 3500, 2200, 130, 8]).signatureTier, CardTier.silver);
+      // Gumus %40,5 olunca Premium gri ciziliyordu
+      expect(paket('premium', [2000, 4050, 3500, 420, 30]).signatureTier, CardTier.gold);
+    });
+
     test('ust sinirli pakette imza seviyesi siniri asmaz', () {
       // Baslangic paketinde Diamond ve Legend cikmaz; kutu da o
       // seviyelerin renginde olmamali.

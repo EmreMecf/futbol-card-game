@@ -129,45 +129,27 @@ class _DailyChip extends StatefulWidget {
   State<_DailyChip> createState() => _DailyChipState();
 }
 
-class _DailyChipState extends State<_DailyChip> {
-  DailyStatus? _d;
-  bool _busy = false;
-
-  DailyLoopService? get _s => getIt.isRegistered<DailyLoopService>() ? getIt<DailyLoopService>() : null;
-
+class _DailyChipState extends State<_DailyChip> with PeriodTicker, DailyChestState {
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final d = await _s?.status();
-    if (mounted) setState(() => _d = d);
+    refreshPeriod();
   }
 
   Future<void> _claim() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await _s?.claim();
-      chestInventoryChanged.value++;
-      if (mounted) AppSnackBar.showInfo(context, 'Günlük sandığın eklendi.'.tr);
-    } catch (_) {
-      if (mounted) AppSnackBar.showInfo(context, 'Sandık alınamadı. Tekrar dene.'.tr);
-    }
-    if (mounted) setState(() => _busy = false);
-    await _load();
+    if (claiming) return;
+    final type = await claimDailyChest();
+    if (mounted) AppSnackBar.showInfo(context, type == null ? 'Sandık alınamadı. Tekrar dene.'.tr : 'Günlük sandığın eklendi.'.tr);
   }
 
   @override
   Widget build(BuildContext context) {
-    final d = _d;
+    final d = dailyStatus;
     if (d == null || !d.enabled || d.claimedToday) return const SizedBox.shrink();
     return SizedBox(
       width: 210,
       height: 46,
-      child: WButton('GÜNLÜK SANDIK AL'.tr, tone: V21ButtonTone.green, fontSize: 20, busy: _busy, onTap: _claim),
+      child: WButton('GÜNLÜK SANDIK AL'.tr, tone: V21ButtonTone.green, fontSize: 20, busy: claiming, onTap: _claim),
     );
   }
 }
