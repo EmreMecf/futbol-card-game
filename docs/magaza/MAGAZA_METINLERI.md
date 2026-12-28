@@ -52,7 +52,7 @@ beyandır**; sen doğrulamadan gönderilmez.
 |---|---|
 | Simge 512×512 | `docs/magaza/play-icon-512.png` (iOS simgesinden) |
 | Özellik görseli 1024×500 | `docs/magaza/play/ozellik_gorseli_1024x500.jpg` (site görseli + logo) |
-| Telefon ekran görüntüleri (8 adet, 1080×1920) | `docs/magaza/play/01_home.jpg` … `08_store.jpg` (arayüz testlerinin 432×768 düzeninden 2,5 kat çözünürlükle) |
+| Telefon ekran görüntüleri (1080×1920; Play en çok 8 görsel alır) | Türkçe `docs/magaza/play/`, İngilizce `docs/magaza/play/en/`: `01_home.jpg` … `09_daily_match.jpg` |
 | 7" / 10" tablet görüntüleri | İsteğe bağlı, yüklenmedi |
 
 Google Play mağaza kaydı 2026-12-15'te bu görsellerle dolduruldu.
@@ -129,8 +129,17 @@ Eredivisie, Premier Lig, Süper Lig) ve gerçek kulüpleri çağrıştıran adla
 
 App Store Connect'in istediği boyutlar, iki dilde (en: İngilizce, tr: Türkçe):
 
-- `docs/magaza/appstore/<dil>/iphone_6.3/` — iPhone 6,3" (1206x2622), 8 görsel
-- `docs/magaza/appstore/<dil>/ipad_13/` — iPad 13" (2064x2752), 8 görsel
+- `docs/magaza/appstore/<dil>/iphone_6.3/` — iPhone 6,3" (1206x2622), 9 görsel
+- `docs/magaza/appstore/<dil>/ipad_13/` — iPad 13" (2064x2752), 9 görsel
 
 Sıra Play ile aynı: ana sayfa, arena, maç zaferi, paket özeti, koleksiyon,
-kadro, sezon yolu, mağaza.
+kadro, sezon yolu, mağaza, günün maçı.
+
+Görüntüler 1.1.0 (V2) tasarımındandır ve şu komutla yeniden üretilir (PNG;
+mağazaya saydamlıksız JPEG yüklenir):
+
+```
+MAGAZA_CIKTI=klasor flutter test test/magaza/magaza_goruntuleri_test.dart
+```
+
+Fiyat, kart ya da kural değişirse önce o dosyadaki örnek veriyi güncelle.
