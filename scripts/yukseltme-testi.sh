@@ -104,7 +104,9 @@ kontrol "çıkma ağırlığı yalnız albümdeki 18 kartta değişti" "$(sql -c
 kontrol "paket oranı yalnız onaylanan beş pakette değişti" "$(sql -c "select string_agg(p.slug, ',' order by p.slug) from pack_types p join _paket y using (slug) where p.tier_weights <> y.w")" "premium,sbc_gold,sbc_premium,squad,standard"
 kontrol "yarım maç yeni sunucu kodunda bitti" "$(sql -c "select status from matches where id = '$M'")" "finished"
 kontrol "ödül kaydı yinelenmedi" "$(sql -c "select count(*) from (select idempotency_key from economy_ledger where idempotency_key is not null group by 1 having count(*) > 1) x")" "0"
-kontrol "her maçın ödülü oyuncu başına bir kez" "$(sql -c "select count(*) from (select user_id, entry_type, source_id from economy_ledger where source_id in (select id::text from matches) group by 1, 2, 3 having count(*) > 1) x")" "0"
+kontrol "her maçın ödülü oyuncu başına bir kez" "$(sql -c "select count(*) from (select user_id, entry_type, source_type, source_id from economy_ledger where source_id in (select id::text from matches) group by 1, 2, 3, 4 having count(*) > 1) x")" "0"
+# 128 günlük döngüyü açar: ilk galibiyet XP'si maçınkinden ayrı kayıttır (source_type first_win)
+kontrol "ilk galibiyet XP'si kazanana bir kez" "$(sql -c "select count(*) || ',' || count(distinct user_id) from economy_ledger where source_type = 'first_win'")" "1,1"
 kontrol "ödenmemiş etkinlik ödülü yok" "$(sql -c "select count(*) from event_payout_problems()")" "0"
 kontrol "kilitli kart kalmadı" "$(sql -c "select count(*) from user_cards where locked_match_id is not null")" "0"
 kontrol "her oyuncunun aktif kadrosu 11 kart" "$(sql -c "select string_agg(n::text, ',') from (select count(*) n from decks d join users u on u.id = d.owner_id join deck_cards dc on dc.deck_id = d.id where d.is_active and u.username like 'yukselt_%' group by d.id) x")" "11,11"
