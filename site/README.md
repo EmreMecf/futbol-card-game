@@ -10,7 +10,9 @@ Derleme yok; dosyalar olduğu gibi yayımlanır (Cloudflare Pages, kök dizin `s
 | `/kosullar` | Kullanım Koşulları |
 | `/hesap-silme` | Hesap silme yolları (form: `api.futbolcardarena.com/account-delete`) |
 | `/destek` | Destek ve SSS |
-| `/app-ads.txt` | AdMob yayıncı kimliği alınınca eklenecek |
+| `/rehber/` | Oyun rehberi: yedi sayfa (`rehber/`, stil `rehber/rehber.css`) |
+| `/sitemap.xml` | Google'a sayfa listesi; yeni sayfa eklenince güncellenir |
+| `/app-ads.txt`, `/ads.txt` | Reklam yayıncı kimliği |
 
 Yasal metinler kod ve veritabanındaki gerçek davranıştan yazıldı (saklama
 süreleri, rızalar, hesap silme). Avukat incelemesi önerilir. Metin değişirse
@@ -19,6 +21,20 @@ sürüm ve tarih güncellenir; uygulamadaki rıza metni değişirse
 
 Uygulamada bir davranış değişirse (yeni veri, yeni SDK, yeni saklama süresi)
 bu metinler ve mağaza veri beyanları da güncellenmelidir.
+
+## Oyun rehberi
+
+Sayılar oyunun kurallarından alındı (28.12.2026, göç 126 sonrası). Aşağıdakiler değişirse ilgili sayfa da güncellenir:
+
+| Değişen | Sayfa |
+|---|---|
+| Taktik bonusu, maliyeti, maç enerjisi | `taktikler`, `nasil-oynanir` ve ana sayfadaki taktik bölümü |
+| Paket ya da sandık oranı, fiyatı, kart sayısı | `kartlar` |
+| Seviye eşiği, kopya ve altın maliyeti, lig sınırı | `kadro-kurma`, `oyun-modlari` |
+| Etkinlik kuralı ya da ödülü | `oyun-modlari` |
+| Yeni sürüm | `guncellemeler` |
+
+AdSense betiği yalnız ana sayfada ve rehberde bulunur; yasal sayfalarda, destekte ve davet sayfasında yoktur.
 
 ## Tanıtım sayfası
 
