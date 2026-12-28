@@ -372,7 +372,14 @@ h2 { margin: .3rem 0 .8rem; font-size: clamp(2.4rem, 6vw, 4.4rem); line-height: 
 .rehber-kart h3 { margin-top: 0; transform: none; }
 .rehber-tum { text-align: center; margin-top: 1.8rem; }
 .rehber-tum a { color: #ffd25a; font-weight: 800; }
-.ust-rehber { margin-left: auto; margin-right: 1rem; color: #fff; text-decoration: none; font-weight: 700; }
+.ust-menu { display: flex; gap: 1.1rem; margin-left: auto; margin-right: 1.1rem; }
+.ust-menu a { color: #fff; text-decoration: none; font-weight: 700; }
+@media (max-width: 40rem) {
+  /* Dar ekranda yazılı marka yerine menü sığar */
+  .ust .marka { font-size: 0; gap: 0; }
+  .ust-menu { gap: .7rem; margin-right: .7rem; font-size: .92rem; }
+  .ust .ust-dugme { padding: .65rem .7rem; font-size: .85rem; }
+}
 
 /* ---------------- 6. Nadirlik yelpazesi ---------------- */
 .yelpaze { position: relative; height: clamp(18rem, 32vw, 24rem); display: flex; justify-content: center; align-items: flex-end; perspective: 1200px; }

@@ -60,6 +60,7 @@ footer {
   max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 2.5rem;
   display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; justify-content: space-between;
 }
+footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 0; }
 footer nav a { color: var(--muted); margin-right: 1rem; }
 @media (max-width: 36rem) {
   header.top { flex-direction: column; }

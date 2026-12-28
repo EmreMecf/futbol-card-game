@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bütün kartlar ({{SAYI}} futbolcu) — Futbol Card Arena</title>
+<meta name="description" content="Futbol Card Arena'daki {{SAYI}} futbolcu kartının tamamı: gücü, nadirliği, mevkisi, takımı ve özellikleri. Ara, süz, karta dokun.">
+<link rel="canonical" href="https://futbolcardarena.com/kartlar/">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/rehber/rehber.css">
+<link rel="stylesheet" href="/kartlar/kartlar.css">
+<meta property="og:title" content="Bütün kartlar — Futbol Card Arena">
+<meta property="og:description" content="{{SAYI}} futbolcu kartı: güç, nadirlik, mevki ve özellikler.">
+<meta property="og:image" content="https://futbolcardarena.com/hero.jpg">
+<meta property="og:type" content="website">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7303040925743177" crossorigin="anonymous"></script>
+<script defer src="/kartlar/kartlar.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/logo.webp" alt="" width="40" height="36">Futbol Card Arena</a>
+  <nav class="top"><a href="/rehber/">Oyun rehberi</a><a href="/kartlar/">Kartlar</a><a href="/haberler/">Haberler</a><a href="/#indir">İndir</a></nav>
+</header>
+<main class="rehber katalog">
+<h1>Bütün kartlar</h1>
+<p class="giris">Oyundaki {{SAYI}} futbolcunun tamamı burada, en güçlüden en zayıfa. Bir karta dokun, özelliklerini gör.</p>
+<p>Turu kartın <strong>gücü</strong> ve taktik bonusu kazandırır. Şut, hız gibi altı özellik futbolcunun karakterini anlatır, maçın sonucunu değiştirmez.
+Kartların hangi pakette ne oranda çıktığı <a href="/rehber/kartlar">oran tablolarında</a>.</p>
+<form class="suzgec" role="search" hidden>
+  <label>Futbolcu ara<input type="search" name="ara" placeholder="Ad, takım ya da ülke" autocomplete="off"></label>
+  <label>Nadirlik<select name="s"><option value="">Hepsi</option><option value="legend">Efsane</option><option value="diamond">Elmas</option><option value="gold">Altın</option><option value="silver">Gümüş</option><option value="bronze">Bronz</option></select></label>
+  <label>Mevki<select name="m"><option value="">Hepsi</option><option value="GK">Kaleci</option><option value="DEF">Defans</option><option value="MID">Orta saha</option><option value="FWD">Forvet</option></select></label>
+  <p class="sayac" aria-live="polite">{{SAYI}} kart</p>
+</form>
+<ul class="kartlar">
+{{KARTLAR}}
+</ul>
+<p class="bos" hidden>Bu aramaya uyan kart yok.</p>
+</main>
+<dialog class="pencere" aria-labelledby="p-ad">
+  <button type="button" class="kapat" aria-label="Kapat">×</button>
+  <div class="p-ust"><img class="p-resim" alt="" width="378" height="480">
+  <div><h2 id="p-ad"></h2><p class="p-alt"></p><p class="p-guc"><b></b> güç</p></div></div>
+  <dl class="p-ozellik"></dl>
+  <dl class="p-bilgi"></dl>
+  <p class="p-not"></p>
+  <div class="p-gez"><button type="button" data-yon="-1">← Önceki</button><button type="button" data-yon="1">Sonraki →</button></div>
+</dialog>
+<footer>
+  <span>© 2026 Futbol Card Arena · Karakterler ve takımlar hayalidir.</span>
+  <nav><a href="/">Ana sayfa</a><a href="/rehber/">Oyun rehberi</a><a href="/haberler/">Haberler</a><a href="/gizlilik">Gizlilik</a><a href="/kosullar">Koşullar</a><a href="/destek">Destek</a></nav>
+</footer>
+</body>
+</html>

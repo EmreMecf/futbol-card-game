@@ -11,6 +11,8 @@ Derleme yok; dosyalar olduğu gibi yayımlanır (Cloudflare Pages, kök dizin `s
 | `/hesap-silme` | Hesap silme yolları (form: `api.futbolcardarena.com/account-delete`) |
 | `/destek` | Destek ve SSS |
 | `/rehber/` | Oyun rehberi: yedi sayfa (`rehber/`, stil `rehber/rehber.css`) |
+| `/kartlar/` | Bütün kartlar; `index.html` üretilir: `tool/site/kartlar_sayfasi.py` (kart ya da güç değişince yeniden çalıştırılır) |
+| `/haberler/` | Haber yazıları |
 | `/sitemap.xml` | Google'a sayfa listesi; yeni sayfa eklenince güncellenir |
 | `/app-ads.txt`, `/ads.txt` | Reklam yayıncı kimliği |
 
@@ -34,7 +36,7 @@ Sayılar oyunun kurallarından alındı (28.12.2026, göç 126 sonrası). Aşağ
 | Etkinlik kuralı ya da ödülü | `oyun-modlari` |
 | Yeni sürüm | `guncellemeler` |
 
-AdSense betiği yalnız ana sayfada ve rehberde bulunur; yasal sayfalarda, destekte ve davet sayfasında yoktur.
+AdSense betiği yalnız ana sayfada, rehberde, kart kataloğunda ve haberlerde bulunur; yasal sayfalarda, destekte ve davet sayfasında yoktur.
 
 ## Tanıtım sayfası
 
