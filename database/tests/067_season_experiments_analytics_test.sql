@@ -135,7 +135,7 @@ BEGIN
   IF r -> 'ads' ->> 'ecpm' IS NOT NULL OR r -> 'ads' ->> 'ad_revenue' IS NOT NULL THEN
     RAISE EXCEPTION '067: olmayan veri uydurulmamali';
   END IF;
-  IF jsonb_array_length(r -> 'retention') <> 3 OR jsonb_array_length(r -> 'daily') <> 30 THEN
+  IF jsonb_array_length(r -> 'retention') <> 4 OR jsonb_array_length(r -> 'daily') <> 30 THEN
     RAISE EXCEPTION '067: analitik bicimi: %', r;
   END IF;
   perform purchase_grant_verified(a, 'ios', 'gems_starter_100', '670001', null, 'production', 'purchased', 40000000, 'TRY');

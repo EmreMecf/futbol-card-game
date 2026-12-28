@@ -1,7 +1,8 @@
 // OYUNCU SİMÜLASYONU — 100'er yapay oyuncu (gerçek sunucu, gerçek PostgreSQL, HTTP)
 //
 //   PGHOST=127.0.0.1 PGUSER=futbol PGPASSWORD=... node tool/ekonomi/oyuncu_simulasyonu.mjs [100] ['yeni|paket']
-//   İkinci değer yalnız adı eşleşen bölümleri çalıştırır ('yeni' hep gerekir).
+//   İkinci değer yalnız adı eşleşen bölümleri çalıştırır ('yeni' hep gerekir;
+//   Günün Maçı bölümleri için 'oyuncu maçı' da gerekir: ilk maçtan önce kapalıdır).
 //
 // SENTETİKTİR: robotların sayıları gerçek oyuncu verisi olarak sunulmaz.
 // bot_e2e.mjs gibi kendi GEÇİCİ veritabanını kurar, sunucuyu ayrı portta açar ve
@@ -230,6 +231,7 @@ try {
       let m, kayip = 0;
       while (!m && Date.now() - t < 60000) {
         const r = await iste(o, 'POST', '/daily-match/start', { search_id: id });
+        if (r.durum >= 400) o.ret = `${r.durum} ${r.veri?.code}`;
         if (Math.random() < 0.2) kayip++; // cevap yolda kayboldu
         else m = r.veri?.match_id;
         if (!m) await bekle(aralik);
@@ -237,7 +239,7 @@ try {
       const sure = (Date.now() - t) / 1000;
       return { m, sure, kayip, gecikme: sure - 20 - ((kayip + 1) * aralik) / 1000 };
     });
-    kontrol('kimse sonsuz aramada kalmadı', son.every((x) => x.m && x.gecikme < 3), `en uzun ${Math.max(...son.map((x) => x.sure)).toFixed(1)} sn, ${son.reduce((t, x) => t + x.kayip, 0)} kayıp cevap`);
+    kontrol('kimse sonsuz aramada kalmadı', son.every((x) => x.m && x.gecikme < 3), `en uzun ${Math.max(...son.map((x) => x.sure)).toFixed(1)} sn, ${son.reduce((t, x) => t + x.kayip, 0)} kayıp cevap, maçsız kalan: ${son.map((x, i) => (x.m ? '' : oyuncular[i].ret ?? 'nedensiz')).filter(Boolean).join(', ') || 'yok'}`);
     const bot = Number(sql(`select count(*) from matches m join users u on u.id in (m.player1_id, m.player2_id) and u.is_bot where m.id = any (array['${son.map((x) => x.m).filter(Boolean).join("','")}']::uuid[])`));
     console.log(`  ${bot} oyuncuya bot, ${N - bot} oyuncuya gerçek rakip geldi; süre p50 ${yuzdelik(son.map((x) => x.sure), 0.5).toFixed(1)} sn, p95 ${yuzdelik(son.map((x) => x.sure), 0.95).toFixed(1)} sn`);
     sql("select surrender_match(player1_id, id) from matches where status = 'active'");

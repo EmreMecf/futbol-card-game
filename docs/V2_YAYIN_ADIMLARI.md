@@ -98,6 +98,11 @@ Altın oranı ve sandıklar aynı kalır; kimsenin kartı silinmez. Yalnız sunu
 
 Yapay oyuncularla 20.800 altında ucuz paket ve takas yolu: ortalama Efsane 2,4 → 0,6; Elmas 18 → 7.
 
+## Günün teklifi ve ölçüm: 125 ve 126
+
+Önce sunucu, sonra mobil yapı yayımlanır. Günlükte `Hazir: 125 migration dogrulandi` yazar (020 depoda yoktur). Eski uygulama
+çalışmayı sürdürür. Sıra, kontrol listesi ve geri dönüş: [FINAL_RELEASE_CHECKLIST.md](FINAL_RELEASE_CHECKLIST.md).
+
 ## Açılan ve kapalı kalan özellikler
 
 Açılır: kısa akademi, maçın kırılma anı, Bronz Kupası, albümler, dostluk rövanşı, kulüpler, yeni düzen, Günün Maçı,

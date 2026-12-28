@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../../../core/audio/game_audio.dart';
@@ -36,13 +37,15 @@ class StoreViewModel extends BaseViewModel {
     this._repository,
     this._session, {
     Future<DailyShopStatus?> Function()? dailyOffer,
-    Future<PackOpenResult> Function(String key)? buyDailyOffer,
+    Future<PackOpenResult> Function(String key, String? offerId)? buyDailyOffer,
+    Future<PackOpenResult?> Function(String key)? findDailyOrder,
     OnceOperation? once,
   })  // ignore: prefer_initializing_formals
       : _ayniOturum = _session.captureSession(),
         _teklifSor = dailyOffer,
         // ignore: prefer_initializing_formals
         _teklifAl = buyDailyOffer,
+        _teklifSiparisi = findDailyOrder,
         _tekSefer = once ?? OnceOperation();
 
   final OnceOperation _tekSefer;
@@ -50,7 +53,9 @@ class StoreViewModel extends BaseViewModel {
 
   // 044: GÜNÜN TEKLİFİ (kayıt yoksa ya da anahtar kapalıysa yok)
   final Future<DailyShopStatus?> Function()? _teklifSor;
-  final Future<PackOpenResult> Function(String key)? _teklifAl;
+  final Future<PackOpenResult> Function(String key, String? offerId)? _teklifAl;
+  final Future<PackOpenResult?> Function(String key)? _teklifSiparisi;
+  Timer? _teklifSaati;
   DailyShopStatus? _teklif;
   DailyShopStatus? get dailyOffer => _ayniOturum() && (_teklif?.enabled ?? false) ? _teklif : null;
   bool get canBuyDailyOffer {
@@ -114,6 +119,11 @@ class StoreViewModel extends BaseViewModel {
   // ------------------------------------------------------------------
   static const _teklifNiyeti = 'gunun_teklifi';
 
+  /// Her teklif ayrı niyettir: gece yarısından sonraki alış, dünkü teklifin
+  /// sonucu bilinmeyen anahtarını kullanmaz. Kimlik göndermeyen eski sunucuda
+  /// ve eski sürümün kaydında niyet yalındır.
+  static String _teklifNiyetiOf(DailyShopStatus t) => t.offerId == null ? _teklifNiyeti : '$_teklifNiyeti:${t.offerId}';
+
   /// İstek hâlâ yolda olabilir; bu süreden önce "yapılmadı" denmez
   static const _yoldaOlabilir = Duration(minutes: 2);
   static const _yenidenSor = Duration(seconds: 5);
@@ -152,17 +162,19 @@ class StoreViewModel extends BaseViewModel {
         }
         if (r.isFailure) continue;
         if (r.dataOrNull case final acilis?) {
-          await kayit.remove(p.key);
+          await _tekSefer.settle(p.key);
           if (dur()) return;
           _sonAcilis = acilis;
-          await _altiniYaz(p, acilis);
+          final kullanici = _session.user;
+          if (kullanici != null) await _session.updateUser(kullanici.copyWith(coins: acilis.coinsLeft));
+          if (_teklifKaydi(p)) await loadDailyOffer();
           durum = OrderCheck.none;
           break;
         }
         if (p.age < _yoldaOlabilir) {
           durum = OrderCheck.checking;
         } else {
-          await kayit.remove(p.key);
+          await _tekSefer.settle(p.key);
           if (durum == OrderCheck.none) durum = OrderCheck.notCharged;
         }
       }
@@ -175,31 +187,20 @@ class StoreViewModel extends BaseViewModel {
     }
   }
 
-  /// Başarı + null: işlem yapılmamış. null: sorulamıyor.
-  Future<Result<PackOpenResult?>?> _siparisSonucu(PendingOperation p) async {
-    if (p.intent != _teklifNiyeti) {
-      final r = await _repository.findOrder(p.intent, idempotencyKey: p.key);
-      // Ucu tanımayan eski sunucu
-      return r.errorOrNull?.type == AppErrorType.unknown ? null : r;
-    }
-    // Günün teklifi günde bir kez alınır: "alındı" diyorsa aynı anahtar ilk
-    // sonucu döner, yeni alış yapmaz.
-    final teklif = _teklif;
-    final al = _teklifAl;
-    if (teklif == null || al == null) return null;
-    if (!teklif.boughtToday) return const Success(null);
-    final r = await Result.guard(() => al(p.key));
-    if (r.errorOrNull?.type == AppErrorType.gameRule && r.errorOrNull?.technicalDetail != 'idempotency_in_progress') {
-      return const Success(null);
-    }
-    return r;
-  }
+  static bool _teklifKaydi(PendingOperation p) => p.intent == _teklifNiyeti || p.intent.startsWith('$_teklifNiyeti:');
 
-  Future<void> _altiniYaz(PendingOperation p, PackOpenResult acilis) async {
-    // Teklifin saklı cevabındaki bakiye o ana aittir; paketinki günceldir (112)
-    if (p.intent == _teklifNiyeti && p.age > _yoldaOlabilir) return;
-    final kullanici = _session.user;
-    if (kullanici != null) await _session.updateUser(kullanici.copyWith(coins: acilis.coinsLeft));
+  /// Başarı + null: işlem yapılmamış. null: sorulamıyor.
+  ///
+  /// Cevap yalnız SUNUCUNUN sipariş kaydından gelir; ekrandaki "bugün alındı"
+  /// bilgisi mağaza açıldığı andan kalma olabilir, kanıt sayılmaz.
+  Future<Result<PackOpenResult?>?> _siparisSonucu(PendingOperation p) async {
+    final sor = _teklifSiparisi;
+    if (_teklifKaydi(p) && sor == null) return null;
+    final r = _teklifKaydi(p)
+        ? await Result.guard(() => sor!(p.key))
+        : await _repository.findOrder(p.intent, idempotencyKey: p.key);
+    // Ucu tanımayan eski sunucu
+    return r.errorOrNull?.type == AppErrorType.unknown ? null : r;
   }
 
   AppException _belirsizse(AppException hata) => !_tekSefer.isUncertain
@@ -221,6 +222,7 @@ class StoreViewModel extends BaseViewModel {
   void dispose() {
     _kapandi = true;
     _kontrolSaati?.cancel();
+    _teklifSaati?.cancel();
     super.dispose();
   }
 
@@ -228,29 +230,48 @@ class StoreViewModel extends BaseViewModel {
     final sor = _teklifSor;
     if (sor == null || !_ayniOturum()) return;
     final teklif = await sor();
-    if (!_ayniOturum()) return;
+    if (_kapandi || !_ayniOturum()) return;
     _teklif = teklif;
+    _teklifSaati?.cancel();
+    if (teklif?.nextResetAt case final bitis?) {
+      // Mağaza açıkken teklif bitince yenisi gelir. Telefonun saati ileriyse
+      // sunucu hâlâ eski teklifi verir; o zaman yarım dakikada bir sorulur.
+      final kalan = bitis.difference(clock.now()) + const Duration(seconds: 1);
+      _teklifSaati = Timer(kalan > Duration.zero ? kalan : const Duration(seconds: 30), loadDailyOffer);
+    }
     safeNotify();
   }
 
   /// 044: günün teklifini al; başarılıysa [lastOpening] dolar (aynı açılış).
+  /// Ekranda görülen teklifin kimliği gönderilir (125): sunucuda teklif
+  /// değiştiyse alış yapılmaz, yenisi yüklenir ve oyuncu yeniden onaylar.
   Future<bool> buyDailyOffer() async {
     final al = _teklifAl;
-    if (al == null || !canBuyDailyOffer) return false;
-    _acilanPaket = dailyOffer!.packSlug;
+    final teklif = dailyOffer;
+    if (al == null || teklif == null || !canBuyDailyOffer) return false;
+    _acilanPaket = teklif.packSlug;
     _sonAcilis = null;
-    safeNotify();
     _kontrol = OrderCheck.none;
-    final sonuc = await _tekSefer.run(_teklifNiyeti, (k) => Result.guard(() => al(k)), isCurrent: _ayniOturum);
+    safeNotify();
+    final sonuc = await _tekSefer.run(
+      _teklifNiyetiOf(teklif),
+      (k) => Result.guard(() => al(k, teklif.offerId)),
+      isCurrent: _ayniOturum,
+    );
     _acilanPaket = null;
     if (!_ayniOturum()) return false;
     if (sonuc.errorOrNull case final hata?) {
+      final degisti = hata.technicalDetail == 'offer_changed';
       setError(_belirsizse(AppException(
-        message: 'Günün teklifi alınamadı. Tekrar dene.'.tr,
+        message: degisti
+            ? 'Günün teklifi yenilendi. Altının harcanmadı; yeni paketi ve fiyatı görüp tekrar onayla.'.tr
+            : 'Günün teklifi alınamadı. Tekrar dene.'.tr,
         technicalDetail: hata.technicalDetail,
         type: hata.type,
       )));
       _belirsizseKontrolEt();
+      // Kesin ret: ekrandaki teklif eskidir (gün döndü ya da başka cihazda alındı)
+      if (!_tekSefer.isUncertain) await loadDailyOffer();
       return false;
     }
     _sonAcilis = sonuc.dataOrNull;

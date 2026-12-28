@@ -225,6 +225,7 @@ Future<void> configureDependencies() async {
         getIt<SessionManager>(),
         dailyOffer: () => getIt<DailyLoopService>().shop(),
         buyDailyOffer: getIt<DailyLoopService>().buyOffer,
+        findDailyOrder: getIt<DailyLoopService>().findOrder,
         once: OnceOperation(
           pending: switch (getIt<SessionManager>().userId) {
             final id? => PendingOperations(id),

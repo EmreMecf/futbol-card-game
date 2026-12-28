@@ -5,6 +5,7 @@ import 'package:shelf_router/shelf_router.dart';
 import '../auth/auth_middleware.dart';
 import '../db/database.dart';
 import '../utils/api_response.dart';
+import '../utils/idempotency.dart';
 import '../utils/row_mappers.dart';
 import '../utils/rule_errors.dart';
 
@@ -126,16 +127,41 @@ Router economyRoutes(Database db) {
     return jsonOk(DailyShopStatus.fromJson(RowMappers.asMap(ham)).toJson());
   });
 
+  // 125: govdedeki offer_id oyuncunun ekranda gordugu tekliftir; o an gecerli
+  // teklif degilse 409 offer_changed doner ve hicbir sey harcanmaz.
+  // Kimlik gondermeyen eski uygulama eskisi gibi calisir.
   router.post('/daily-shop/buy', (Request request) async {
     final userId = requireUserId(request);
+    final anahtar = idempotencyKeyOf(request);
+    final teklif = (await readJsonBody(request))['offer_id'];
+    if (teklif != null && teklif is! String) {
+      throw const ApiException('Teklif kimligi gecersiz.', code: 'offer_id_invalid');
+    }
     return withRuleCodes(() async {
-      final ham = RowMappers.asMap(await db.scalar('select buy_daily_offer(@u::uuid)', params: {'u': userId}));
-      return jsonOk({
-        'offer': ham['offer'],
-        'pack': RowMappers.packResult(ham['pack']).toJson(),
-      });
+      final ham = await db.scalar(
+        'select buy_daily_offer(@u::uuid, @o, @k)',
+        params: {'u': userId, 'o': teklif, 'k': anahtar},
+      );
+      return jsonOk(_teklifSonucu(ham));
     });
   });
 
+  // Cevabi kaybolan alis yapildi mi? Istemci ayni Idempotency-Key ile sorar.
+  // Hicbir sey satin almaz; `result: null` altin harcanmadi demektir.
+  router.get('/daily-shop/order', (Request request) async {
+    final userId = requireUserId(request);
+    final anahtar = idempotencyKeyOf(request);
+    if (anahtar == null) {
+      throw const ApiException('Istek kimligi (Idempotency-Key) eksik.', code: 'idempotency_key_required');
+    }
+    final ham = await db.scalar('select daily_offer_order(@u::uuid, @k)', params: {'u': userId, 'k': anahtar});
+    return jsonOk({'result': ham == null ? null : _teklifSonucu(ham)});
+  });
+
   return router;
+}
+
+Map<String, dynamic> _teklifSonucu(Object? ham) {
+  final m = RowMappers.asMap(ham);
+  return {'offer': m['offer'], 'pack': RowMappers.packResult(m['pack']).toJson()};
 }

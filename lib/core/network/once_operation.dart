@@ -29,6 +29,14 @@ class OnceOperation {
 
   void reset() => _niyet = _anahtar = null;
 
+  /// [key] ile giden işlemin sonucu başka yoldan öğrenildi (sipariş sorgusu):
+  /// kayıt silinir ve sonraki istek YENİ anahtar alır. Bellekteki başka bir
+  /// anahtara dokunulmaz.
+  Future<void> settle(String key) async {
+    if (_anahtar == key) reset();
+    await pending?.remove(key);
+  }
+
   Future<Result<T>> run<T>(
     String intent,
     Future<Result<T>> Function(String key) call, {

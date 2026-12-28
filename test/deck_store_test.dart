@@ -294,7 +294,7 @@ void main() {
         dailyOffer: () async => DailyShopStatus(
             enabled: true, packSlug: 'standard', name: 'Standart Paket', cardCount: 5,
             price: 500, discountPct: 25, discountedPrice: 375, boughtToday: alindi),
-        buyDailyOffer: (_) async {
+        buyDailyOffer: (_, _) async {
           alindi = true;
           return const PackOpenResult(packSlug: 'standard', packName: 'Standart Paket', coinsLeft: 625);
         },
@@ -314,7 +314,7 @@ void main() {
       await session.updateUser(const UserModel(id: 'u1', username: 'test', coins: 100));
       final yeni = StoreViewModel(repo, session,
           dailyOffer: () async => const DailyShopStatus(enabled: true, packSlug: 'standard', discountedPrice: 375),
-          buyDailyOffer: (_) async {
+          buyDailyOffer: (_, _) async {
             cagri++;
             return const PackOpenResult(packSlug: 'standard', packName: '');
           });
@@ -428,7 +428,7 @@ void main() {
         repo,
         session,
         dailyOffer: () async => const DailyShopStatus(enabled: true, packSlug: 'standard', discountedPrice: 375),
-        buyDailyOffer: (_) async {
+        buyDailyOffer: (_, _) async {
           await hesapDegistir();
           return const PackOpenResult(packSlug: 'standard', packName: 'S', coinsLeft: 625);
         },

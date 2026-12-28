@@ -36,9 +36,20 @@ class DailyLoopService {
   }
 
   /// Günün teklifini al: paket açılır, sonuç açılış animasyonuna gider.
-  /// Cevabı kaybolan alış aynı [key] ile sorulunca ilk sonucu döner.
-  Future<PackOpenResult> buyOffer(String key) async {
-    final cevap = await _api.postIdempotent('/economy/daily-shop/buy', anahtar: key);
+  /// [offerId] oyuncunun ekranda gördüğü tekliftir; sunucuda değiştiyse alış
+  /// yapılmaz (`offer_changed`). Cevabı kaybolan alış aynı [key] ile
+  /// tekrarlanınca ilk sonucu döner.
+  Future<PackOpenResult> buyOffer(String key, String? offerId) async {
+    final cevap = await _api.postIdempotent('/economy/daily-shop/buy', anahtar: key, govde: {'offer_id': ?offerId});
     return PackOpenResult.fromJson(cevap['pack'] as Map<String, dynamic>);
+  }
+
+  /// [key] ile gönderilen alış yapıldı mı? Hiçbir şey satın almaz; null: yapılmadı.
+  Future<PackOpenResult?> findOrder(String key) async {
+    final cevap = await _api.get('/economy/daily-shop/order', anahtar: key);
+    return switch (cevap['result']) {
+      {'pack': final Map<String, dynamic> paket} => PackOpenResult.fromJson(paket),
+      _ => null,
+    };
   }
 }

@@ -70,14 +70,17 @@ class IapStoreClient implements StoreClient {
   Future<void> complete(StorePurchase p, {bool consume = false}) async {
     final d = p.raw;
     if (d is! PurchaseDetails) return;
+    String? tuketilemedi;
     if (consume && Platform.isAndroid && d.status != PurchaseStatus.pending) {
       // Tüketme teslimi de onaylar; ayrıca acknowledge gerekmez
       final r = await _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>().consumePurchase(d);
       if (r.responseCode == BillingResponse.ok) return;
-      // Tüketilemediyse en azından onayla (Google 3 gün sonra iade etmesin);
-      // ürün bir sonraki açılışta [unfinished] ile yeniden tüketilmeye çalışılır.
+      // Tüketilemediyse en azından onayla (Google 3 gün sonra iade etmesin)
+      tuketilemedi = r.responseCode.name;
     }
     if (d.pendingCompletePurchase) await _iap.completePurchase(d);
+    // Çağıran yeniden denesin: tüketilmeyen paket bir daha satın alınamaz
+    if (tuketilemedi != null) throw StateError('tuketilemedi: $tuketilemedi');
   }
 
   @override
