@@ -22,7 +22,8 @@ aşağıdaki adımlar bir insan tarafından yapılmalı (hesap gerektirir).
 | Geçiş birimi (093) | `--dart-define=ADMOB_INTERSTITIAL_ANDROID=...` | `--dart-define=ADMOB_INTERSTITIAL_IOS=...` |
 
 Geçiş birimi yayın derlemesinde BOŞ verilirse zorunlu reklam gösterilmez.
-Reklam yerleri ve sayılar: `database/migrations/093_ad_placements.sql`; aralık panelden
+Reklam yerleri ve sayılar: `database/migrations/093_ad_placements.sql`; günlük sandığı sayaç
+bitmeden açan reklam (`daily_chest`, günde 1 bronz) `127_daily_chest_ad.sql`; aralık panelden
 `interstitial_interval_seconds` ile değişir (120-3600 sn).
 
 Verilmezse Google'ın resmi test kimlikleri kullanılır (gerçek gelir yok, hesap riski yok).

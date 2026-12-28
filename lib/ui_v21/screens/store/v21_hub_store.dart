@@ -2,15 +2,18 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_models/shared_models.dart' show DailyStatus;
 
 import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/period_ticker.dart';
+import '../../../features/chests/domain/chest_texts.dart';
 import '../../../features/daily/domain/daily_texts.dart';
 import '../../../features/daily/presentation/daily_chest_state.dart';
 import '../../../shared/widgets/error_snackbar.dart';
 import '../../ui_v21.dart';
 import '../events/v21_event_card.dart';
+import '../monetization/v21_ad_widgets.dart';
 
 /// 106: yeni düzenin mağaza parçaları (`arena_hub_v1`).
 ///
@@ -269,30 +272,53 @@ class _V21StoreDailyRowState extends State<V21StoreDailyRow> with PeriodTicker, 
     );
   }
 
+  /// [offer]: sayaç bitmeden reklamla açma; yoksa kutu "ALINDI" der
+  Widget _dailyTile(DailyStatus d, {V21ChestAd? offer}) {
+    // Seri günü alınan sandık gümüştür, reklamınki değil: kutu verileceği gösterir
+    final type = offer?.chestType ?? d.chestType;
+    final k = widget.scale;
+    final reset = d.nextResetAt;
+    return _Tile(
+      key: const Key('magaza-gunluk-sandik'),
+      title: '{sandik} SANDIK'.trArgs({'sandik': V21Format.upper(DailyPanelTexts.sandikAdi(type))}),
+      line: 'Seri {streak}'.trArgs({'streak': d.streak}),
+      countdown: d.claimedToday && reset != null
+          ? V21Countdown(
+              until: reset,
+              onDone: () => unawaited(refreshPeriod()),
+              style: V21Type.title(16 * k, color: V21Colors.goldTop),
+            )
+          : null,
+      art: V21ChestArt.tier(type, width: 78 * k),
+      button: !d.claimedToday
+          ? 'ÜCRETSİZ'.tr
+          : offer != null
+          ? 'REKLAMLA AÇ'.tr
+          : 'ALINDI'.tr,
+      highlight: !d.claimedToday,
+      status: claiming || (offer?.busy ?? false)
+          ? V21ButtonStatus.loading
+          : d.claimedToday && offer == null
+          ? V21ButtonStatus.disabled
+          : V21ButtonStatus.normal,
+      scale: k,
+      onPressed: d.claimedToday ? offer?.watch : _claim,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final k = widget.scale;
     final d = dailyStatus;
-    final next = nextChestIn;
     final tiles = [
       if (d != null && d.enabled)
-        _Tile(
-          key: const Key('magaza-gunluk-sandik'),
-          title: '{sandik} SANDIK'.trArgs({'sandik': V21Format.upper(DailyPanelTexts.sandikAdi(d.chestType))}),
-          line: d.claimedToday && next != null
-              ? 'Yenisi {t} sonra'.trArgs({'t': V21Format.shortDuration(next.inSeconds)})
-              : 'Seri {streak}'.trArgs({'streak': d.streak}),
-          art: V21ChestArt.tier(d.chestType, width: 78 * k),
-          button: d.claimedToday ? 'ALINDI'.tr : 'ÜCRETSİZ'.tr,
-          highlight: !d.claimedToday,
-          status: d.claimedToday
-              ? V21ButtonStatus.disabled
-              : claiming
-              ? V21ButtonStatus.loading
-              : V21ButtonStatus.normal,
-          scale: k,
-          onPressed: d.claimedToday ? null : _claim,
-        ),
+        // Alınınca kutu yeniden kurulur: reklam hakkı o anda sorulur
+        d.claimedToday
+            ? V21DailyChestAd(
+                onRewarded: () => chestInventoryChanged.value++,
+                builder: (_, offer) => _dailyTile(d, offer: offer),
+              )
+            : _dailyTile(d),
       _Tile(
         key: const Key('magaza-sandiklar'),
         title: 'SANDIKLAR'.tr,
@@ -328,6 +354,9 @@ class _V21StoreDailyRowState extends State<V21StoreDailyRow> with PeriodTicker, 
 class _Tile extends StatelessWidget {
   final String title;
   final String line;
+
+  /// Verilirse [line] yerine "Yeni sandık" ve sayaç yazar
+  final Widget? countdown;
   final Widget art;
   final String button;
   final bool highlight;
@@ -339,6 +368,7 @@ class _Tile extends StatelessWidget {
     super.key,
     required this.title,
     required this.line,
+    this.countdown,
     required this.art,
     required this.button,
     this.highlight = false,
@@ -351,6 +381,13 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = scale;
+    final label = Text(
+      countdown == null ? line : 'Yeni sandık'.tr,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: V21Type.label(11 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
+    );
     return Container(
       padding: EdgeInsets.fromLTRB(6 * k, 8 * k, 6 * k, 8 * k),
       decoration: BoxDecoration(
@@ -372,13 +409,9 @@ class _Tile extends StatelessWidget {
           ),
           Expanded(
             child: Center(
-              child: Text(
-                line,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: V21Type.label(11 * k, weight: FontWeight.w700, color: V21Colors.textMuted),
-              ),
+              child: countdown == null
+                  ? label
+                  : Column(mainAxisSize: MainAxisSize.min, children: [label, ?countdown]),
             ),
           ),
           SizedBox(height: 6 * k),

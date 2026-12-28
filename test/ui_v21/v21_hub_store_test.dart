@@ -6,12 +6,17 @@ import 'package:futbol_card/core/di/injection.dart';
 import 'package:futbol_card/core/network/api_client.dart';
 import 'package:futbol_card/core/router/app_routes.dart';
 import 'package:futbol_card/core/theme/app_theme.dart';
+import 'package:futbol_card/features/chests/domain/chest_texts.dart';
 import 'package:futbol_card/features/daily/data/daily_service.dart';
 import 'package:futbol_card/features/energy/match_energy.dart';
 import 'package:futbol_card/features/hub/arena_hub.dart';
 import 'package:futbol_card/features/monetization/cosmetics/cosmetic_shop.dart';
 import 'package:futbol_card/features/monetization/purchase/purchase_controller.dart';
+import 'package:futbol_card/features/monetization/monetization_api.dart';
+import 'package:futbol_card/features/monetization/monetization_models.dart';
 import 'package:futbol_card/features/monetization/purchase/store_client.dart';
+import 'package:futbol_card/features/monetization/rewarded_ad_controller.dart';
+import 'package:futbol_card/features/monetization/rewarded_ad_provider.dart';
 import 'package:futbol_card/features/social/social_api.dart';
 import 'package:futbol_card/features/store/presentation/viewmodel/store_view_model.dart';
 import 'package:futbol_card/ui_v21/screens/store/v21_store_screen.dart';
@@ -65,6 +70,50 @@ class _Gunluk implements DailyLoopService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Sandık reklamı: sunucu bir hak verir, izlenince biter
+class _ReklamApi extends MonetizationApi {
+  _ReklamApi() : super(_NoApi());
+  AdPlacement? acilan;
+
+  @override
+  Future<AdStatus> status() async => AdStatus.fromJson({
+    'placements': {
+      'daily_chest': {
+        'placement': 'daily_chest',
+        'eligible': acilan == null,
+        'reason': acilan == null ? null : 'placement_limit',
+        'reward': {'type': 'chest', 'chest_type': 'bronze', 'amount': 1},
+        'remaining_today': acilan == null ? 1 : 0,
+      },
+    },
+  });
+  @override
+  Future<AdSession> createSession(AdPlacement placement, {String? targetId}) async {
+    acilan = placement;
+    return const AdSession(
+      sessionId: 's1', ssvUserId: 'u1', customData: 's1', reward: AdReward(type: 'chest', amount: 1, chestType: 'bronze'),
+    );
+  }
+
+  @override
+  Future<AdSessionState> event(String id, String olay) async => const AdSessionState(status: 'reserved');
+  @override
+  Future<AdSessionState> sessionState(String id) async => const AdSessionState(status: 'granted');
+}
+
+class _ReklamVar implements RewardedAdProvider {
+  @override
+  Future<bool> ensureConsent() async => true;
+  @override
+  Future<bool> canShowAds() async => true;
+  @override
+  Future<bool> load({required String ssvUserId, required String customData, bool personalized = false}) async => true;
+  @override
+  Future<AdShowResult> show() async => AdShowResult.earned;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 class _Enerji extends MatchEnergyController {
@@ -265,7 +314,11 @@ void main() {
     gunluk.yeniGun = clock.now().add(const Duration(hours: 2));
     await kur(t, const Size(390, 844));
     expect(find.text('ALINDI'), findsOneWidget);
-    expect(find.textContaining('Yenisi 1 sa'), findsOneWidget);
+    final sayac = find.descendant(of: find.byType(V21Countdown), matching: find.byType(Text));
+    expect(t.widget<Text>(sayac).data, startsWith('1:59:'));
+    final ilk = t.widget<Text>(sayac).data;
+    await t.pump(const Duration(seconds: 1));
+    expect(t.widget<Text>(sayac).data, isNot(ilk));
     await t.pump(const Duration(hours: 2, minutes: 1));
     await t.pump();
     expect(find.text('ALINDI'), findsNothing);
@@ -274,6 +327,51 @@ void main() {
     final once = gunluk.sorgu;
     await t.pump(const Duration(minutes: 30));
     expect(gunluk.sorgu, once);
+  });
+
+  testWidgets('sayaç bitmeden reklamla bir sandık daha açılır; hak bitince ALINDI yazar', (t) async {
+    final reklam = _ReklamApi();
+    getIt.registerFactory<RewardedAdController>(
+      () => RewardedAdController(reklam, _ReklamVar(), foreground: () => true),
+    );
+    await kur(t, const Size(390, 844));
+    // Ücretsiz sandık dururken reklam teklif edilmez
+    expect(find.text('REKLAMLA AÇ'), findsNothing);
+    gunluk.yeniGun = clock.now().add(const Duration(hours: 2));
+    await t.ensureVisible(find.text('ÜCRETSİZ'));
+    await t.tap(find.text('ÜCRETSİZ'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 6));
+    expect(find.byType(V21Countdown), findsOneWidget);
+    var degisim = 0;
+    void say() => degisim++;
+    chestInventoryChanged.addListener(say);
+    addTearDown(() => chestInventoryChanged.removeListener(say));
+    // Alınan sandık gümüş, reklamınki bronz: kutu verilecek olanı yazar
+    expect(find.text('BRONZ SANDIK'), findsOneWidget);
+    await t.tap(find.text('REKLAMLA AÇ'));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(reklam.acilan, AdPlacement.dailyChest);
+    expect(find.textContaining('Bronz sandık'), findsOneWidget);
+    await t.tap(find.text('TAMAM'));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(degisim, 1);
+    expect(find.text('REKLAMLA AÇ'), findsNothing);
+    expect(find.text('ALINDI'), findsOneWidget);
+    expect(find.text('GÜMÜŞ SANDIK'), findsOneWidget);
+    expect(find.byType(V21Countdown), findsOneWidget);
+  });
+
+  testWidgets('dar ekranda sayaç ve reklam düğmesi taşmaz', (t) async {
+    getIt.registerFactory<RewardedAdController>(() => RewardedAdController(_ReklamApi(), _ReklamVar()));
+    gunluk.yeniGun = clock.now().add(const Duration(hours: 23));
+    await kur(t, const Size(320, 568));
+    expect(t.takeException(), isNull);
+    expect(find.text('REKLAMLA AÇ'), findsOneWidget);
   });
 
   testWidgets('uygulama öne gelince sandık yenilenir; kopuk bağlantı kutuyu silmez', (t) async {

@@ -16,6 +16,8 @@ const _yerlesimler = {
   'daily_reward', 'chest_speedup', 'post_match',
   // 093
   'post_match_coins', 'post_match_gems', 'energy_refill',
+  // 127
+  'daily_chest',
 };
 
 /// İstemci platformu ve sürümü (kapı kontrolü için). Sunucu bunlara

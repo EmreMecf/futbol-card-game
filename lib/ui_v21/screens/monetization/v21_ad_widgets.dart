@@ -192,6 +192,60 @@ class V21EnergyAdOffer extends StatelessWidget {
   );
 }
 
+/// Sandık reklamı teklifi: verilecek sandık ve izletme işlevi
+typedef V21ChestAd = ({String chestType, bool busy, VoidCallback watch});
+
+/// GÜNLÜK SANDIK (127): sayaç bitmeden bir sandık daha almak için reklam.
+/// [builder]'a teklif verilir; sunucu açmadıysa, hak bittiyse ya da
+/// platformda reklam yoksa null gelir.
+class V21DailyChestAd extends StatefulWidget {
+  final VoidCallback onRewarded;
+  final Widget Function(BuildContext context, V21ChestAd? offer) builder;
+  const V21DailyChestAd({super.key, required this.onRewarded, required this.builder});
+
+  @override
+  State<V21DailyChestAd> createState() => _V21DailyChestAdState();
+}
+
+class _V21DailyChestAdState extends State<V21DailyChestAd> {
+  final _ads = _yeniDenetleyici();
+
+  @override
+  void initState() {
+    super.initState();
+    _ads?.refreshStatus();
+  }
+
+  @override
+  void dispose() {
+    _ads?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _watch(RewardedAdController ads) async {
+    final result = await runRewardedAd(context, ads, AdPlacement.dailyChest);
+    if (mounted && result == AdLifecycleState.rewardGranted) widget.onRewarded();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ads = _ads;
+    if (ads == null) return widget.builder(context, null);
+    return ListenableBuilder(
+      listenable: ads,
+      builder: (context, _) {
+        final e = ads.status?.of(AdPlacement.dailyChest);
+        return widget.builder(
+          context,
+          e != null && e.eligible
+              ? (chestType: e.reward.chestType, busy: ads.busy, watch: () => unawaited(_watch(ads)))
+              : null,
+        );
+      },
+    );
+  }
+}
+
 class _AdOffer extends StatefulWidget {
   final List<AdPlacement> placements;
   final String? targetId;

@@ -145,7 +145,19 @@ class _DailyChipState extends State<_DailyChip> with PeriodTicker, DailyChestSta
   @override
   Widget build(BuildContext context) {
     final d = dailyStatus;
-    if (d == null || !d.enabled || d.claimedToday) return const SizedBox.shrink();
+    if (d == null || !d.enabled) return const SizedBox.shrink();
+    if (d.claimedToday) {
+      final reset = d.nextResetAt;
+      if (reset == null) return const SizedBox.shrink();
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Yeni sandık'.tr, style: wBody(18)),
+          const SizedBox(width: 8),
+          V21Countdown(until: reset, onDone: () => unawaited(refreshPeriod()), style: wTitle(24)),
+        ],
+      );
+    }
     return SizedBox(
       width: 210,
       height: 46,

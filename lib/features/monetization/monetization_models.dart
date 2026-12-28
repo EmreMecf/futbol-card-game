@@ -1,5 +1,6 @@
 import '../../core/config/client_platform.dart';
 import '../../core/l10n/app_language.dart';
+import '../daily/domain/daily_texts.dart';
 
 export '../../core/config/client_platform.dart' show clientPlatform;
 
@@ -29,7 +30,9 @@ enum AdPlacement {
   // 093
   postMatchCoins('post_match_coins'),
   postMatchGems('post_match_gems'),
-  energyRefill('energy_refill');
+  energyRefill('energy_refill'),
+  // 127
+  dailyChest('daily_chest');
 
   final String code;
   const AdPlacement(this.code);
@@ -42,11 +45,14 @@ int _i(Object? v, [int d = 0]) => v is num ? v.toInt() : int.tryParse('$v') ?? d
 class AdReward {
   final String type;
   final int amount;
-  const AdReward({required this.type, required this.amount});
+
+  /// Ödül sandıksa türü ('bronze', 'silver')
+  final String chestType;
+  const AdReward({required this.type, required this.amount, this.chestType = ''});
 
   factory AdReward.fromJson(Object? j) {
     final m = j is Map ? j : const {};
-    return AdReward(type: m['type']?.toString() ?? '', amount: _i(m['amount']));
+    return AdReward(type: m['type']?.toString() ?? '', amount: _i(m['amount']), chestType: m['chest_type']?.toString() ?? '');
   }
 
   bool get isCoins => type == 'coins';
@@ -54,6 +60,7 @@ class AdReward {
 
   bool get isGems => type == 'gems';
   bool get isMatchEnergy => type == 'match_energy';
+  bool get isChest => type == 'chest';
   bool get isStylePoints => type == 'style_points';
 
   /// "10 stil puanı", "Sandık süresi −10 dk"
@@ -63,6 +70,7 @@ class AdReward {
     if (isMatchEnergy) return '{n} enerji'.trArgs({'n': amount});
     if (isCoins) return '{n} altın'.trArgs({'n': amount});
     if (isChestMinutes) return 'Sandık süresi −{n} dk'.trArgs({'n': amount});
+    if (isChest) return '{ad} sandık'.trArgs({'ad': DailyPanelTexts.sandikAdi(chestType)});
     return '$amount';
   }
 }

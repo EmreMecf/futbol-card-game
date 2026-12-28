@@ -125,6 +125,7 @@ class WebStore extends StatelessWidget {
                     builder: (context) => WPanel(
                       title: 'SANDIKLAR'.tr,
                       icon: wImage('chest_small', fit: BoxFit.contain),
+                      trailing: const _DailyChip(),
                       child: _ChestSlots(vm: context.watch<ChestsViewModel>()),
                     ),
                   ),
