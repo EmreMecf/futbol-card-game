@@ -100,8 +100,10 @@ begin
   b := pg_temp.oyuncu('gd_b');
 
   -- ================== 0) KAPALI ==================
-  perform pg_temp.beklenen('daily_loop kapali gelir', economy_flag('daily_loop'), false);
-  perform pg_temp.beklenen('daily_shop kapali gelir', economy_flag('daily_shop'), false);
+  -- 128'den beri ikisi de acik gelir; kapali davranis elle kapatilarak denenir
+  perform pg_temp.beklenen('daily_loop acik gelir', economy_flag('daily_loop'), true);
+  perform pg_temp.beklenen('daily_shop acik gelir', economy_flag('daily_shop'), true);
+  perform pg_temp.bayrak(989, '{"daily_loop": false, "daily_shop": false}');
   perform pg_temp.beklenen('pack_duplicates_v2 kapali gelir', economy_flag('pack_duplicates_v2'), false);
   perform pg_temp.hata_bekle('kapali: gunluk sandik yok', format('select claim_daily_chest(%L)', a), 'daily_disabled');
   perform pg_temp.hata_bekle('kapali: gunluk teklif yok', format('select buy_daily_offer(%L)', a), 'shop_disabled');
