@@ -24,10 +24,18 @@ const webSessionCookie = 'fca_web';
 ///   GET  /api/auth/web/me       -> çerezdeki hesap
 ///   POST /api/auth/web/session  {user_id?} -> oyuna yeni jeton çifti
 ///   POST /api/auth/web/logout   -> çerezi ve jetonunu siler
+///   GET  /api/auth/web/providers -> kabul edilen Google/Apple istemci kimlikleri
 ///
 /// CSRF: her istek [allowOrigin] listesindeki bir Origin başlığı ister;
 /// '*' burada hiçbir kökene izin vermez.
-Router webSessionRoutes(Database db, JwtService jwt, {required String allowOrigin, required bool secureCookie}) {
+Router webSessionRoutes(
+  Database db,
+  JwtService jwt, {
+  required String allowOrigin,
+  required bool secureCookie,
+  Set<String> googleClientIds = const {},
+  Set<String> appleClientIds = const {},
+}) {
   final router = Router();
 
   String cookie(String value, int seconds) =>
@@ -104,6 +112,11 @@ Router webSessionRoutes(Database db, JwtService jwt, {required String allowOrigi
     final tokens = await issueTokens(db, jwt, userId, row['username'] as String);
     return renew(request, AuthResponse(user: profile, tokens: tokens).toJson());
   }));
+
+  // Site düğmeyi yalnız kendi istemci kimliği burada varsa gösterir. Bu
+  // kimlikler gizli değildir (giriş sayfasının kaynağında zaten görünür).
+  router.get('/providers', guarded((Request request) async =>
+      jsonOk({'google': googleClientIds.toList(), 'apple': appleClientIds.toList()})));
 
   router.post('/logout', guarded((Request request) async {
     final token = _readCookie(request);

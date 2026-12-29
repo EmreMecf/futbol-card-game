@@ -59,7 +59,8 @@ void main() {
   setUp(() {
     db = _Db()..ekle(jwt.hashRefreshToken('giris-jetonu'), 'u1', DateTime.now().toUtc().add(const Duration(days: 30)));
     uc = corsHeaders(allowOrigin: izinli)(
-        errorHandler()(webSessionRoutes(db, jwt, allowOrigin: izinli, secureCookie: true).call));
+        errorHandler()(webSessionRoutes(db, jwt, allowOrigin: izinli, secureCookie: true,
+            googleClientIds: {'g-web'}, appleClientIds: {'a-web'}).call));
   });
 
   Future<Response> gonder(String yontem, String yol, {Object? govde, String? cerez, String? koken = _site}) async =>
@@ -99,6 +100,10 @@ void main() {
     expect(db.jetonlar.length, once);
     final baska = await oku(await gonder('POST', 'session', cerez: cerez, govde: {'user_id': 'u2'}));
     expect(baska['tokens'], isNotNull);
+  });
+
+  test('açık giriş yöntemlerinin kimlikleri oturum istemeden okunur', () async {
+    expect(await oku(await gonder('GET', 'providers')), {'google': ['g-web'], 'apple': ['a-web']});
   });
 
   test('çıkıştan sonra eski çerez işe yaramaz', () async {

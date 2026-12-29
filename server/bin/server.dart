@@ -164,7 +164,10 @@ Future<void> main(List<String> args) async {
     Pipeline()
         .addMiddleware(rateLimit(yenilemeSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
         .addHandler(webSessionRoutes(db, jwt,
-            allowOrigin: Env.corsOrigin, secureCookie: Env.deployStage != 'local').call),
+            allowOrigin: Env.corsOrigin,
+            secureCookie: Env.deployStage != 'local',
+            googleClientIds: Env.googleClientIds,
+            appleClientIds: Env.appleClientIds).call),
   );
   api.mount('/auth', (Request r) => r.url.path == 'refresh' ? yenileme(r) : auth(r));
 

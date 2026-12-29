@@ -42,8 +42,26 @@
     <p id="hata" class="hata" role="alert" hidden></p>
     <button class="oyna" id="gonder" type="submit"></button>
   </form>
+  <div id="sosyal" class="sosyal" hidden>
+    <p class="veya">ya da</p>
+    <div id="google-dugme" hidden></div>
+    <button type="button" id="apple-dugme" class="apple" hidden><svg viewBox="0 0 170 170" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M150.4 130.3c-2.5 5.7-5.4 10.9-8.7 15.7-4.6 6.5-8.3 11-11.2 13.5-4.5 4.1-9.3 6.2-14.4 6.3-3.7 0-8.1-1-13.3-3.2-5.2-2.1-9.9-3.1-14.3-3.1-4.6 0-9.5 1-14.7 3.1-5.3 2.1-9.5 3.2-12.8 3.4-4.9.2-9.8-1.9-14.7-6.5-3.1-2.7-7.1-7.4-11.8-14.1-5-7.1-9.2-15.3-12.5-24.7-3.5-10.1-5.2-19.9-5.2-29.4 0-10.9 2.3-20.2 7-28.1 3.7-6.3 8.6-11.3 14.7-15 6.2-3.7 12.8-5.5 19.9-5.7 3.9 0 9 1.2 15.4 3.6 6.3 2.4 10.4 3.6 12.2 3.6 1.3 0 5.8-1.4 13.4-4.2 7.2-2.6 13.2-3.7 18.2-3.2 13.5 1.1 23.6 6.4 30.3 16-12 7.3-18 17.5-17.9 30.7.1 10.2 3.8 18.8 11.2 25.5 3.3 3.1 7 5.6 11.2 7.3-.9 2.6-1.9 5.1-2.9 7.5zM119.1 7.2c0 8.1-3 15.7-8.9 22.6-7.1 8.3-15.7 13.1-25.1 12.4-.1-1-.2-2-.2-3.1 0-7.8 3.4-16.1 9.4-22.9 3-3.4 6.8-6.3 11.5-8.6 4.6-2.3 9-3.5 13.1-3.7.1 1.1.2 2.2.2 3.3z"/></svg> Apple ile devam et</button>
+  </div>
   <p class="meta" data-yalniz="kaydol">Kaydolunca <a href="/kosullar">Kullanım Koşulları</a> geçerli olur. Verilerini nasıl kullandığımız: <a href="/gizlilik">Gizlilik Politikası</a>.</p>
-  <p class="meta" data-yalniz="giris">Hesabını Google ya da Apple ile açtıysan tarayıcıdan henüz giremezsin; telefondaki uygulamayı kullan. Sorun olursa <a href="/destek">desteğe yaz</a>.</p>
+  <p class="meta" data-yalniz="giris">Giremiyor musun? <a href="/destek">Desteğe yaz</a>.</p>
+</section>
+
+<section id="isim" class="kutu" aria-label="Kullanıcı adı seç" hidden>
+  <h1>Adını seç</h1>
+  <form id="isim-form" novalidate>
+    <label>Kullanıcı adı
+      <input name="username" autocomplete="username" maxlength="20">
+      <small>Rakiplerin seni bu adla görecek.</small>
+    </label>
+    <p id="isim-hata" class="hata" role="alert" hidden></p>
+    <button class="oyna" id="isim-gonder" type="submit">Hesap oluştur</button>
+  </form>
+  <p class="meta">Kaydolunca <a href="/kosullar">Kullanım Koşulları</a> geçerli olur. Verilerini nasıl kullandığımız: <a href="/gizlilik">Gizlilik Politikası</a>. <button type="button" class="baglanti" id="isim-vazgec">Vazgeç</button></p>
 </section>
 
 <section id="hesap" class="kutu" aria-label="Hesabım" hidden>

@@ -65,12 +65,16 @@ Giriş yapan oyuncu **Oyna**'ya basınca oyun aynı hesapla açılır.
 * Oturum, API adresindeki HttpOnly `fca_web` çerezindedir (`Path=/api/auth/web`,
   `SameSite=Strict`). Sayfa betikleri okuyamaz, adres çubuğunda jeton taşınmaz.
 * Uçlar: `server/lib/routes/web_session_routes.dart` (`start`, `me`, `session`,
-  `logout`). Her istek `CORS_ORIGIN` listesinde yazılı bir köken ister; `*` yetmez.
+  `logout`, `providers`). Her istek `CORS_ORIGIN` listesinde yazılı bir köken ister; `*` yetmez.
 * Oyun açılışta `session` ucuna sorar (`lib/core/auth/web_session.dart`): sitede hangi
   hesap açıksa ona geçer, sitede çıkış yapıldıysa oyundaki oturumu da kapatır.
 * Tarayıcıda yalnız kullanıcı adı saklanır (`fca_ad`, üst menü için).
-* `/hesap` sayfasında reklam ve dış betik yoktur (`site/_headers`).
-* Google/Apple ile açılmış hesaplar tarayıcıdan giremez; web istemci kimliği gerekir.
+* `/hesap` sayfasında reklam yoktur; dış betik yalnız Google ve Apple giriş
+  düğmeleridir ve oturum kapalıyken yüklenir (`site/_headers`).
+* Google düğmesi, web istemcisi Render'daki `GOOGLE_CLIENT_IDS` içindeyse; Apple
+  düğmesi `com.futbolcard.futbolCard.web` `APPLE_CLIENT_IDS` içindeyse görünür
+  (`/auth/web/providers`). Panel ayarları: `docs/GOOGLE_APPLE_GIRIS_KURULUMU.md`.
+* Oyunun kendi giriş ekranında web'de bu düğmeler yoktur; siteden girilir.
 
 Yayın sırası: Render sunucusu → "Web oyunu yayini" → Access kilidini kaldırma.
 Sunucu eskiyken sayfa "Giriş şu an kullanılamıyor" der, oyun eskisi gibi açılır.
