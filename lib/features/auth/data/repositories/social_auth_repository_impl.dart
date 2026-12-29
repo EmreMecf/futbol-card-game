@@ -9,6 +9,7 @@ import 'package:shared_models/shared_models.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../../../core/auth/session_manager.dart';
+import '../../../../core/auth/web_session.dart';
 import '../../../onboarding/academy_progress.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/error/app_exception.dart';
@@ -26,9 +27,10 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
   final AuthRemoteDataSource _remote;
   final SessionManager _session;
   final WebSocketService _socket;
+  final WebSession _web;
   Future<void>? _googleInit;
 
-  SocialAuthRepositoryImpl(this._remote, this._session, this._socket);
+  SocialAuthRepositoryImpl(this._remote, this._session, this._socket, this._web);
 
   bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -139,6 +141,7 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
       final cevap = AuthResponse.fromJson(json);
       if (username != null) await AcademyProgress.enroll(cevap.user.id);
       await _session.save(tokens: cevap.tokens, user: cevap.user);
+      await _web.link();
       await _socket.reconnect();
       return true;
     });

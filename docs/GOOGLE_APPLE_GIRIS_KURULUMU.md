@@ -71,6 +71,17 @@ GOOGLE_CLIENT_IDS=438252320232-herv722ro3g44n91rsjs65j76fhhankb.apps.googleuserc
 
 Eksik: Android istemcisi (sabit yayın anahtarının SHA-1'i gerekir) ve Apple.
 
+### Site (futbolcardarena.com/hesap)
+
+* **Google:** Web istemcisinin *Authorized JavaScript origins* listesine
+  `https://futbolcardarena.com` ve `https://www.futbolcardarena.com` eklenir.
+* **Apple:** Services ID `com.futbolcard.futbolCard.web`; Primary App ID
+  `com.futbolcard.futbolCard` (aynı kişi telefonda ve sitede aynı hesaba girsin).
+  Domains: `futbolcardarena.com`, `www.futbolcardarena.com`. Return URLs:
+  `https://futbolcardarena.com/hesap`, `https://www.futbolcardarena.com/hesap`.
+  Panel bittikten sonra kimlik Render'da `APPLE_CLIENT_IDS` sonuna virgülle eklenir;
+  düğme ancak o zaman görünür.
+
 ## 5. Yayından önce dene
 
 - [ ] Android, iOS ve web'de yeni hesap: ad seçimi ve başlangıç paketi

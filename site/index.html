@@ -15,6 +15,7 @@
 <meta property="og:image" content="https://futbolcardarena.com/hero.jpg">
 <meta property="og:type" content="website">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7303040925743177" crossorigin="anonymous"></script>
+<script defer src="/oturum.js"></script>
 <script defer src="/landing.js"></script>
 </head>
 <body>
@@ -22,7 +23,11 @@
 <header class="ust">
   <a class="marka" href="/"><img src="/logo.webp" alt="" width="44" height="40">Futbol Card Arena</a>
   <nav class="ust-menu" aria-label="Site"><a href="/rehber/">Rehber</a><a href="/kartlar/">Kartlar</a><a href="/haberler/">Haberler</a></nav>
-  <a class="ust-dugme" href="#indir">Oyunu indir</a>
+  <div class="ust-hesap">
+    <a class="ust-giris" href="/hesap" data-hesap>Giriş</a>
+    <a class="ust-giris ust-kaydol" href="/hesap#kaydol" data-misafir>Kaydol</a>
+    <a class="ust-dugme" href="/hesap" data-oyna>Oyna</a>
+  </div>
 </header>
 
 <main>
@@ -67,6 +72,7 @@
     <p class="rozet"><span class="nokta" aria-hidden="true"></span>Anlık PvP kart futbolu</p>
     <h1 id="baslik"><span class="satir">Kartını seç.</span><span class="satir altin">Sahaya çık.</span></h1>
     <p class="alt">Kartlarını topla, kadronu kur, taktiğini gizlice seç ve birkaç dakikalık maçlarda kazan.</p>
+    <a class="oyna-buyuk" href="/hesap" data-oyna>Oyna<small>Tarayıcıda, indirmeden</small></a>
     <div class="magazalar">
       <a class="magaza" data-magaza="android" href="https://play.google.com/store/apps/details?id=com.futbolcard.futbol_card" rel="noopener"><span class="ikon" aria-hidden="true">▶</span><span><small>Hemen indir</small>Google Play</span></a>
       <a class="magaza" data-magaza="ios" href="#indir" aria-disabled="true"><span class="ikon" aria-hidden="true"></span><span><small>Çok yakında</small>App Store</span></a>

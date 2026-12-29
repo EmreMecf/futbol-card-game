@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:shared_models/shared_models.dart';
 
 import '../../../../core/auth/session_manager.dart';
+import '../../../../core/auth/web_session.dart';
 import '../../../onboarding/academy_progress.dart';
 import '../../../../core/network/websocket_service.dart';
 import '../../../../core/utils/result.dart';
@@ -20,8 +21,9 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remote;
   final SessionManager _session;
   final WebSocketService _socket;
+  final WebSession _web;
 
-  AuthRepositoryImpl(this._remote, this._session, this._socket);
+  AuthRepositoryImpl(this._remote, this._session, this._socket, this._web);
 
   @override
   bool get isSignedIn => _session.isSignedIn;
@@ -32,6 +34,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> restoreSession() async {
     await _session.restore();
+    await _web.sync();
     if (_session.isSignedIn) {
       // Oturum varsa gercek zamanli baglantiyi hemen ac
       unawaited(_socket.reconnect());
@@ -68,6 +71,7 @@ class AuthRepositoryImpl implements AuthRepository {
       try {
         await _remote.signOut(_session.refreshToken);
       } catch (_) {}
+      await _web.end();
 
       await _socket.disconnect();
       await _session.clear();
@@ -90,6 +94,7 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Giris/kayit cevabindan jetonlari kaydeder ve WebSocket'i acar.
   Future<UserModel> _oturumuKur(AuthResponse cevap) async {
     await _session.save(tokens: cevap.tokens, user: cevap.user);
+    await _web.link();
     await _socket.reconnect();
     return cevap.user;
   }

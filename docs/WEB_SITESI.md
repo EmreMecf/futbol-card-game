@@ -54,11 +54,37 @@ listesinde `https://oyna.futbolcardarena.com` zaten var.
 `futbol-card-oyna.pages.dev` Access dışında kalır; `cloudflare/oyna/functions/_middleware.js`
 bu adresi `oyna.futbolcardarena.com` adresine yönlendirir.
 
-Herkese açmak için Access uygulamasını silmek yeterli; vitrine "Tarayıcıda oyna"
-bağlantısı ayrıca eklenir.
+Herkese açmak için Access uygulamasını silmek yeterli. Sitedeki **Oyna** düğmesi
+bu adrese gider; kilit açılana kadar ziyaretçi Cloudflare'in e-posta ekranını görür.
+
+## 3. Sitede giriş ve ortak oturum
+
+`/hesap` sayfasında e-posta ve şifreyle giriş ve kayıt yapılır, hesap özeti görünür.
+Giriş yapan oyuncu **Oyna**'ya basınca oyun aynı hesapla açılır.
+
+* Oturum, API adresindeki HttpOnly `fca_web` çerezindedir (`Path=/api/auth/web`,
+  `SameSite=Strict`). Sayfa betikleri okuyamaz, adres çubuğunda jeton taşınmaz.
+* Uçlar: `server/lib/routes/web_session_routes.dart` (`start`, `me`, `session`,
+  `logout`, `providers`). Her istek `CORS_ORIGIN` listesinde yazılı bir köken ister; `*` yetmez.
+* Oyun açılışta `session` ucuna sorar (`lib/core/auth/web_session.dart`): sitede hangi
+  hesap açıksa ona geçer, sitede çıkış yapıldıysa oyundaki oturumu da kapatır.
+* Tarayıcıda yalnız kullanıcı adı saklanır (`fca_ad`, üst menü için).
+* `/hesap` sayfasında reklam yoktur; dış betik yalnız Google ve Apple giriş
+  düğmeleridir ve oturum kapalıyken yüklenir (`site/_headers`).
+* Google düğmesi, web istemcisi Render'daki `GOOGLE_CLIENT_IDS` içindeyse; Apple
+  düğmesi `com.futbolcard.futbolCard.web` `APPLE_CLIENT_IDS` içindeyse görünür
+  (`/auth/web/providers`). Panel ayarları: `docs/GOOGLE_APPLE_GIRIS_KURULUMU.md`.
+* Oyunun kendi giriş ekranında web'de bu düğmeler yoktur; siteden girilir.
+
+Yayın sırası: Render sunucusu → "Web oyunu yayini" → Access kilidini kaldırma.
+Sunucu eskiyken sayfa "Giriş şu an kullanılamıyor" der, oyun eskisi gibi açılır.
 
 ## Yerelde bakmak
 
 ```
 dart run tool/serve_site.dart 5592
 ```
+
+Girişi denemek için siteyi `http://localhost:5592` adresinden aç, sunucuyu 8080'de
+`DEPLOY_STAGE=local CORS_ORIGIN=http://localhost:5592,http://localhost:5593` ile
+başlat, oyunu 5593'te sun.

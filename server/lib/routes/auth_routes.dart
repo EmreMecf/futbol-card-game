@@ -116,7 +116,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
       print('[UYARI] Baslangic paketi verilemedi ($userId): $e');
     }
 
-    final tokens = await _issueTokens(db, jwt, userId, kullanici['username'] as String);
+    final tokens = await issueTokens(db, jwt, userId, kullanici['username'] as String);
 
     return jsonOk(
       AuthResponse(user: _publicUser(kullanici), tokens: tokens).toJson(),
@@ -167,7 +167,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
 
     await _goruldu(db, userId);
 
-    final tokens = await _issueTokens(db, jwt, userId, kullanici['username'] as String);
+    final tokens = await issueTokens(db, jwt, userId, kullanici['username'] as String);
 
     return jsonOk(
       AuthResponse(user: _publicUser(kullanici), tokens: tokens).toJson(),
@@ -289,7 +289,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
     final userId = oyuncu['id'].toString();
     await _goruldu(db, userId);
 
-    final tokens = await _issueTokens(db, jwt, userId, oyuncu['username'] as String);
+    final tokens = await issueTokens(db, jwt, userId, oyuncu['username'] as String);
     return jsonOk(
       AuthResponse(user: _publicUser(oyuncu), tokens: tokens).toJson(),
       status: yeniHesap ? 201 : 200,
@@ -303,42 +303,10 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
     final body = await readJsonBody(request);
     final refreshToken = requireString(body, 'refresh_token', label: 'Yenileme jetonu');
 
-    final hash = jwt.hashRefreshToken(refreshToken);
-
-    final kayit = await db.queryOne(
-      '''
-      select rt.id, rt.user_id, rt.expires_at, rt.revoked_at,
-             u.username, u.is_banned, u.ban_reason
-      from refresh_tokens rt
-      join users u on u.id = rt.user_id
-      where rt.token_hash = @hash
-      ''',
-      params: {'hash': hash},
-    );
-
     // Kisa sure once yenilenmis jeton bir kez daha kabul edilir: cevap
     // yolda kaybolduysa oyuncunun elinde yalniz eski jeton vardir ve
     // haksiz yere cikis yapmis olurdu. Cikista satir silinir, bu kapsamda degil.
-    final yenilendi = kayit?['revoked_at'] as DateTime?;
-    if (kayit == null ||
-        (yenilendi != null && DateTime.now().toUtc().difference(yenilendi) > refreshReuseWindow)) {
-      throw const ApiException.unauthorized();
-    }
-
-    if (kayit['is_banned'] == true) {
-      throw ApiException(
-        'Hesabiniz askiya alinmis. Sebep: ${kayit['ban_reason'] ?? 'Belirtilmemis'}',
-        status: 403,
-      );
-    }
-
-    final expiresAt = kayit['expires_at'] as DateTime;
-    if (expiresAt.isBefore(DateTime.now().toUtc())) {
-      throw const ApiException(
-        'Oturum suresi doldu. Lutfen tekrar giris yapin.',
-        status: 401,
-      );
-    }
+    final kayit = await validSession(db, jwt, refreshToken, reuse: refreshReuseWindow);
 
     // ROTASYON: Eski jetonu iptal edip yenisini veriyoruz.
     // Boylece calinan bir jeton [refreshReuseWindow] sonunda ise yaramaz.
@@ -347,7 +315,7 @@ Router authRoutes(Database db, JwtService jwt, {SocialTokenVerifier? socialVerif
       params: {'id': kayit['id'].toString()},
     );
 
-    final tokens = await _issueTokens(
+    final tokens = await issueTokens(
       db,
       jwt,
       kayit['user_id'].toString(),
@@ -510,8 +478,50 @@ String _unusablePassword() {
   return base64Url.encode(List<int>.generate(32, (_) => rastgele.nextInt(256)));
 }
 
+/// Yenileme jetonunun satirini dondurur; gecersiz, suresi dolmus ya da
+/// askidaki hesapta hata firlatir. [reuse]: yenilenmis jetonun hala kabul
+/// edildigi sure.
+Future<Map<String, dynamic>> validSession(
+  Database db,
+  JwtService jwt,
+  String refreshToken, {
+  Duration reuse = Duration.zero,
+}) async {
+  final kayit = await db.queryOne(
+    '''
+    select rt.id, rt.user_id, rt.expires_at, rt.revoked_at,
+           u.username, u.is_banned, u.ban_reason
+    from refresh_tokens rt
+    join users u on u.id = rt.user_id
+    where rt.token_hash = @hash
+    ''',
+    params: {'hash': jwt.hashRefreshToken(refreshToken)},
+  );
+
+  final yenilendi = kayit?['revoked_at'] as DateTime?;
+  if (kayit == null || (yenilendi != null && DateTime.now().toUtc().difference(yenilendi) > reuse)) {
+    throw const ApiException.unauthorized();
+  }
+
+  if (kayit['is_banned'] == true) {
+    throw ApiException(
+      'Hesabiniz askiya alinmis. Sebep: ${kayit['ban_reason'] ?? 'Belirtilmemis'}',
+      status: 403,
+    );
+  }
+
+  final expiresAt = kayit['expires_at'] as DateTime;
+  if (expiresAt.isBefore(DateTime.now().toUtc())) {
+    throw const ApiException(
+      'Oturum suresi doldu. Lutfen tekrar giris yapin.',
+      status: 401,
+    );
+  }
+  return kayit;
+}
+
 /// Access + refresh jeton cifti uretir, refresh'i veritabanina yazar.
-Future<AuthTokens> _issueTokens(
+Future<AuthTokens> issueTokens(
   Database db,
   JwtService jwt,
   String userId,

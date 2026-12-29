@@ -56,6 +56,7 @@ import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:futbol_card_server/routes/leaderboard_routes.dart';
 import 'package:futbol_card_server/routes/tournament_routes.dart';
+import 'package:futbol_card_server/routes/web_session_routes.dart';
 
 /// Futbol Kart sunucusu.
 ///
@@ -157,6 +158,17 @@ Future<void> main(List<String> args) async {
       rateLimit(sinir, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops)(authUclari);
   final auth = sinirli(authSiniri);
   final yenileme = sinirli(yenilemeSiniri);
+  // Site ile web oyununun ortak oturumu. '/auth'tan önce bağlanmalı.
+  api.mount(
+    '/auth/web',
+    Pipeline()
+        .addMiddleware(rateLimit(yenilemeSiniri, trustProxy: Env.trustProxy, proxyHops: Env.trustProxyHops))
+        .addHandler(webSessionRoutes(db, jwt,
+            allowOrigin: Env.corsOrigin,
+            secureCookie: Env.deployStage != 'local',
+            googleClientIds: Env.googleClientIds,
+            appleClientIds: Env.appleClientIds).call),
+  );
   api.mount('/auth', (Request r) => r.url.path == 'refresh' ? yenileme(r) : auth(r));
 
   // Korumali uc noktalar (jeton GEREKLI)
