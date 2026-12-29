@@ -149,6 +149,9 @@ String redactUrl(Uri url) {
 /// listenin ilki yazılır ve tarayıcı isteği engeller. Jetonlar çerezde
 /// değil Authorization başlığında taşındığı için '*' doğrudan hesap ele
 /// geçirmeye yol açmaz, ama kısıtlamak iyi uygulamadır.
+///
+/// Site/oyun ortak oturumu (web_session_routes) çerez kullanır. Çerezli
+/// isteğe yalnız listede AÇIKÇA yazılı kökenden izin verilir; '*' ile verilmez.
 Middleware corsHeaders({String allowOrigin = '*'}) {
   final izinli = allowOrigin.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
   final herkes = izinli.isEmpty || izinli.contains('*');
@@ -170,7 +173,11 @@ Middleware corsHeaders({String allowOrigin = '*'}) {
   Map<String, String> basliklar(Request request) {
     final gelen = request.headers['origin'];
     final koken = herkes ? '*' : (gelen != null && izinli.contains(gelen) ? gelen : izinli.first);
-    return {'Access-Control-Allow-Origin': koken, ...ortak};
+    return {
+      'Access-Control-Allow-Origin': koken,
+      if (isListedOrigin(gelen, allowOrigin)) 'Access-Control-Allow-Credentials': 'true',
+      ...ortak,
+    };
   }
 
   return (Handler inner) {
@@ -183,6 +190,11 @@ Middleware corsHeaders({String allowOrigin = '*'}) {
     };
   };
 }
+
+/// [origin], virgülle ayrılmış [allowOrigin] listesinde birebir var mı?
+/// '*' hiçbir kökenle eşleşmez.
+bool isListedOrigin(String? origin, String allowOrigin) =>
+    origin != null && origin != '*' && allowOrigin.split(',').any((e) => e.trim() == origin);
 
 /// Serbest metindeki (hata mesajı, yığın izi) jetonları maskeler.
 ///

@@ -507,3 +507,21 @@ footer a { color: var(--soluk); text-decoration: none; } footer a:hover { color:
   .film { height: 100svh; }
   .film-final { display: none; }
 }
+
+/* ---------------- Giriş, Kaydol, Oyna ---------------- */
+.ust-hesap { display: flex; align-items: center; gap: .6rem; }
+.ust-giris { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #fff; text-decoration: none; font-weight: 700; padding: .55rem .8rem; border-radius: .8rem; }
+.ust-kaydol { border: 2px solid #ffffff59; }
+.oyna-buyuk { display: inline-block; min-width: 15rem; margin: 1.2rem 0 1.5rem; padding: .8rem 2rem 1rem; border-radius: 1.1rem;
+  text-align: center; text-decoration: none; text-transform: uppercase; color: #3b1d00;
+  font: 900 2.4rem/1 var(--baslik); letter-spacing: .05em;
+  background: linear-gradient(#ffe27f, #ffb21e); box-shadow: 0 .4rem 0 #b86b00, 0 .8rem 1.6rem #0007; }
+.oyna-buyuk small { display: block; margin-top: .3rem; font: 700 .9rem/1.2 system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.oyna-buyuk:active { transform: translateY(.25rem); box-shadow: 0 .15rem 0 #b86b00; }
+@media (max-width: 40rem) {
+  /* Dar ekranda Rehber/Kartlar/Haberler sayfanın altındaki menüde kalır */
+  .ust .ust-menu { display: none; }
+  .ust-hesap { margin-left: auto; gap: .35rem; }
+  .ust-giris { padding: .55rem .6rem; font-size: .95rem; }
+}

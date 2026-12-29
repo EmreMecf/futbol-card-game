@@ -63,6 +63,7 @@ import '../../features/store/presentation/viewmodel/store_view_model.dart';
 import '../audio/game_audio.dart';
 import '../auth/account_caches.dart';
 import '../auth/session_manager.dart';
+import '../auth/web_session.dart';
 import '../network/api_client.dart';
 import '../network/once_operation.dart';
 import '../network/pending_operations.dart';
@@ -112,7 +113,8 @@ Future<void> configureDependencies() async {
         clearCachesOnAccountChange(session);
         return session;
       },
-    );
+    )
+    ..registerLazySingleton<WebSession>(() => WebSession(getIt<SessionManager>()));
 
   // ---------------- 2. AG ----------------
   getIt
@@ -170,6 +172,7 @@ Future<void> configureDependencies() async {
         getIt<AuthRemoteDataSource>(),
         getIt<SessionManager>(),
         getIt<WebSocketService>(),
+        getIt<WebSession>(),
       ),
     )
     ..registerLazySingleton<AuthRepository>(
@@ -177,6 +180,7 @@ Future<void> configureDependencies() async {
         getIt<AuthRemoteDataSource>(),
         getIt<SessionManager>(),
         getIt<WebSocketService>(),
+        getIt<WebSession>(),
       ),
     )
     ..registerLazySingleton<CollectionRepository>(

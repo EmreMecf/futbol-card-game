@@ -1,0 +1,26 @@
+/* Giriş, kayıt ve hesap sayfası (style.css üstüne) */
+@font-face { font-family: "Barlow Condensed"; src: url("/fonts/BarlowCondensed-Black.ttf") format("truetype"); font-weight: 900; font-display: swap; }
+[hidden] { display: none !important; }
+main.hesap { max-width: 28rem; padding-top: 1.5rem; }
+#bekle { text-align: center; color: var(--muted); }
+.kutu { background: var(--card); border: 2px solid var(--line); border-radius: 1.2rem; padding: 1.3rem; }
+.kutu h1 { margin: .8rem 0 1rem; font: 900 2.4rem/1 "Barlow Condensed", Impact, sans-serif; text-transform: uppercase; color: var(--gold); overflow-wrap: anywhere; }
+.kutu > .meta:first-child { margin: 0; }
+.kutu > .meta:first-child + h1 { margin-top: .1rem; }
+.sekmeler { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; background: var(--bg); border-radius: .9rem; padding: .3rem; }
+.sekmeler button { padding: .7rem; border: 0; border-radius: .7rem; background: none; color: var(--muted); font: inherit; font-weight: 800; cursor: pointer; }
+.sekmeler button[aria-pressed="true"] { background: var(--line); color: #fff; }
+form label { display: block; margin-bottom: 1rem; font-weight: 700; }
+form input:not([type="checkbox"]) { display: block; width: 100%; margin-top: .3rem; padding: .8rem; border: 2px solid var(--line); border-radius: .8rem; background: var(--bg); color: var(--text); font: inherit; }
+form input:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+form small { color: var(--muted); font-weight: 400; }
+form .goster { font-weight: 400; color: var(--muted); }
+.hata { background: #6b1230; border-radius: .7rem; padding: .7rem .9rem; margin: 0 0 1rem; }
+.oyna { display: block; width: 100%; padding: 1rem; border: 0; border-radius: 1rem; text-align: center; text-decoration: none; text-transform: uppercase; cursor: pointer;
+  font: 900 1.7rem/1 "Barlow Condensed", Impact, sans-serif; letter-spacing: .04em; color: #3b1d00; background: linear-gradient(#ffe27f, #ffb21e); box-shadow: 0 .3rem 0 #b86b00; }
+.oyna:disabled { opacity: .6; cursor: wait; }
+.sayilar { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: 1.5rem 0 1rem; }
+.sayilar div { background: var(--bg); border-radius: .8rem; padding: .7rem .4rem; text-align: center; }
+.sayilar dt { color: var(--muted); font-size: .85rem; }
+.sayilar dd { margin: 0; font-weight: 800; font-size: 1.2rem; }
+.baglanti { padding: 0; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }

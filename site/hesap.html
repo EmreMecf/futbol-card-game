@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hesabım — Futbol Card Arena</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/hesap.css">
+<script defer src="/oturum.js"></script>
+<script defer src="/hesap.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/logo.webp" alt="" width="40" height="36">Futbol Card Arena</a>
+  <nav class="top"><a href="/rehber/">Oyun rehberi</a><a href="/kartlar/">Kartlar</a><a href="/haberler/">Haberler</a></nav>
+</header>
+<main class="hesap">
+
+<p id="bekle" role="status">Hesabın açılıyor…</p>
+
+<section id="kapi" class="kutu" aria-label="Giriş ve kayıt" hidden>
+  <div class="sekmeler">
+    <button type="button" data-sekme="giris">Giriş</button>
+    <button type="button" data-sekme="kaydol">Kaydol</button>
+  </div>
+  <h1 id="kapi-baslik"></h1>
+  <form id="form" novalidate>
+    <label data-yalniz="kaydol">Kullanıcı adı
+      <input name="username" autocomplete="username" maxlength="20">
+      <small>Rakiplerin seni bu adla görecek.</small>
+    </label>
+    <label>E-posta
+      <input name="email" type="email" autocomplete="email" inputmode="email">
+    </label>
+    <label>Şifre
+      <input name="password" type="password">
+      <small data-yalniz="kaydol">En az 6 karakter.</small>
+    </label>
+    <label class="goster"><input type="checkbox" id="goster"> Şifreyi göster</label>
+    <p id="hata" class="hata" role="alert" hidden></p>
+    <button class="oyna" id="gonder" type="submit"></button>
+  </form>
+  <p class="meta" data-yalniz="kaydol">Kaydolunca <a href="/kosullar">Kullanım Koşulları</a> geçerli olur. Verilerini nasıl kullandığımız: <a href="/gizlilik">Gizlilik Politikası</a>.</p>
+  <p class="meta" data-yalniz="giris">Hesabını Google ya da Apple ile açtıysan tarayıcıdan henüz giremezsin; telefondaki uygulamayı kullan. Sorun olursa <a href="/destek">desteğe yaz</a>.</p>
+</section>
+
+<section id="hesap" class="kutu" aria-label="Hesabım" hidden>
+  <p class="meta">Hesabın</p>
+  <h1 id="ad"></h1>
+  <a class="oyna" data-oyna href="/hesap">Oyna</a>
+  <dl class="sayilar">
+    <div><dt>Kupa puanı</dt><dd id="s-mmr"></dd></div>
+    <div><dt>Altın</dt><dd id="s-coins"></dd></div>
+    <div><dt>Elmas</dt><dd id="s-gems"></dd></div>
+    <div><dt>Galibiyet</dt><dd id="s-wins"></dd></div>
+    <div><dt>Beraberlik</dt><dd id="s-draws"></dd></div>
+    <div><dt>Mağlubiyet</dt><dd id="s-losses"></dd></div>
+  </dl>
+  <p class="meta"><span id="eposta"></span> · <button type="button" class="baglanti" id="cikis">Çıkış yap</button> · <a href="/hesap-silme">Hesabı sil</a></p>
+</section>
+
+<noscript><p>Giriş yapmak için tarayıcında JavaScript açık olmalı.</p></noscript>
+</main>
+<footer>
+  <span>© 2026 Futbol Card Arena</span>
+  <nav><a href="/">Ana sayfa</a><a href="/gizlilik">Gizlilik Politikası</a><a href="/kosullar">Kullanım Koşulları</a><a href="/destek">Destek</a></nav>
+</footer>
+</body>
+</html>
