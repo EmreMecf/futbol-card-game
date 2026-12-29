@@ -1,0 +1,64 @@
+/* Kart kataloğu (site/kartlar). index.html üretilir: tool/site/kartlar_sayfasi.py */
+.katalog { max-width: 72rem; }
+.katalog h1 { color: var(--gold); }
+.suzgec { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; margin: 1.5rem 0 1rem; }
+.suzgec[hidden] { display: none; }
+.suzgec label { display: grid; gap: .25rem; font-size: .9rem; color: var(--muted); flex: 1 1 9rem; }
+.suzgec label:first-child { flex: 2 1 14rem; }
+.suzgec input, .suzgec select {
+  font: inherit; font-size: 1rem; color: var(--text); background: var(--card); width: 100%;
+  border: 2px solid var(--line); border-radius: .7rem; padding: .6rem .7rem; min-height: 2.9rem;
+}
+.suzgec input:focus-visible, .suzgec select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.sayac { margin: 0; min-width: 5rem; padding-bottom: .7rem; color: var(--muted); }
+.kartlar { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); }
+.rehber .kartlar li { margin: 0; content-visibility: auto; contain-intrinsic-size: auto 16rem; }
+.kartlar li[hidden] { display: none; }
+.k {
+  --c1: #b9774a; --c2: #5f3217;
+  position: relative; display: block; width: 100%; padding: 0 0 .6rem; overflow: hidden; cursor: pointer;
+  font: inherit; color: #fff; text-align: center; border: 3px solid var(--c1); border-radius: 1rem;
+  background: linear-gradient(var(--c1), var(--c2) 78%);
+}
+.silver { --c1: #a9b4c6; --c2: #4b576b; }
+.gold { --c1: #f0b429; --c2: #7a4d00; }
+.diamond { --c1: #3fb9ec; --c2: #124a86; }
+.legend { --c1: #a866f0; --c2: #421378; }
+.k:hover, .k:focus-visible { filter: brightness(1.12); outline: 3px solid var(--gold); outline-offset: 2px; }
+.k img { display: block; width: 100%; height: auto; aspect-ratio: 378 / 440; object-fit: cover; object-position: top; }
+.k b {
+  position: absolute; left: .35rem; top: .35rem; z-index: 1; width: 2.3rem; height: 2.3rem; line-height: 2.3rem;
+  border-radius: 50%; background: #160a38; font: 900 1.2rem/2.3rem "Barlow Condensed", sans-serif;
+}
+.k i { position: absolute; right: .35rem; top: .45rem; z-index: 1; padding: .1rem .45rem; border-radius: .5rem; background: #160a38; font-style: normal; font-size: .75rem; }
+.k strong { display: block; margin-top: .4rem; padding: 0 .4rem; font-size: .98rem; line-height: 1.2; }
+.k small { font-size: .8rem; }
+.bos { text-align: center; color: var(--muted); padding: 2rem 0; }
+.bos[hidden] { display: none; }
+
+.pencere {
+  width: min(32rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; padding: 1.2rem;
+  color: var(--text); background: var(--bg); border: 3px solid var(--c1, var(--line)); border-radius: 1.2rem;
+}
+.pencere::backdrop { background: #0a0420cc; }
+.pencere h2 { margin: 0; padding-right: 2.5rem; color: var(--text); font: 900 1.9rem/1.05 "Barlow Condensed", sans-serif; }
+.p-ust { display: flex; gap: 1rem; align-items: center; }
+.p-resim { width: 9rem; height: auto; border-radius: .8rem; background: linear-gradient(var(--c1), var(--c2)); }
+.p-alt { margin: .4rem 0; color: var(--muted); }
+.p-guc { margin: 0; }
+.p-guc b { font: 900 2.6rem/1 "Barlow Condensed", sans-serif; color: var(--gold); }
+.pencere dl { margin: 1rem 0; display: grid; gap: .45rem .8rem; grid-template-columns: auto 1fr auto; align-items: center; }
+.pencere dt { color: var(--muted); }
+.pencere dd { margin: 0; text-align: right; }
+.pencere .p-bilgi { grid-template-columns: auto 1fr; border-top: 1px solid var(--line); padding-top: .9rem; }
+.cubuk { height: .55rem; border-radius: 1rem; background: var(--card); overflow: hidden; }
+.cubuk span { display: block; height: 100%; border-radius: 1rem; background: var(--accent); }
+.p-not { margin: 0; color: var(--muted); font-size: .92rem; }
+.pencere button { font: inherit; cursor: pointer; color: var(--text); background: var(--card); border: 2px solid var(--line); border-radius: .7rem; min-height: 2.75rem; padding: .4rem 1rem; }
+.pencere button:disabled { opacity: .4; cursor: default; }
+.pencere .kapat { position: absolute; right: .8rem; top: .8rem; width: 2.75rem; padding: 0; font-size: 1.5rem; line-height: 1; }
+.p-gez { display: flex; justify-content: space-between; margin-top: 1rem; }
+@media (max-width: 30rem) {
+  .kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .p-resim { width: 7rem; }
+}
