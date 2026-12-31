@@ -307,10 +307,13 @@ try {
   kontrol('günün maçı: iki taraf birbirinin adını görür', dA.opponent.username === 'v2e_burak' && dB.opponent.username === 'v2e_ayse' && !!dA.event_mode, `${dA.opponent.username} / ${dB.opponent.username}`);
   B.zayif = true;   // eller aynı: ikisi de en güçlüyü oynarsa her tur berabere biter
   s = await bitir([A, B], gercek);
+  // Eller aynı olduğundan hangi tarafın kazanacağı turların sırasına bağlıdır
+  // (ilk 6 kartta biten günlerde B de kazanır); kazanan, çok kart toplayandır
   const kazanan = sql(`select winner_id from matches where id = '${gercek}'`);
+  const cokToplayan = sql(`select case when p1_captured_count > p2_captured_count then player1_id when p2_captured_count > p1_captured_count then player2_id end from matches where id = '${gercek}'`);
   const [oA, oB] = [await A.get(`/match/${gercek}/result`), await B.get(`/match/${gercek}/result`)];
   const pay = (o) => (kazanan === o.id ? 50 : 0);
-  kontrol('günün maçı: tam oynandı, 50 altın yalnız kazanana', kazanan === A.id && s.status === 'finished' && altin(A) - aA === pay(A) && altin(B) - aB === pay(B)
+  kontrol('günün maçı: tam oynandı, 50 altın yalnız kazanana', kazanan !== '' && kazanan === cokToplayan && s.status === 'finished' && altin(A) - aA === pay(A) && altin(B) - aB === pay(B)
     && (oA.event_coins ?? 0) === pay(A) && (oB.event_coins ?? 0) === pay(B), `${dA.event_mode}, ${s.my_score}-${s.opponent_score}, +${altin(A) - aA} / +${altin(B) - aB}`);
   kontrol('günün maçı: puan, kart, sandık ve maç enerjisi değişmedi', varlik(A) === vA && varlik(B) === vB);
   sA = aramaId();
